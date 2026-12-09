@@ -1,8 +1,4 @@
 import { test, expect } from "@playwright/test";
-import { readFileSync } from "node:fs";
-const artwork = JSON.parse(
-  readFileSync("src/data/ship-artwork.json", "utf8"),
-) as Record<string, { file: string }>;
 
 test("ship picker switches trips, restores focus, and persists the choice", async ({
   page,
@@ -13,10 +9,7 @@ test("ship picker switches trips, restores focus, and persists the choice", asyn
     .getByRole("button", { name: "Take a look with sample data" })
     .click();
   const trigger = page.getByRole("button", { name: /^Change sailing:/ });
-  await expect(trigger.locator(".ship-artwork img")).toHaveJSProperty(
-    "naturalWidth",
-    800,
-  );
+  await expect(trigger).toContainText("Wonder of the Seas");
   await expect(page.locator(".toast")).toHaveCount(0, { timeout: 7000 });
   await page.screenshot({ path: "test-results/sailing-home.png" });
   await trigger.focus();
@@ -40,10 +33,7 @@ test("ship picker switches trips, restores focus, and persists the choice", asyn
   await page
     .getByRole("combobox", { name: "Ship", exact: true })
     .selectOption("Odyssey of the Seas");
-  await expect(page.locator(".sailing-ship-preview img")).toHaveJSProperty(
-    "naturalWidth",
-    800,
-  );
+
   await page.getByLabel("First day").fill("2027-02-01");
   await page.getByLabel("Last day").fill("2027-02-08");
   await page
@@ -69,7 +59,7 @@ test("ship picker switches trips, restores focus, and persists the choice", asyn
   await expect(trigger).toContainText("A little Caribbean escape");
 });
 
-test("approved photos or fallback work offline and cards fit small screens", async ({
+test("sailing cards work offline and fit small screens", async ({
   page,
   context,
 }) => {
@@ -100,32 +90,20 @@ test("approved photos or fallback work offline and cards fit small screens", asy
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    await expect(dialog.locator(".ship-artwork img")).toHaveJSProperty(
-      "naturalWidth",
-      800,
-    );
+    await expect(
+      dialog.getByRole("button", { name: "Select A little Caribbean escape" }),
+    ).toContainText("Wonder of the Seas");
+    await expect(dialog.locator("img")).toHaveCount(0);
     await page.keyboard.press("Escape");
   }
-  const decoded = await page.evaluate(
-    async (files) =>
-      Promise.all(
-        files.map(async (file) => {
-          const image = new Image();
-          image.src = `/ship-photos/${file}`;
-          await image.decode();
-          return image.naturalWidth;
-        }),
-      ),
-    Object.values(artwork).map((a) => a.file),
-  );
-  expect(decoded).toHaveLength(12);
-  expect(decoded.every((width) => width > 0)).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "New sailing", exact: true }).click();
   await page
     .getByRole("combobox", { name: "Ship", exact: true })
     .selectOption("Hero of the Seas");
-  await expect(page.locator(".sailing-ship-preview svg")).toBeVisible();
+  await expect(
+    page.getByRole("dialog", { name: "Create sailing" }).locator("img"),
+  ).toHaveCount(0);
   await page
     .getByRole("dialog")
     .evaluate((el) =>
@@ -274,28 +252,4 @@ test("a failed deletion preserves the saved sailing", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: /^Change sailing:/ }),
   ).toContainText("A little Caribbean escape");
-});
-
-test("licensed images keep their full wide frame and failures use the fallback", async ({
-  page,
-}) => {
-  await page.route("**/ship-photos/star.webp", (route) => route.abort());
-  await page.goto("/");
-  await page
-    .getByRole("button", { name: "Create your first sailing", exact: true })
-    .click();
-  await page
-    .getByRole("combobox", { name: "Ship", exact: true })
-    .selectOption("Star of the Seas");
-  await expect(page.locator(".sailing-ship-preview svg")).toBeVisible();
-  await page
-    .getByRole("combobox", { name: "Ship", exact: true })
-    .selectOption("Quantum of the Seas");
-  const photo = page.locator(".sailing-ship-preview img");
-  await expect(photo).toHaveJSProperty("naturalWidth", 800);
-  await expect(photo).toHaveCSS("object-fit", "contain");
-  const box = await page
-    .locator(".sailing-ship-preview .ship-artwork")
-    .boundingBox();
-  expect(box!.width / box!.height).toBeCloseTo(16 / 9, 1);
 });

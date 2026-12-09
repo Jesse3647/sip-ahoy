@@ -30,7 +30,7 @@ Choose **Your sailings** in the menu (or tap the current sailing picker) to reop
 
 SipAhoy's original software is available under the [MIT License](LICENSE), also linked from **Menu → Licenses & Credits**. Third-party dependencies retain their own licenses.
 
-The former official fleet images have been removed. Twelve ships now use licensed photo edits with illustrative cruising destinations; the remaining nineteen use the ship icon. Third-party photos are **not covered by the MIT License**. See [third-party notices](public/THIRD_PARTY_NOTICES.txt). The illustrated pool-deck scene and sailor characters are original generated artwork, not official Royal Caribbean imagery. SipAhoy is an independent project, not affiliated with or endorsed by Royal Caribbean.
+See [third-party notices](public/THIRD_PARTY_NOTICES.txt). The illustrated pool-deck scene and sailor characters are original generated artwork, not official Royal Caribbean imagery. SipAhoy is an independent project, not affiliated with or endorsed by Royal Caribbean.
 
 ## Project direction
 
@@ -416,7 +416,7 @@ Native integration should sit behind capability adapters when introduced; the UI
 - Exit completion uses the transform transition with a cleanup-safe fallback; reduced motion closes immediately. Other editor dialogs retain their existing dismissal behavior.
 - Validation: production build, both gesture scenarios, and both existing mobile scenarios passed. Checked surrounding taps, fast pulls just below the threshold, cancellation, compact/expanded dismissal, animated exit, native content scrolling, focus/scroll restoration, and reduced motion in browser emulation.
 
-The sailing picker now uses ship artwork cards with full trip dates and a clear current selection. Twelve of the 31 supported ships now use licensed photo edits; the rest use the ship icon, including sailing setup and Sailing & crew.
+The sailing picker uses compact cards with the trip name, ship name, dates, and current selection.
 
 ### 2026-11-14 — Animated shipboard sailing banner
 
@@ -432,5 +432,3 @@ The sailing picker now uses ship artwork cards with full trip dates and a clear 
 - Added brief staggered eyelid-only blinks, aligned for all six characters and all four expressions. The existing selected-day drink reactions still determine the static facial artwork; bodies and backgrounds remain still. Reduced motion disables blinking; background tabs and offscreen portraits pause it.
 - Kept larger crews available through the existing sailor selector below the banner. Removed the unused Schooner Bar art from the shipped assets while retaining its source locally.
 - Validation: production build, unused-symbol checks, and all eight targeted character/celebration/mobile browser scenarios passed. Reviewed desktop and 320/390px layouts plus closed-eyelid artwork for all 24 character/mood combinations. Confirmed the banner has no focusable controls and works after an offline reload.
-
-Ship photographs are 800px-wide WebP files under 100 KB each. Menu → Licenses & Credits lists each creator, source, license and AI-assisted background changes. Photo licenses remain separate from the MIT code.

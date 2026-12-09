@@ -2,10 +2,6 @@ import { test, expect } from "@playwright/test";
 import { readFileSync, readdirSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { ShipPhoto } from "../../src/shipArtwork";
-const artwork = JSON.parse(
-  readFileSync("src/data/ship-artwork.json", "utf8"),
-) as Record<string, ShipPhoto>;
 
 for (const width of [320, 390, 1280]) {
   test(`credits are accessible at ${width}px and return focus`, async ({
@@ -30,7 +26,7 @@ for (const width of [320, 390, 1280]) {
       "not affiliated with or endorsed by Royal Caribbean",
     );
     await expect(dialog).toContainText(
-      "The MIT license does not cover third-party photos",
+      "The MIT license does not cover third-party images",
     );
     expect(
       await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
@@ -40,20 +36,6 @@ for (const width of [320, 390, 1280]) {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    for (const [ship, photo] of Object.entries(artwork)) {
-      const credit = dialog.locator("section").filter({
-        has: page.getByRole("heading", { name: ship, exact: true }),
-      });
-      await expect(credit).toContainText(photo.creator);
-      await expect(
-        credit.getByRole("link", { name: photo.sourceTitle, exact: true }),
-      ).toHaveAttribute("href", photo.source);
-      await expect(
-        credit.getByRole("link", { name: photo.license, exact: true }),
-      ).toHaveAttribute("href", photo.licenseUrl);
-      await expect(credit).toContainText("AI-assisted");
-      await expect(credit).toContainText(photo.setting);
-    }
     for (const [name, file] of [
       ["MIT License", "LICENSE.txt"],
       ["Third-party notices", "THIRD_PARTY_NOTICES.txt"],
@@ -84,8 +66,12 @@ for (const width of [320, 390, 1280]) {
 
 test("production output and precache contain no retired fleet images", () => {
   const files = readdirSync("dist", { recursive: true }) as string[];
-  expect(files.filter((file) => file.startsWith("ships/"))).toEqual([]);
-  expect(readFileSync("dist/sw.js", "utf8")).not.toContain('url:"ships/');
+  expect(files.filter((file) => /^(ships|ship-photos)\//.test(file))).toEqual(
+    [],
+  );
+  expect(readFileSync("dist/sw.js", "utf8")).not.toMatch(
+    /url:"(?:ships|ship-photos)\//,
+  );
   expect(readFileSync("dist/THIRD_PARTY_NOTICES.txt", "utf8")).not.toContain(
     "assets.dm.rccl.com",
   );
@@ -105,8 +91,8 @@ test("upgrading the PWA purges retired photos and keeps credits and ships offlin
       response.end(`self.addEventListener('install', () => self.skipWaiting());
         self.addEventListener('activate', event => event.waitUntil((async () => {
           const cache = await caches.open('legacy-sipahoy');
-          for (const file of ['star.webp', 'wonder.webp', 'hero.webp']) {
-            await cache.put(new URL('ships/' + file, self.registration.scope), new Response('retired promotional photo'));
+          for (const file of ['ships/star.webp', 'ship-photos/wonder.webp']) {
+            await cache.put(new URL(file, self.registration.scope), new Response('retired promotional photo'));
           }
           await cache.put(new URL('keep.txt', self.registration.scope), new Response('unrelated entry'));
           await self.clients.claim();
@@ -162,7 +148,9 @@ test("upgrading the PWA purges retired photos and keeps credits and ships offlin
           ).flat();
           return requests.every(
             (request) =>
-              !/\/ships\/[^/]+\.webp/.test(new URL(request.url).pathname),
+              !/\/(?:ships|ship-photos)\/[^/]+\.webp/.test(
+                new URL(request.url).pathname,
+              ),
           );
         }),
       )
@@ -177,7 +165,9 @@ test("upgrading the PWA purges retired photos and keeps credits and ships offlin
       ).flat();
       return requests
         .filter((request) =>
-          /\/ships\/[^/]+\.webp/.test(new URL(request.url).pathname),
+          /\/(?:ships|ship-photos)\/[^/]+\.webp/.test(
+            new URL(request.url).pathname,
+          ),
         )
         .map((request) => request.url);
     });
@@ -191,10 +181,8 @@ test("upgrading the PWA purges retired photos and keeps credits and ships offlin
       page.getByRole("button", { name: /^Change sailing:/ }),
     ).toContainText("A little Caribbean escape");
     await expect(
-      page
-        .getByRole("button", { name: /^Change sailing:/ })
-        .locator(".ship-artwork img"),
-    ).toHaveJSProperty("naturalWidth", 800);
+      page.getByRole("button", { name: /^Change sailing:/ }),
+    ).toContainText("Wonder of the Seas");
     await page.getByRole("button", { name: "Open menu", exact: true }).click();
     await page
       .getByRole("button", { name: "Licenses & Credits", exact: true })

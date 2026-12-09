@@ -44,7 +44,6 @@ import {
 } from "./model";
 import { read, write, type Snapshot } from "./storage";
 import { SailingPicker } from "./components/SailingPicker";
-import { ShipArtwork } from "./components/ShipArtwork";
 import { SailingForm } from "./forms/SailingForm";
 import { TravelerForm } from "./forms/TravelerForm";
 import { LogForm } from "./forms/LogForm";
@@ -1079,10 +1078,10 @@ export default function App() {
               {page === "Sailing & crew" && (
                 <>
                   <section className="card sailing-detail">
-                    <div className="sailing-detail-art">
-                      <ShipArtwork ship={sailing.ship} />
-                    </div>
-                    <div>
+                    <span className="sailing-marker">
+                      <Anchor size={22} aria-hidden="true" />
+                    </span>
+                    <div className="sailing-detail-copy">
                       <span className="eyebrow">CURRENT SAILING</span>
                       <h2>{sailing.name}</h2>
                       <p>
