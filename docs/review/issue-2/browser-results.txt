@@ -3,24 +3,25 @@
 > playwright test --config playwright.runtime.config.ts tests/browser/sailing-picker.spec.ts tests/browser/mobile.spec.ts tests/browser/offline-first-visit.spec.ts tests/browser/licenses.spec.ts
 
 
-Running 12 tests using 1 worker
+Running 13 tests using 1 worker
 
-(node:5840) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:19534) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-  ✓   1 tests/browser/licenses.spec.ts:7:3 › credits are accessible at 320px and return focus (2.8s)
-  ✓   2 tests/browser/licenses.spec.ts:7:3 › credits are accessible at 390px and return focus (2.6s)
-  ✓   3 tests/browser/licenses.spec.ts:7:3 › credits are accessible at 1280px and return focus (2.0s)
-  ✓   4 tests/browser/licenses.spec.ts:67:1 › production output and precache contain no retired fleet images (10ms)
-  ✓   5 tests/browser/licenses.spec.ts:76:1 › upgrading the PWA purges retired photos and keeps credits and ships offline (6.1s)
-  ✓   6 tests/browser/mobile.spec.ts:4:1 › hamburger navigation, contextual logging, and dialog scroll restoration (27.6s)
+  ✓   1 tests/browser/licenses.spec.ts:11:3 › credits are accessible at 320px and return focus (3.6s)
+  ✓   2 tests/browser/licenses.spec.ts:11:3 › credits are accessible at 390px and return focus (2.9s)
+  ✓   3 tests/browser/licenses.spec.ts:11:3 › credits are accessible at 1280px and return focus (2.9s)
+  ✓   4 tests/browser/licenses.spec.ts:85:1 › production output and precache contain no retired fleet images (2ms)
+  ✓   5 tests/browser/licenses.spec.ts:94:1 › upgrading the PWA purges retired photos and keeps credits and ships offline (7.0s)
+  ✓   6 tests/browser/mobile.spec.ts:4:1 › hamburger navigation, contextual logging, and dialog scroll restoration (25.4s)
   ✓   7 tests/browser/mobile.spec.ts:117:1 › reduced motion removes decorative animations and onboarding fits a small phone (1.6s)
-  ✓   8 tests/browser/offline-first-visit.spec.ts:6:1 › a first visit serves every image offline without a reload or viewing it first (1.9s)
-  ✓   9 tests/browser/sailing-picker.spec.ts:7:1 › ship picker switches trips, restores focus, and persists the choice (8.3s)
-  ✓  10 tests/browser/sailing-picker.spec.ts:66:1 › approved photos or fallback work offline and cards fit small screens (3.9s)
-  ✓  11 tests/browser/sailing-picker.spec.ts:128:1 › leave the demo, reopen saved trips, and delete inactive, active and final sailings (7.5s)
-  ✓  12 tests/browser/sailing-picker.spec.ts:232:1 › a failed deletion preserves the saved sailing (2.3s)
+  ✓   8 tests/browser/offline-first-visit.spec.ts:6:1 › a first visit serves every image offline without a reload or viewing it first (2.0s)
+  ✓   9 tests/browser/sailing-picker.spec.ts:7:1 › ship picker switches trips, restores focus, and persists the choice (7.7s)
+  ✓  10 tests/browser/sailing-picker.spec.ts:69:1 › approved photos or fallback work offline and cards fit small screens (4.0s)
+  ✓  11 tests/browser/sailing-picker.spec.ts:134:1 › leave the demo, reopen saved trips, and delete inactive, active and final sailings (7.2s)
+  ✓  12 tests/browser/sailing-picker.spec.ts:238:1 › a failed deletion preserves the saved sailing (2.2s)
+  ✓  13 tests/browser/sailing-picker.spec.ts:276:1 › licensed images keep their full wide frame and failures use the fallback (1.3s)
 
-  12 passed (1.1m)
+  13 passed (1.1m)
 npm notice
 npm notice New major version of npm available! 11.19.1 -> 12.2.3
 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3

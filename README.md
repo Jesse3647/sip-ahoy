@@ -30,7 +30,7 @@ Choose **Your sailings** in the menu (or tap the current sailing picker) to reop
 
 SipAhoy's original software is available under the [MIT License](LICENSE), also linked from **Menu → Licenses & Credits**. Third-party dependencies retain their own licenses.
 
-The former official fleet images have been removed. Ships use the existing icon until verified licensed photos are available. Third-party photos are **not covered by the MIT License**. See [third-party notices](public/THIRD_PARTY_NOTICES.txt) and [ship artwork documentation](docs/ship-artwork.md). The illustrated pool-deck scene and sailor characters are original generated artwork, not official Royal Caribbean imagery. SipAhoy is an independent project, not affiliated with or endorsed by Royal Caribbean.
+The former official fleet images have been removed. Eleven ships now use licensed photo edits with illustrative cruising destinations; the remaining twenty use the ship icon. Third-party photos are **not covered by the MIT License**. See [third-party notices](public/THIRD_PARTY_NOTICES.txt) and [ship artwork documentation](docs/ship-artwork.md). The illustrated pool-deck scene and sailor characters are original generated artwork, not official Royal Caribbean imagery. SipAhoy is an independent project, not affiliated with or endorsed by Royal Caribbean.
 
 ## Project direction
 
@@ -416,7 +416,7 @@ Native integration should sit behind capability adapters when introduced; the UI
 - Exit completion uses the transform transition with a cleanup-safe fallback; reduced motion closes immediately. Other editor dialogs retain their existing dismissal behavior.
 - Validation: production build, both gesture scenarios, and both existing mobile scenarios passed. Checked surrounding taps, fast pulls just below the threshold, cancellation, compact/expanded dismissal, animated exit, native content scrolling, focus/scroll restoration, and reduced motion in browser emulation.
 
-The sailing picker now uses ship artwork cards with full trip dates and a clear current selection. All 31 supported ships now use the ship icon until verified licensed photos are available, including sailing setup and Sailing & crew. See [ship artwork sources and maintenance](docs/ship-artwork.md).
+The sailing picker now uses ship artwork cards with full trip dates and a clear current selection. Eleven of the 31 supported ships now use licensed photo edits; the rest use the ship icon, including sailing setup and Sailing & crew. See [ship artwork sources and maintenance](docs/ship-artwork.md).
 
 ### 2026-11-14 — Animated shipboard sailing banner
 
@@ -440,3 +440,12 @@ The sailing picker now uses ship artwork cards with full trip dates and a clear 
 - Licensed photo editing remains blocked by Wikimedia proxy HTTP 403. Access to commons.wikimedia.org and upload.wikimedia.org is needed before verifying and editing D. Henton’s Star photo or sourcing the remaining fleet. See [photo requirements and migration](docs/ship-artwork.md).
 
 - Validation for issue #2: root and GitHub Pages production builds passed, 52 unit tests passed, and all 12 targeted sailing-picker/mobile/offline/credits browser tests passed with installed Chromium. [Test results and mobile screenshots](docs/review/issue-2/validation.md).
+
+### 2026-12-08 — Licensed fleet photos with varied cruising scenery
+
+- Added eleven edited Commons photographs from the user’s two source archives, with matching SHA-256 records, per-photo licenses, original source titles and AI-assisted edit disclosures. They remain separately licensed from MIT code. Original archives and unapproved candidates are excluded from Git/build/offline output.
+- Varied illustrative destinations across the Caribbean, Bermuda, Mexican Riviera, Mediterranean and Alaska. Revised coastal scenes to keep land distant and show deep navigable water around the ships. These backgrounds do not claim to document the original photo locations or current itineraries.
+- Compared derivatives with their source photos. Deferred Odyssey (artificial-looking edit rejected by the user), Utopia (obscured hull), Radiance (obscured bow) and Explorer (distorted lettering); those and the sixteen missing ships retain icons. Wide cards preserve the entire photo without clipping ship ends.
+- [Source decisions and maintenance](docs/ship-artwork.md) · [Validation and screenshots](docs/review/issue-2/validation.md).
+
+- Validation after removing Odyssey: root and GitHub Pages builds passed, 53 unit tests passed, and all 13 targeted sailing-picker/mobile/offline/credits browser tests passed with installed Chromium. Offline checks cover all eleven accepted photos and fallbacks. Screenshots and final logs are linked above.

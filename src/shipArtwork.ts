@@ -5,6 +5,9 @@ export type ShipPhoto = {
   file: string;
   creator: string;
   source: string;
+  sourceTitle: string;
+  sourceSha256: string;
+  setting: string;
   license: string;
   licenseUrl: string;
   changes: string;

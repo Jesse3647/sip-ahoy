@@ -13,7 +13,10 @@ test("ship picker switches trips, restores focus, and persists the choice", asyn
     .getByRole("button", { name: "Take a look with sample data" })
     .click();
   const trigger = page.getByRole("button", { name: /^Change sailing:/ });
-  await expect(trigger.locator(".ship-artwork svg")).toBeVisible();
+  await expect(trigger.locator(".ship-artwork img")).toHaveJSProperty(
+    "naturalWidth",
+    1672,
+  );
   await expect(page.locator(".toast")).toHaveCount(0, { timeout: 7000 });
   await page.screenshot({ path: "test-results/sailing-home.png" });
   await trigger.focus();
@@ -94,7 +97,10 @@ test("approved photos or fallback work offline and cards fit small screens", asy
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    await expect(dialog.locator(".ship-artwork svg")).toBeVisible();
+    await expect(dialog.locator(".ship-artwork img")).toHaveJSProperty(
+      "naturalWidth",
+      1672,
+    );
     await page.keyboard.press("Escape");
   }
   const decoded = await page.evaluate(
@@ -109,7 +115,7 @@ test("approved photos or fallback work offline and cards fit small screens", asy
       ),
     Object.values(artwork).map((a) => a.file),
   );
-  expect(decoded).toHaveLength(Object.keys(artwork).length);
+  expect(decoded).toHaveLength(11);
   expect(decoded.every((width) => width > 0)).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "New sailing", exact: true }).click();
@@ -265,4 +271,28 @@ test("a failed deletion preserves the saved sailing", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: /^Change sailing:/ }),
   ).toContainText("A little Caribbean escape");
+});
+
+test("licensed images keep their full wide frame and failures use the fallback", async ({
+  page,
+}) => {
+  await page.route("**/ship-photos/star.webp", (route) => route.abort());
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Create your first sailing", exact: true })
+    .click();
+  await page
+    .getByRole("combobox", { name: "Ship", exact: true })
+    .selectOption("Star of the Seas");
+  await expect(page.locator(".sailing-ship-preview svg")).toBeVisible();
+  await page
+    .getByRole("combobox", { name: "Ship", exact: true })
+    .selectOption("Quantum of the Seas");
+  const photo = page.locator(".sailing-ship-preview img");
+  await expect(photo).toHaveJSProperty("naturalWidth", 1672);
+  await expect(photo).toHaveCSS("object-fit", "contain");
+  const box = await page
+    .locator(".sailing-ship-preview .ship-artwork")
+    .boundingBox();
+  expect(box!.width / box!.height).toBeCloseTo(16 / 9, 1);
 });

@@ -2,6 +2,10 @@ import { test, expect } from "@playwright/test";
 import { readFileSync, readdirSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import type { ShipPhoto } from "../../src/shipArtwork";
+const artwork = JSON.parse(
+  readFileSync("src/data/ship-artwork.json", "utf8"),
+) as Record<string, ShipPhoto>;
 
 for (const width of [320, 390, 1280]) {
   test(`credits are accessible at ${width}px and return focus`, async ({
@@ -36,6 +40,20 @@ for (const width of [320, 390, 1280]) {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    for (const [ship, photo] of Object.entries(artwork)) {
+      const credit = dialog.locator("section").filter({
+        has: page.getByRole("heading", { name: ship, exact: true }),
+      });
+      await expect(credit).toContainText(photo.creator);
+      await expect(
+        credit.getByRole("link", { name: photo.sourceTitle, exact: true }),
+      ).toHaveAttribute("href", photo.source);
+      await expect(
+        credit.getByRole("link", { name: photo.license, exact: true }),
+      ).toHaveAttribute("href", photo.licenseUrl);
+      await expect(credit).toContainText("AI-assisted");
+      await expect(credit).toContainText(photo.setting);
+    }
     for (const [name, file] of [
       ["MIT License", "LICENSE.txt"],
       ["Third-party notices", "THIRD_PARTY_NOTICES.txt"],
@@ -175,8 +193,8 @@ test("upgrading the PWA purges retired photos and keeps credits and ships offlin
     await expect(
       page
         .getByRole("button", { name: /^Change sailing:/ })
-        .locator(".ship-artwork svg"),
-    ).toBeVisible();
+        .locator(".ship-artwork img"),
+    ).toHaveJSProperty("naturalWidth", 1672);
     await page.getByRole("button", { name: "Open menu", exact: true }).click();
     await page
       .getByRole("button", { name: "Licenses & Credits", exact: true })

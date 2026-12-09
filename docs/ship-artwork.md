@@ -1,48 +1,87 @@
 # Ship artwork
 
-Ship cards use the existing Lucide ship icon unless a verified, suitably licensed
-photo is listed in `src/data/ship-artwork.json`. Ship names, IDs, saved sailings,
-and journal storage are unchanged. Official fleet images and their downloader
-have been removed; do not use promotional photos as editing inputs.
+Eleven ships now have locally bundled, edited Commons photographs. The other
+twenty ships use the existing Lucide ship icon. Ship names, IDs, saved sailings
+and journal storage are unchanged. Official promotional fleet assets and their
+downloader have been removed.
 
-## Licensed photo work awaiting access
+## Sources, licenses, and review
 
-The first intended source is [D. Henton’s Star of the Seas Cádiz photo](https://commons.wikimedia.org/wiki/File:Star_of_the_Seas_-_Cadiz_-_Spain_01.jpg),
-identified in issue #2 as [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-The environment's proxy returned HTTP 403 for Wikimedia on December 8, 2026.
-HTTPS access to `commons.wikimedia.org` (source, metadata) and
-`upload.wikimedia.org` (image downloads) is needed to verify attribution and
-license, obtain the source, and complete the edit. No source image was downloaded
-or edited, and no photo license verification is claimed. All 31 ships use icons
-pending suitable verified photographs. This is a partial implementation of #2.
+The user supplied two source archives containing fifteen photographs and their
+attribution/license records. Each source file's SHA-256 matched its supplied
+record before editing. [Source records and decisions](fleet-photo-sources.json)
+retain creator, original title (including previous crop notices), source URL,
+license, dimensions, EXIF orientation and hash. Wikimedia access remains blocked;
+these are supplied provenance records, not a new live metadata fetch.
+
+The approved derivatives are in `public/ship-photos/`. Their creator, source title,
+source URL, source hash, license, setting and modifications are recorded in
+`src/data/ship-artwork.json`, the in-app **Menu → Licenses & Credits**, and
+`public/THIRD_PARTY_NOTICES.txt`. CC BY-SA derivatives retain their specified
+share-alike license. MIT covers original application code/documentation, not
+these photos. The original source ZIPs, unused originals and unapproved generated
+candidates are staging files, excluded from Git and production/offline output.
+
+All photographic edits used the image-generation editing tool with the supplied
+photo as input. Prompts protected the original vessel and requested background-only
+changes plus light exposure/color correction. Source/derivative comparisons checked
+silhouette, camera view, decks, lifeboats, names and branding. This is a visual
+review, not a claim of pixel-identical vessel preservation. ImageMagick only
+encoded the accepted output to WebP, without further photographic edits.
+Liberty's supplied EXIF orientation was honored so the ship is upright.
+
+The user's revised direction is varied, plausible cruising scenery rather than
+identical open-water shots. Backgrounds are **illustrative destinations, not the
+original photo locations or verified current itineraries**. Land is distant with
+clear deep water around the vessel; near-shore/sandbar candidates were rejected.
+No edits should imply these large ships can navigate shallow lagoons.
+
+| Ship | Illustrative setting |
+| --- | --- |
+| Star | Offshore Bahamas |
+| Allure | Offshore St Maarten-inspired Caribbean coast |
+| Harmony | Offshore Cozumel-inspired Caribbean coast |
+| Icon | Offshore Bahamas |
+| Legend | Offshore Mallorca-inspired Mediterranean coast |
+| Liberty | Offshore Bermuda |
+| Navigator | Offshore Cabo-inspired Mexican Riviera |
+| Oasis | Offshore Italian Riviera-inspired coast at sunset |
+| Quantum | Broad Alaska fjord with a distant glacier |
+| Serenade | Broad Alaska Inside Passage sound |
+| Wonder | Offshore Bahamas, retaining the source stern view |
+
+Four supplied sources remain deferred: Odyssey was rejected after user review because its hazy source produced artificial-looking detail; Utopia has a service boat obscuring a
+substantial section of hull; Radiance has a dock obscuring the lower bow/waterline;
+Explorer's edited candidates distorted the small hull lettering. Their icons
+remain until a faithful edit or more suitable source is available. Sixteen other
+ships were absent from this source batch and also retain icons.
 
 ## Adding a photo
 
-Prefer CC0 or CC BY; CC BY-SA is acceptable if the derivative is distributed
-under that license. Store approved files in `public/ship-photos/`, separate from
-the retired `ships/` paths. Each manifest entry is keyed by the existing ship name
-and must include `file`, `creator`, `source`, `license`, `licenseUrl`, and `changes`.
-Record exact attribution and modifications in the notices as well. Credits render
-from the same manifest at **Menu → Licenses & Credits**. MIT covers the original
-code and documentation, not third-party photos.
+Prefer CC0 or CC BY; CC BY-SA is acceptable with the required derivative license.
+Use the existing ship name as the manifest key. Each entry must include `file`,
+`creator`, `source`, `sourceTitle`, `sourceSha256`, `license`, `licenseUrl`, `setting`
+and `changes`. Store only accepted derivatives under `public/ship-photos/`, never
+under retired `ships/` paths. Keep notices and source records synchronized.
 
-Use consistent wide crops with bright sky and open water. Mask and preserve the
-original vessel pixels; edit surroundings to remove distracting boats, wakes, or
-shoreline, with only light ship color correction. Disclose AI-assisted background
-edits in `changes`. Compare the source and derivative for correct names, deck
-features, silhouette, and identity before approving. Reject distorted ships.
-Use the icon for any ship without a suitable verified source.
+Use consistent 16:9 framing and preserve the actual vessel wherever possible.
+Cards use `object-fit: contain`, including small thumbnails, so the bow, stern and
+masts are not lost to UI cropping. Reject invented features, distorted names,
+implausible shallow-water scenes or sources that require reconstructing hidden
+ship details. Disclose AI-assisted background changes and retain prior notices.
 
 ## Offline upgrades and verification
 
-Approved photos are bundled and precached with the app. On activation, the new
-worker removes retired official image paths from existing caches, including
-legacy cache names. Workbox also cleans outdated precache entries. An already
-open older app receives the existing update prompt; migration runs when the
-user activates that update, preserving unsaved forms and IndexedDB data.
+The eleven WebP files total approximately 3.2 MiB; each is below Workbox's default
+2 MiB per-file precache limit. All eleven are precached for first-visit offline
+use, even before the ship has been selected. On activation, the worker removes
+retired promotional URLs from all existing caches. Workbox cleans old precache
+entries. The existing update prompt lets the user activate an update without
+interrupting an unsaved form; IndexedDB data is preserved.
 
-Run `npm run build`, `npm test`, then serve the production build on port 4173 and
-run `npm run test:browser -- tests/browser/sailing-picker.spec.ts tests/browser/mobile.spec.ts tests/browser/offline-first-visit.spec.ts tests/browser/licenses.spec.ts`.
-Coverage includes saved-trip switching, mobile layouts, fallback availability,
-first-install offline images, license documents offline, modal dismissal/focus,
-and a service-worker upgrade seeded with old promotional images.
+Run `npm run build`, `npm test`, then serve the root production build on port 4173
+and run `npm run test:browser -- tests/browser/sailing-picker.spec.ts tests/browser/mobile.spec.ts tests/browser/offline-first-visit.spec.ts tests/browser/licenses.spec.ts`.
+Coverage includes all eleven photos offline, missing/failed-image fallbacks,
+wide framing, mobile layouts, saved sailings, per-photo credits, modal dismissal
+and focus return, license documents offline and a legacy-worker upgrade.
+See [test results and mobile screenshots](review/issue-2/validation.md).

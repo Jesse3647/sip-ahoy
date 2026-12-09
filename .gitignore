@@ -6,3 +6,7 @@ test-results/
 playwright-report/
 *.tsbuildinfo
 work/
+
+# User-uploaded originals and unapproved generated candidates are staging files.
+attachments/
+generated_images/

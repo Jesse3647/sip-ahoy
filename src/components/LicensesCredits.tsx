@@ -35,13 +35,18 @@ export function LicensesCredits() {
       {Object.keys(shipArtwork).length === 0 && (
         <p>No verified ship photos are bundled. Ships use the ship icon.</p>
       )}
+      <p>
+        Ship photos retain their individual licenses, including share-alike
+        terms where listed. Backgrounds are AI-assisted illustrative
+        destinations, not the original photo locations.
+      </p>
       {Object.entries(shipArtwork).map(([ship, photo]) => (
         <section key={ship}>
           <h4>{ship}</h4>
           <p>
             Photo by {photo.creator}.{" "}
             <a href={photo.source} target="_blank" rel="noreferrer">
-              Source photograph
+              {photo.sourceTitle}
             </a>
           </p>
           <p>
@@ -50,6 +55,7 @@ export function LicensesCredits() {
               {photo.license}
             </a>
           </p>
+          <p>Setting: {photo.setting}</p>
           <p>Changes: {photo.changes}</p>
         </section>
       ))}
