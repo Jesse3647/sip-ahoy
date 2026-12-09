@@ -44,7 +44,7 @@ import {
 } from "./model";
 import { read, write, type Snapshot } from "./storage";
 import { SailingPicker } from "./components/SailingPicker";
-import { ShipArtwork, ShipArtworkCredit } from "./components/ShipArtwork";
+import { ShipArtwork } from "./components/ShipArtwork";
 import { SailingForm } from "./forms/SailingForm";
 import { TravelerForm } from "./forms/TravelerForm";
 import { LogForm } from "./forms/LogForm";
@@ -56,6 +56,7 @@ import { drinkIcon } from "./components/DrinkIcon";
 import { dateLabel, localDate } from "./formatting";
 import { DrinkDescription } from "./components/DrinkDescription";
 import { useInstallApp } from "./useInstallApp";
+import { LicensesCredits } from "./components/LicensesCredits";
 import { InstallGuide } from "./components/InstallGuide";
 import { usePreventPullToRefresh } from "./usePreventPullToRefresh";
 import { Brand } from "./components/Brand";
@@ -90,6 +91,7 @@ type Modal =
   | { type: "drink"; drink?: Drink }
   | { type: "backup" }
   | { type: "install" }
+  | { type: "credits" }
   | null;
 const icons: Record<Page, typeof Anchor> = {
   Overview: LayoutDashboard,
@@ -1079,7 +1081,6 @@ export default function App() {
                   <section className="card sailing-detail">
                     <div className="sailing-detail-art">
                       <ShipArtwork ship={sailing.ship} />
-                      <ShipArtworkCredit />
                     </div>
                     <div>
                       <span className="eyebrow">CURRENT SAILING</span>
@@ -1169,24 +1170,6 @@ export default function App() {
               )}
             </>
           )}
-          <footer>
-            <div className="footer-credits">
-              <a
-                href={`${import.meta.env.BASE_URL}LICENSE.txt`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open source · MIT License
-              </a>
-              <a
-                href={`${import.meta.env.BASE_URL}THIRD_PARTY_NOTICES.txt`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Ship photography & renderings © Royal Caribbean International
-              </a>
-            </div>
-          </footer>
         </div>
       </main>
       {celebration && !modal && (
@@ -1309,6 +1292,16 @@ export default function App() {
             )}
           </nav>
           <div className="menu-footer">
+            <button
+              className="plain"
+              onClick={() => {
+                setMenuOpen(false);
+                setModal({ type: "credits" });
+              }}
+            >
+              <BookOpen size={18} />
+              Licenses &amp; Credits
+            </button>
             <p className="footnote" role="status">
               {offlineState === "ready"
                 ? "Offline files ready, including all images."
@@ -1366,7 +1359,9 @@ export default function App() {
                       : "Add menu drink"
                     : modal.type === "install"
                       ? "Install SipAhoy"
-                      : "Backups & exports"
+                      : modal.type === "credits"
+                        ? "Licenses & Credits"
+                        : "Backups & exports"
           }
           onClose={() => {
             if (!busy) setModal(null);
@@ -1503,6 +1498,7 @@ export default function App() {
               }
             />
           )}
+          {modal.type === "credits" && <LicensesCredits />}
           {modal.type === "install" && (
             <InstallGuide installation={installation} />
           )}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ShipArtwork, ShipArtworkCredit } from "../components/ShipArtwork";
+import { ShipArtwork } from "../components/ShipArtwork";
 import { ArrowRight } from "lucide-react";
 import { uid, type Sailing } from "../model";
 import { royalCaribbeanShips } from "../ships";
@@ -70,7 +70,6 @@ export function SailingForm({ existing, busy, onSave }: SailingFormProps) {
       {ship && (
         <div className="sailing-ship-preview">
           <ShipArtwork ship={ship} />
-          <ShipArtworkCredit />
         </div>
       )}
       {existing && (

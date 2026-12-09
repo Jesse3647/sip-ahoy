@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Ship } from "lucide-react";
-import artwork from "../data/ship-artwork.json";
+import { shipArtwork } from "../shipArtwork";
 
-/** Locally cached official artwork, with a neutral fallback for imported ships. */
+/** Verified, locally bundled photos; all other ships use the existing icon. */
 export function ShipArtwork({
   ship,
   className = "",
@@ -10,33 +10,20 @@ export function ShipArtwork({
   ship: string;
   className?: string;
 }) {
-  const art = (artwork as Record<string, { file: string }>)[ship];
+  const art = shipArtwork[ship];
   const [failedSource, setFailedSource] = useState("");
-  const src = art ? `${import.meta.env.BASE_URL}ships/${art.file}` : "";
+  const src = art ? `${import.meta.env.BASE_URL}ship-photos/${art.file}` : "";
   return (
     <span className={`ship-artwork ${className}`}>
       {src && failedSource !== src ? (
         <img
           src={src}
-          alt={`${ship} — official ship artwork`}
+          alt={`${ship} — ship photograph`}
           onError={() => setFailedSource(src)}
         />
       ) : (
         <Ship aria-label={ship} size={44} />
       )}
     </span>
-  );
-}
-
-export function ShipArtworkCredit() {
-  return (
-    <a
-      className="ship-artwork-credit"
-      href="https://www.royalcaribbean.com/cruise-ships"
-      target="_blank"
-      rel="noreferrer"
-    >
-      Ship photography & renderings © Royal Caribbean International
-    </a>
   );
 }

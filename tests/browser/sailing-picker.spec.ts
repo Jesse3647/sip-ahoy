@@ -4,7 +4,7 @@ const artwork = JSON.parse(
   readFileSync("src/data/ship-artwork.json", "utf8"),
 ) as Record<string, { file: string }>;
 
-test("photo picker switches trips, restores focus, and persists the choice", async ({
+test("ship picker switches trips, restores focus, and persists the choice", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -13,7 +13,7 @@ test("photo picker switches trips, restores focus, and persists the choice", asy
     .getByRole("button", { name: "Take a look with sample data" })
     .click();
   const trigger = page.getByRole("button", { name: /^Change sailing:/ });
-  await expect(trigger.locator("img")).toHaveJSProperty("naturalWidth", 800);
+  await expect(trigger.locator(".ship-artwork svg")).toBeVisible();
   await expect(page.locator(".toast")).toHaveCount(0, { timeout: 7000 });
   await page.screenshot({ path: "test-results/sailing-home.png" });
   await trigger.focus();
@@ -37,10 +37,7 @@ test("photo picker switches trips, restores focus, and persists the choice", asy
   await page
     .getByRole("combobox", { name: "Ship", exact: true })
     .selectOption("Odyssey of the Seas");
-  await expect(page.locator(".sailing-ship-preview img")).toHaveJSProperty(
-    "naturalWidth",
-    800,
-  );
+  await expect(page.locator(".sailing-ship-preview svg")).toBeVisible();
   await page.getByLabel("First day").fill("2027-02-01");
   await page.getByLabel("Last day").fill("2027-02-08");
   await page
@@ -66,7 +63,7 @@ test("photo picker switches trips, restores focus, and persists the choice", asy
   await expect(trigger).toContainText("A little Caribbean escape");
 });
 
-test("fleet artwork is cached offline and cards fit small screens", async ({
+test("approved photos or fallback work offline and cards fit small screens", async ({
   page,
   context,
 }) => {
@@ -97,7 +94,7 @@ test("fleet artwork is cached offline and cards fit small screens", async ({
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    await expect(dialog.locator("img")).toHaveJSProperty("naturalWidth", 800);
+    await expect(dialog.locator(".ship-artwork svg")).toBeVisible();
     await page.keyboard.press("Escape");
   }
   const decoded = await page.evaluate(
@@ -105,24 +102,21 @@ test("fleet artwork is cached offline and cards fit small screens", async ({
       Promise.all(
         files.map(async (file) => {
           const image = new Image();
-          image.src = `/ships/${file}`;
+          image.src = `/ship-photos/${file}`;
           await image.decode();
           return image.naturalWidth;
         }),
       ),
     Object.values(artwork).map((a) => a.file),
   );
-  expect(decoded).toHaveLength(31);
-  expect(decoded.every((width) => width === 800)).toBe(true);
+  expect(decoded).toHaveLength(Object.keys(artwork).length);
+  expect(decoded.every((width) => width > 0)).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "New sailing", exact: true }).click();
   await page
     .getByRole("combobox", { name: "Ship", exact: true })
     .selectOption("Hero of the Seas");
-  await expect(page.locator(".sailing-ship-preview img")).toHaveJSProperty(
-    "naturalWidth",
-    800,
-  );
+  await expect(page.locator(".sailing-ship-preview svg")).toBeVisible();
   await page
     .getByRole("dialog")
     .evaluate((el) =>

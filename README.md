@@ -28,9 +28,9 @@ Choose **Your sailings** in the menu (or tap the current sailing picker) to reop
 
 ## License and image credits
 
-SipAhoy's original software is available under the [MIT License](LICENSE), also linked from the app footer as **Open source · MIT License**. Third-party dependencies retain their own licenses.
+SipAhoy's original software is available under the [MIT License](LICENSE), also linked from **Menu → Licenses & Credits**. Third-party dependencies retain their own licenses.
 
-Official ship photography and renderings are © Royal Caribbean International and are **not covered by the MIT License**. See [third-party notices and individual image sources](public/THIRD_PARTY_NOTICES.txt) and [ship artwork documentation](docs/ship-artwork.md). The illustrated pool-deck scene and sailor characters are original generated artwork, not official Royal Caribbean imagery. SipAhoy is an independent project, not affiliated with or endorsed by Royal Caribbean.
+The former official fleet images have been removed. Ships use the existing icon until verified licensed photos are available. Third-party photos are **not covered by the MIT License**. See [third-party notices](public/THIRD_PARTY_NOTICES.txt) and [ship artwork documentation](docs/ship-artwork.md). The illustrated pool-deck scene and sailor characters are original generated artwork, not official Royal Caribbean imagery. SipAhoy is an independent project, not affiliated with or endorsed by Royal Caribbean.
 
 ## Project direction
 
@@ -416,7 +416,7 @@ Native integration should sit behind capability adapters when introduced; the UI
 - Exit completion uses the transform transition with a cleanup-safe fallback; reduced motion closes immediately. Other editor dialogs retain their existing dismissal behavior.
 - Validation: production build, both gesture scenarios, and both existing mobile scenarios passed. Checked surrounding taps, fast pulls just below the threshold, cancellation, compact/expanded dismissal, animated exit, native content scrolling, focus/scroll restoration, and reduced motion in browser emulation.
 
-The sailing picker now uses ship artwork cards with full trip dates and a clear current selection. All 31 supported ships have locally cached official photography or renderings, also shown in sailing setup and Sailing & crew. See [ship artwork sources and maintenance](docs/ship-artwork.md).
+The sailing picker now uses ship artwork cards with full trip dates and a clear current selection. All 31 supported ships now use the ship icon until verified licensed photos are available, including sailing setup and Sailing & crew. See [ship artwork sources and maintenance](docs/ship-artwork.md).
 
 ### 2026-11-14 — Animated shipboard sailing banner
 
@@ -432,3 +432,11 @@ The sailing picker now uses ship artwork cards with full trip dates and a clear 
 - Added brief staggered eyelid-only blinks, aligned for all six characters and all four expressions. The existing selected-day drink reactions still determine the static facial artwork; bodies and backgrounds remain still. Reduced motion disables blinking; background tabs and offscreen portraits pause it.
 - Kept larger crews available through the existing sailor selector below the banner. Removed the unused Schooner Bar art from the shipped assets while retaining its source locally.
 - Validation: production build, unused-symbol checks, and all eight targeted character/celebration/mobile browser scenarios passed. Reviewed desktop and 320/390px layouts plus closed-eyelid artwork for all 24 character/mood combinations. Confirmed the banner has no focusable controls and works after an offline reload.
+
+### 2026-12-08 — Ship artwork retirement and menu credits (issue #2, partial)
+
+- Removed the official fleet images and downloader. Ships without a verified licensed photo use the existing icon; saved sailings and ship IDs are preserved.
+- Moved licensing to Menu → Licenses & Credits, with MIT/notices links, photo-specific credits support, and the independent-project disclaimer. Added activation-time removal of retired image URLs from old PWA caches.
+- Licensed photo editing remains blocked by Wikimedia proxy HTTP 403. Access to commons.wikimedia.org and upload.wikimedia.org is needed before verifying and editing D. Henton’s Star photo or sourcing the remaining fleet. See [photo requirements and migration](docs/ship-artwork.md).
+
+- Validation for issue #2: root and GitHub Pages production builds passed, 52 unit tests passed, and all 12 targeted sailing-picker/mobile/offline/credits browser tests passed with installed Chromium. [Test results and mobile screenshots](docs/review/issue-2/validation.md).

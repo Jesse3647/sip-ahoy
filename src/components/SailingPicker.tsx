@@ -1,7 +1,7 @@
 import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import type { Sailing } from "../model";
 import { ModalShell } from "./ui";
-import { ShipArtwork, ShipArtworkCredit } from "./ShipArtwork";
+import { ShipArtwork } from "./ShipArtwork";
 
 const fullDate = (date: string) =>
   new Date(`${date}T12:00:00`).toLocaleDateString("en-US", {
@@ -126,7 +126,6 @@ export function SailingPicker({
           >
             <Plus size={18} /> Plan a new sailing
           </button>
-          <ShipArtworkCredit />
         </ModalShell>
       )}
     </>

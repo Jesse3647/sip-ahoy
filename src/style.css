@@ -796,46 +796,6 @@ main {
   border-radius: 4px 4px 0 0;
   min-height: 2px;
 }
-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 20px;
-  color: var(--muted);
-  font-size: 12px;
-  margin-top: 38px;
-  padding: 15px 0;
-}
-.footer-credits {
-  flex-basis: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 24px;
-  align-items: baseline;
-}
-.footer-credits a {
-  min-height: 0;
-  display: block;
-  max-width: 100%;
-  padding: 2px 0;
-  line-height: 1.5;
-  overflow-wrap: break-word;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-footer span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-footer button {
-  font-size: 12px;
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-  color: var(--muted);
-}
 .empty-onboard {
   text-align: center;
   background: #edf1ff;
@@ -2362,14 +2322,6 @@ dialog form > .button.full {
   box-shadow: 0 8px 28px #25304d26;
   font-size: 13px;
 }
-footer,
-footer button {
-  font-size: 12px;
-  line-height: 1.6;
-}
-footer button {
-  min-height: 44px;
-}
 
 @media (min-width: 701px) and (max-width: 960px) {
   .sidebar .nav-label {
@@ -2672,15 +2624,6 @@ footer button {
   }
   .day-column {
     min-width: 46px;
-  }
-  footer {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    margin-top: 24px;
-  }
-  footer > span:last-child {
-    flex-wrap: wrap;
   }
   .toast {
     left: 50%;
@@ -4545,16 +4488,6 @@ dialog[data-closing="true"] {
 .sailing-picker-create {
   margin-top: 20px;
 }
-.ship-artwork-credit {
-  display: block;
-  text-align: center;
-  font-size: 10px;
-  color: #65738e;
-  line-height: 1.5;
-  padding: 10px 0 2px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .sailing-ship-preview {
   margin: -2px 0 20px;
 }
@@ -4873,4 +4806,17 @@ dialog form > .button.delete-sailor {
   color: #a43545;
   background: #fff2f2;
   border-color: #f3ccd1;
+}
+
+.licenses-credits {
+  padding: 0 24px 24px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.licenses-credits a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.licenses-credits h3 {
+  margin-top: 24px;
 }
