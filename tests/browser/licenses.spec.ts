@@ -194,7 +194,7 @@ test("upgrading the PWA purges retired photos and keeps credits and ships offlin
       page
         .getByRole("button", { name: /^Change sailing:/ })
         .locator(".ship-artwork img"),
-    ).toHaveJSProperty("naturalWidth", 1672);
+    ).toHaveJSProperty("naturalWidth", 800);
     await page.getByRole("button", { name: "Open menu", exact: true }).click();
     await page
       .getByRole("button", { name: "Licenses & Credits", exact: true })

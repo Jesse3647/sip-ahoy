@@ -25,7 +25,7 @@ const aliases: Record<string, string> = {
 /**
  * Produces a conservative matching key, applying only reviewed product equivalences.
  * Wine token order may vary; missing qualifiers such as Classic or Impérial are never inferred.
- * See docs/drink-identity.md before adding an alias.
+ * Require source evidence before adding an alias.
  */
 export function drinkIdentity(
   name: string,

@@ -6,7 +6,7 @@ respective rights and are not relicensed under SipAhoy's MIT License.
 
 SHIP PHOTOGRAPHS
 
-Eleven edited ship photographs are bundled under their individual licenses below.
+Twelve edited ship photographs are bundled under their individual licenses below.
 These photo licenses, including CC BY-SA share-alike terms for the derivatives,
 are separate from the MIT-licensed application code. No official promotional
 images are used. Attribution/license metadata was supplied with the user's
@@ -18,7 +18,7 @@ Source title: Star of the Seas - Cadiz - Spain 01.jpg
 Creator: D. Henton (via James Henton)
 Source: https://commons.wikimedia.org/wiki/File:Star_of_the_Seas_-_Cadiz_-_Spain_01.jpg
 License of edited photograph: CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0
-Changes: AI-assisted background replacement with an illustrative Bahamas, offshore setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; WebP encoding. This is an edited setting, not the original photo location.
+Changes: AI-assisted background replacement with an illustrative Bahamas, offshore setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; Resized to 800px wide and WebP encoded. This is an edited setting, not the original photo location.
 Source SHA-256: 76077cf95e3c8e430077452cb01b4a9ca3453546440d90336c6db5a8af07ab18
 
 Allure of the Seas — ship-photos/allure.webp
@@ -26,7 +26,7 @@ Source title: Allure of the Seas (ship, 2009) 001.jpg
 Creator: Jorge in Brazil
 Source: https://commons.wikimedia.org/wiki/File:Allure_of_the_Seas_%28ship%2C_2009%29_001.jpg
 License of edited photograph: CC BY 2.0 — https://creativecommons.org/licenses/by/2.0
-Changes: AI-assisted background replacement with an illustrative Caribbean, offshore St Maarten-inspired coast setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; WebP encoding. This is an edited setting, not the original photo location.
+Changes: AI-assisted background replacement with an illustrative Caribbean, offshore St Maarten-inspired coast setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; Resized to 800px wide and WebP encoded. This is an edited setting, not the original photo location.
 Source SHA-256: c4afff44f1b539a594d78825d9a16899a31414f1018744f452b63785deb2308e
 
 Harmony of the Seas — ship-photos/harmony.webp
@@ -34,7 +34,7 @@ Source title: Harmony of the Seas, Royal Caribbean International cruise ship.jpg
 Creator: Richard N Horne
 Source: https://commons.wikimedia.org/wiki/File:Harmony_of_the_Seas%2C_Royal_Caribbean_International_cruise_ship.jpg
 License of edited photograph: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0
-Changes: AI-assisted background replacement with an illustrative Caribbean, offshore Cozumel-inspired coast setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; WebP encoding. This is an edited setting, not the original photo location.
+Changes: AI-assisted background replacement with an illustrative Caribbean, offshore Cozumel-inspired coast setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; Resized to 800px wide and WebP encoded. This is an edited setting, not the original photo location.
 Source SHA-256: 14950ea61824b0b827f2915be909d57cb3ac26dfd2cc854963adb27c18efd32e
 
 Icon of the Seas — ship-photos/icon.webp
@@ -42,7 +42,7 @@ Source title: Icon of the Seas Puerto Rico 2025.jpg
 Creator: Corey Seeman
 Source: https://commons.wikimedia.org/wiki/File:Icon_of_the_Seas_Puerto_Rico_2025.jpg
 License of edited photograph: CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0
-Changes: AI-assisted background replacement with an illustrative Bahamas, offshore setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; WebP encoding. This is an edited setting, not the original photo location.
+Changes: AI-assisted background replacement with an illustrative Bahamas, offshore setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; Resized to 800px wide and WebP encoded. This is an edited setting, not the original photo location.
 Source SHA-256: f1a84ad964c413624522fd712d4b7527a7b025e3aa8364f9a02fd7859069d333
 
 Legend of the Seas — ship-photos/legend.webp
@@ -50,7 +50,7 @@ Source title: Legend of the Seas (cropped).png
 Creator: BlueChase1333
 Source: https://commons.wikimedia.org/wiki/File:Legend_of_the_Seas_%28cropped%29.png
 License of edited photograph: CC0 — https://creativecommons.org/publicdomain/zero/1.0/deed.en
-Changes: AI-assisted background replacement with an illustrative Western Mediterranean, offshore Mallorca-inspired coast setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; WebP encoding. This is an edited setting, not the original photo location.
+Changes: AI-assisted background replacement with an illustrative Western Mediterranean, offshore Mallorca-inspired coast setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; Resized to 800px wide and WebP encoded. This is an edited setting, not the original photo location.
 Source SHA-256: 11b920450777b65fc9023db43810e8559f7e1a498bd5af338191b110438f823c
 
 Liberty of the Seas — ship-photos/liberty.webp
@@ -58,7 +58,7 @@ Source title: Liberty of the Seas (ship, 2006) in Halifax, Nova Scotia, Canada o
 Creator: Jack Adamenko
 Source: https://commons.wikimedia.org/wiki/File:Liberty_of_the_Seas_%28ship%2C_2006%29_in_Halifax%2C_Nova_Scotia%2C_Canada_on_August_18%2C_2025.jpg
 License of edited photograph: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0
-Changes: AI-assisted background replacement with an illustrative Bermuda, offshore setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; WebP encoding. This is an edited setting, not the original photo location.
+Changes: AI-assisted background replacement with an illustrative Bermuda, offshore setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; Resized to 800px wide and WebP encoded. This is an edited setting, not the original photo location.
 Source SHA-256: 72b187c242707a57b5d286b4c1c23dc47a9f95f1f1746bce16a427a3e6922278
 
 Navigator of the Seas — ship-photos/navigator.webp
@@ -66,7 +66,7 @@ Source title: Navigator of the Seas (ship, 2002) Departs San Pedro (Port of Los 
 Creator: Jack Adamenko
 Source: https://commons.wikimedia.org/wiki/File:Navigator_of_the_Seas_%28ship%2C_2002%29_Departs_San_Pedro_%28Port_of_Los_Angeles%29%2C_California_%28December_2025%29.jpg
 License of edited photograph: CC0 — https://creativecommons.org/publicdomain/zero/1.0/deed.en
-Changes: AI-assisted background replacement with an illustrative Mexican Riviera, offshore Cabo-inspired coast setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; WebP encoding. This is an edited setting, not the original photo location.
+Changes: AI-assisted background replacement with an illustrative Mexican Riviera, offshore Cabo-inspired coast setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; Resized to 800px wide and WebP encoded. This is an edited setting, not the original photo location.
 Source SHA-256: 62af9769068a6fd61040886dff8bc8ea7046e5ce600608aaa2656c20fddd5955
 
 Oasis of the Seas — ship-photos/oasis.webp
@@ -74,7 +74,7 @@ Source title: Oasis of the Seas Departs Port Canaveral (September 2026).jpg
 Creator: Jack Adamenko
 Source: https://commons.wikimedia.org/wiki/File:Oasis_of_the_Seas_Departs_Port_Canaveral_%28September_2026%29.jpg
 License of edited photograph: CC0 — https://creativecommons.org/publicdomain/zero/1.0/deed.en
-Changes: AI-assisted background replacement with an illustrative Western Mediterranean, offshore Italian Riviera-inspired coast at sunset setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; WebP encoding. This is an edited setting, not the original photo location.
+Changes: AI-assisted background replacement with an illustrative Western Mediterranean, offshore Italian Riviera-inspired coast at sunset setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; Resized to 800px wide and WebP encoded. This is an edited setting, not the original photo location.
 Source SHA-256: 01fec4ee30b0e7fc2c5d566cd8f40aff0f18e183c1336fea47cc0c6b5416691a
 
 Quantum of the Seas — ship-photos/quantum.webp
@@ -82,7 +82,7 @@ Source title: Quantum of the Seas (ship, 2014) Departs San Pedro (Port of Los An
 Creator: Jack Adamenko
 Source: https://commons.wikimedia.org/wiki/File:Quantum_of_the_Seas_%28ship%2C_2014%29_Departs_San_Pedro_%28Port_of_Los_Angeles%29%2C_California_%28December_2025%29.jpg
 License of edited photograph: CC0 — https://creativecommons.org/publicdomain/zero/1.0/deed.en
-Changes: AI-assisted background replacement with an illustrative Alaska, broad fjord with distant glacier setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; WebP encoding. This is an edited setting, not the original photo location.
+Changes: AI-assisted background replacement with an illustrative Alaska, broad fjord with distant glacier setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; Resized to 800px wide and WebP encoded. This is an edited setting, not the original photo location.
 Source SHA-256: 91c7f689538ffa131e99da313822d385fd82c7a80d91630d1bec75709d46eaf7
 
 Serenade of the Seas — ship-photos/serenade.webp
@@ -90,7 +90,7 @@ Source title: Serenade of the Seas Jan 28 2025.jpg
 Creator: Master0Garfield
 Source: https://commons.wikimedia.org/wiki/File:Serenade_of_the_Seas_Jan_28_2025.jpg
 License of edited photograph: CC0 — https://creativecommons.org/publicdomain/zero/1.0/deed.en
-Changes: AI-assisted background replacement with an illustrative Alaska, broad Inside Passage sound setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; WebP encoding. This is an edited setting, not the original photo location.
+Changes: AI-assisted background replacement with an illustrative Alaska, broad Inside Passage sound setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; Resized to 800px wide and WebP encoded. This is an edited setting, not the original photo location.
 Source SHA-256: fea1e12dd12d0bed848b9eed72b6f6b0c615929d013db2995098ba5670b61e89
 
 Wonder of the Seas — ship-photos/wonder.webp
@@ -98,8 +98,16 @@ Source title: Wonder of the Seas in Miami 20251201.jpg
 Creator: Z thomas
 Source: https://commons.wikimedia.org/wiki/File:Wonder_of_the_Seas_in_Miami_20251201.jpg
 License of edited photograph: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0
-Changes: AI-assisted background replacement with an illustrative Bahamas, offshore setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; WebP encoding. This is an edited setting, not the original photo location.
+Changes: AI-assisted background replacement with an illustrative Bahamas, offshore setting; removed port clutter, unwanted boats/wakes and shoreline as applicable; wide reframing and light color/exposure correction; Resized to 800px wide and WebP encoded. This is an edited setting, not the original photo location.
 Source SHA-256: cf5cfd3a20dd9bdeec168d870d231989187cdc091b62088dea89fcb59068d169
+
+Odyssey of the Seas — ship-photos/odyssey.webp
+Source title: Odyssey of the Seas (cropped).jpg
+Creator: Oldih
+Source: https://commons.wikimedia.org/wiki/File:Odyssey_of_the_Seas_%28cropped%29.jpg
+License of edited photograph: CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0
+Changes: AI-assisted background replacement with a distant illustrative Greek-island coast and deep water, regenerated for natural irregular waves and subtle hull reflections; removed the riverbank, person and port clutter; wide reframing and light color/exposure correction; resized to 800px wide and WebP encoded. This is an edited setting, not the original photo location.
+Source SHA-256: ee7ce89ee73164db72e78741fad3e726d1cfd5841fa8e2e6601275b5c9ef8fbb
 
 OTHER ARTWORK AND SOURCE MATERIAL
 

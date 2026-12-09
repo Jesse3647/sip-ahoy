@@ -15,7 +15,7 @@ test("ship picker switches trips, restores focus, and persists the choice", asyn
   const trigger = page.getByRole("button", { name: /^Change sailing:/ });
   await expect(trigger.locator(".ship-artwork img")).toHaveJSProperty(
     "naturalWidth",
-    1672,
+    800,
   );
   await expect(page.locator(".toast")).toHaveCount(0, { timeout: 7000 });
   await page.screenshot({ path: "test-results/sailing-home.png" });
@@ -40,7 +40,10 @@ test("ship picker switches trips, restores focus, and persists the choice", asyn
   await page
     .getByRole("combobox", { name: "Ship", exact: true })
     .selectOption("Odyssey of the Seas");
-  await expect(page.locator(".sailing-ship-preview svg")).toBeVisible();
+  await expect(page.locator(".sailing-ship-preview img")).toHaveJSProperty(
+    "naturalWidth",
+    800,
+  );
   await page.getByLabel("First day").fill("2027-02-01");
   await page.getByLabel("Last day").fill("2027-02-08");
   await page
@@ -99,7 +102,7 @@ test("approved photos or fallback work offline and cards fit small screens", asy
     ).toBe(true);
     await expect(dialog.locator(".ship-artwork img")).toHaveJSProperty(
       "naturalWidth",
-      1672,
+      800,
     );
     await page.keyboard.press("Escape");
   }
@@ -115,7 +118,7 @@ test("approved photos or fallback work offline and cards fit small screens", asy
       ),
     Object.values(artwork).map((a) => a.file),
   );
-  expect(decoded).toHaveLength(11);
+  expect(decoded).toHaveLength(12);
   expect(decoded.every((width) => width > 0)).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "New sailing", exact: true }).click();
@@ -289,7 +292,7 @@ test("licensed images keep their full wide frame and failures use the fallback",
     .getByRole("combobox", { name: "Ship", exact: true })
     .selectOption("Quantum of the Seas");
   const photo = page.locator(".sailing-ship-preview img");
-  await expect(photo).toHaveJSProperty("naturalWidth", 1672);
+  await expect(photo).toHaveJSProperty("naturalWidth", 800);
   await expect(photo).toHaveCSS("object-fit", "contain");
   const box = await page
     .locator(".sailing-ship-preview .ship-artwork")
