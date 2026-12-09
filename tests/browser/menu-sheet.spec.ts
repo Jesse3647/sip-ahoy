@@ -1,4 +1,4 @@
-import { test, expect, type Page, type CDPSession } from "@playwright/test";
+import { test, expect, type Locator, type CDPSession } from "@playwright/test";
 import { navigate } from "./navigation";
 
 test.use({
@@ -7,15 +7,14 @@ test.use({
   viewport: { width: 390, height: 844 },
 });
 
-async function pull(
-  page: Page,
+async function swipe(
   touch: CDPSession,
+  target: Locator,
   distance: number,
   cancel = false,
   inspect?: () => Promise<void>,
 ) {
-  const handle = page.locator(".sheet-handle");
-  const box = (await handle.boundingBox())!;
+  const box = (await target.boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
   const point = (top: number) => [
@@ -51,6 +50,7 @@ test("menu ignores surrounding taps and requires a one-third drag to slide close
   const scrollBefore = await page.evaluate(() => window.scrollY);
   await page.getByRole("button", { name: "Open menu" }).click();
   const menu = page.getByRole("dialog", { name: "All aboard" });
+  const handle = menu.locator(".sheet-handle");
   await expect(menu).toHaveCSS("opacity", "1");
   const compact = (await menu.boundingBox())!;
   await page.touchscreen.tap(12, compact.y - 12);
@@ -58,7 +58,7 @@ test("menu ignores surrounding taps and requires a one-third drag to slide close
   // The sheet's own padding above/beside the grip is not a dismiss target either.
   await page.touchscreen.tap(8, compact.y + 8);
   await expect(menu).toBeVisible();
-  await pull(page, touch, -140, false, async () => {
+  await swipe(touch, handle, -140, false, async () => {
     expect((await menu.boundingBox())!.y).toBeLessThan(compact.y - 90);
     await expect(menu).toHaveAttribute("data-dragging", "true");
   });
@@ -71,24 +71,24 @@ test("menu ignores surrounding taps and requires a one-third drag to slide close
     animations: "disabled",
   });
   const expanded = (await menu.boundingBox())!;
-  await pull(page, touch, 100);
+  await swipe(touch, handle, 100);
   await expect(menu).toHaveAttribute("data-sheet", "expanded");
   await expect
     .poll(async () => Math.abs((await menu.boundingBox())!.y - expanded.y))
     .toBeLessThan(1);
-  await page.locator(".sheet-handle").tap();
+  await handle.tap();
   await expect(menu).toHaveAttribute("data-sheet", "compact");
   await expect
     .poll(async () =>
       Math.abs((await menu.boundingBox())!.height - compact.height),
     )
     .toBeLessThan(1);
-  await pull(page, touch, compact.height * 0.32);
+  await swipe(touch, handle, compact.height * 0.32);
   await expect(menu).toBeVisible();
   await expect
     .poll(async () => Math.abs((await menu.boundingBox())!.y - compact.y))
     .toBeLessThan(1);
-  await pull(page, touch, compact.height * 0.4, true);
+  await swipe(touch, handle, compact.height * 0.4, true);
   await expect(menu).toBeVisible();
   await expect
     .poll(async () => Math.abs((await menu.boundingBox())!.y - compact.y))
@@ -97,7 +97,7 @@ test("menu ignores surrounding taps and requires a one-third drag to slide close
     path: "test-results/menu-snap-back.png",
     animations: "disabled",
   });
-  await pull(page, touch, compact.height * 0.35, false, async () => {
+  await swipe(touch, handle, compact.height * 0.35, false, async () => {
     await expect
       .poll(async () => (await menu.boundingBox())!.y)
       .toBeGreaterThan(compact.y + compact.height / 3);
@@ -108,11 +108,11 @@ test("menu ignores surrounding taps and requires a one-third drag to slide close
   await expect(page.getByRole("button", { name: "Open menu" })).toBeFocused();
   // An expanded sheet uses the same one-third rule, without an intermediate collapse.
   await page.getByRole("button", { name: "Open menu" }).click();
-  await page.locator(".sheet-handle").tap();
+  await handle.tap();
   await expect
     .poll(async () => (await menu.boundingBox())!.height)
     .toBeGreaterThan(compact.height + 100);
-  await pull(page, touch, (await menu.boundingBox())!.height / 3 + 15);
+  await swipe(touch, handle, (await menu.boundingBox())!.height / 3 + 15);
   await expect(menu).toHaveCount(0);
   await touch.detach();
 });
@@ -150,18 +150,13 @@ test("handle supports taps and keyboard, reflows on rotation, and respects reduc
     animations: "disabled",
   });
   // Content scrolling remains separate from the sheet handle, including in landscape.
-  await touch.send("Input.synthesizeScrollGesture", {
-    x: 200,
-    y: 180,
-    yDistance: -100,
-    gestureSourceType: "touch",
-    speed: 400,
-  });
+  const content = menu.locator(".sheet-content");
+  await swipe(touch, content, -90);
   await expect(menu).toBeVisible();
   await expect
-    .poll(() => menu.locator(".sheet-content").evaluate((el) => el.scrollTop))
+    .poll(() => content.evaluate((el) => el.scrollTop))
     .toBeGreaterThan(20);
-  await pull(page, touch, (await menu.boundingBox())!.height / 3 + 10);
+  await swipe(touch, handle, (await menu.boundingBox())!.height / 3 + 10);
   await expect(menu).toHaveCount(0);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole("button", { name: "Open menu" }).click();
@@ -180,38 +175,30 @@ test("installation guide has a real draggable handle with scrolling and dismissa
     .getByRole("button", { name: "Install SipAhoy", exact: true })
     .click();
   const guide = page.getByRole("dialog", { name: "Install SipAhoy" });
-  const handle = guide.getByRole("button", {
-    name: "Expand installation guide",
-  });
+  const handle = guide.locator(".sheet-handle");
   await expect(handle).toBeVisible();
+  await expect(handle).toHaveAccessibleName("Expand installation guide");
   await expect(guide).toHaveAttribute("data-sheet", "compact");
   await handle.tap();
   await expect(guide).toHaveAttribute("data-sheet", "expanded");
-  await expect(
-    guide.getByRole("button", { name: "Collapse installation guide" }),
-  ).toBeVisible();
+  await expect(handle).toHaveAccessibleName("Collapse installation guide");
   const touch = await page.context().newCDPSession(page);
-  await pull(page, touch, 30);
+  await swipe(touch, handle, 30);
   await expect(guide).toBeVisible();
   await expect(guide).not.toHaveAttribute("data-closing", "true");
   await page.setViewportSize({ width: 667, height: 375 });
   await expect(guide).toHaveAttribute("data-sheet", "compact");
-  await touch.send("Input.synthesizeScrollGesture", {
-    x: 200,
-    y: 210,
-    yDistance: -100,
-    gestureSourceType: "touch",
-    speed: 400,
-  });
+  const content = guide.locator(".sheet-content");
+  await swipe(touch, content, -90);
   await expect
-    .poll(() => guide.locator(".sheet-content").evaluate((el) => el.scrollTop))
+    .poll(() => content.evaluate((el) => el.scrollTop))
     .toBeGreaterThan(20);
-  await expect(guide.locator(".sheet-handle")).toBeInViewport();
+  await expect(handle).toBeInViewport();
   await page.screenshot({
     path: "test-results/install-sheet-landscape.png",
     animations: "disabled",
   });
-  await pull(page, touch, (await guide.boundingBox())!.height / 3 + 10);
+  await swipe(touch, handle, (await guide.boundingBox())!.height / 3 + 10);
   await expect(guide).toHaveCount(0);
   await touch.detach();
 });
