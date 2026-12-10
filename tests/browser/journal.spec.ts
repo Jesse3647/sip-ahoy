@@ -677,6 +677,7 @@ test("Bionic Bar is available on Wonder and time is captured on save without a t
 test("drink log combines search with sailor filtering and new sailors inherit independent package settings", async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date("2027-01-04T18:00:00Z"));
   await page.goto("/");
   await page
     .getByRole("button", { name: "Take a look with sample data" })

@@ -101,7 +101,7 @@ test("drink edits follow the inclusive local sailing dates, including at save", 
   await page.clock.setFixedTime(new Date("2026-11-21T08:00:00Z"));
   await save.click();
   await expect(editor.getByRole("alert")).toHaveText(
-    "You can edit drinks only during the sailing.",
+    "This sailing is read-only outside its scheduled dates.",
   );
   await page.reload();
   await navigate(page, "Drink log");
@@ -111,7 +111,7 @@ test("drink edits follow the inclusive local sailing dates, including at save", 
   await expect(olderDrink).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Delete Older drink" }),
-  ).toBeEnabled();
+  ).toHaveCount(0);
   await page.getByLabel("Search drink log").fill("Saved on the first day");
   await expect(firstDrink).toBeVisible();
   await page.getByLabel("Search drink log").fill("Attempted after midnight");
@@ -126,6 +126,7 @@ test("drink edits follow the inclusive local sailing dates, including at save", 
 test("sailing screens keep the main controls on desktop and mobile", async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date("2026-11-16T18:00:00Z"));
   const { sailing } = await restoreSailing(page);
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
@@ -134,6 +135,9 @@ test("sailing screens keep the main controls on desktop and mobile", async ({
       page.getByRole("heading", { name: "Your sailors" }),
     ).toHaveCount(0);
     await expect(page.getByText(/comparison uses the full/i)).toHaveCount(0);
+    await expect(page.getByText("Your sailing", { exact: true })).toHaveCount(
+      0,
+    );
     await expect(
       page
         .locator(".page-heading")
@@ -173,4 +177,91 @@ test("sailing screens keep the main controls on desktop and mobile", async ({
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
   }
+});
+
+test("sailings are readable before departure and after the last day", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-11-13T20:00:00Z"));
+  const { sailing } = await restoreSailing(page);
+  for (const date of ["2026-11-13", "2026-11-21"]) {
+    await page.clock.setFixedTime(new Date(`${date}T20:00:00Z`));
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: sailing.name }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("This sailing is read-only outside its scheduled dates."),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Log a drink" })).toHaveCount(
+      0,
+    );
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await expect(
+      page.getByRole("button", { name: "Log a drink" }),
+    ).toBeDisabled();
+    await page.keyboard.press("Escape");
+
+    await navigate(page, "Drink log");
+    await expect(page.getByText("Older drink", { exact: true })).toBeVisible();
+    await expect(page.locator("button.log-row")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Delete / })).toHaveCount(0);
+
+    await navigate(page, "Sailing & crew");
+    await expect(page.getByRole("heading", { name: "Alex" })).toBeVisible();
+    await expect(page.locator("button.crew-card")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: /^(Edit sailing|Add sailor)$/ }),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: /^Change sailing:/ }).click();
+    await expect(
+      page.getByRole("button", { name: `Select ${sailing.name}` }),
+    ).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: `Delete ${sailing.name}` }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Plan a new sailing" }),
+    ).toBeEnabled();
+    await page.keyboard.press("Escape");
+
+    await navigate(page, "Menus & prices");
+    const menuItem = page.locator(".menu-item").first();
+    await expect(menuItem).toBeVisible();
+    await menuItem.click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator("button.menu-item")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: /^(Add a drink|Add venue)$/ }),
+    ).toHaveCount(0);
+  }
+});
+
+test("a crew editor opened on the last day cannot save after midnight", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-11-21T07:59:00Z"));
+  await restoreSailing(page);
+  await navigate(page, "Sailing & crew");
+  await page
+    .locator("button.crew-card")
+    .filter({
+      has: page.getByRole("heading", { name: "Alex", exact: true }),
+    })
+    .click();
+  const editor = page.getByRole("dialog", { name: "Edit sailor" });
+  await editor.getByLabel("Sailor name").fill("Attempted rename");
+  await page.clock.setFixedTime(new Date("2026-11-21T08:00:00Z"));
+  await editor.getByRole("button", { name: "Save sailor" }).click();
+  await expect(editor.getByRole("alert")).toHaveText(
+    "This sailing is read-only outside its scheduled dates.",
+  );
+  await page.reload();
+  await navigate(page, "Sailing & crew");
+  await expect(
+    page.getByRole("heading", { name: "Alex", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Attempted rename" }),
+  ).toHaveCount(0);
 });

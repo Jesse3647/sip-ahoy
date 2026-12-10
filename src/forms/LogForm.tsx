@@ -39,7 +39,7 @@ type LogFormProps = {
   /** Whether the bundled catalog has a source profile for this ship. */
   hasShipMenu: boolean;
   /** Receives the form result; the parent validates the journal, persists it, and closes the dialog. */
-  onSave: (e: Entry, drink: Drink) => Promise<string | void>;
+  onSave: (e: Entry, drink: Drink) => Promise<void>;
 };
 
 /** Handles new servings and edits while preserving historical timestamps and values. */
@@ -139,7 +139,7 @@ export function LogForm({
           // Capture Save time, not form-open time. Editing keeps the original serving timestamp.
           const recordedAt = new Date().toISOString();
           setErr("");
-          const saveError = await onSave(
+          await onSave(
             {
               id: entry?.id ?? uid(),
               sailingId: sailing.id,
@@ -162,7 +162,6 @@ export function LogForm({
             },
             custom ? { ...custom, priceCents, priceSource: "user" } : drink,
           );
-          if (saveError) setErr(saveError);
         } catch (e) {
           setErr((e as Error).message);
         }
