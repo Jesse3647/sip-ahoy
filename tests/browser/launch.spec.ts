@@ -59,7 +59,17 @@ for (const [platform, device] of [
       await page.goto("/", { waitUntil: "commit" });
       const splash = page.locator("#launch");
       await expect(splash).toBeVisible();
-      await expect(page.locator("#launch-mark")).toHaveText("sipahoy.");
+      const mark = page.locator("#launch-mark");
+      await expect(mark).toHaveText("sipahoy.");
+      await expect(mark).toHaveCSS("color", "rgb(32, 39, 71)");
+      await expect(mark.getByText("ahoy", { exact: true })).toHaveCSS(
+        "color",
+        "rgb(49, 86, 245)",
+      );
+      await expect(mark.locator("#launch-dot")).toHaveCSS(
+        "color",
+        "rgb(247, 139, 55)",
+      );
       await expect(splash).toHaveCSS("background-color", "rgb(100, 55, 230)");
       await expect(page.locator("#root")).toBeEmpty();
       await page.evaluate(() => {
