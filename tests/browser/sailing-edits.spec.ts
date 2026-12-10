@@ -190,9 +190,10 @@ test("sailings are readable before departure and after the last day", async ({
     await expect(
       page.getByRole("heading", { name: sailing.name }),
     ).toBeVisible();
+    const completed = date === "2026-11-21";
     await expect(
       page.getByText("This sailing is read-only outside its scheduled dates."),
-    ).toBeVisible();
+    ).toHaveCount(completed ? 1 : 0);
     await expect(page.getByRole("button", { name: "Log a drink" })).toHaveCount(
       0,
     );
@@ -209,9 +210,14 @@ test("sailings are readable before departure and after the last day", async ({
 
     await navigate(page, "Sailing & crew");
     await expect(page.getByRole("heading", { name: "Alex" })).toBeVisible();
-    await expect(page.locator("button.crew-card")).toHaveCount(0);
+    await expect(page.locator("button.crew-card")).toHaveCount(
+      completed ? 0 : 2,
+    );
     await expect(
-      page.getByRole("button", { name: /^(Edit sailing|Add sailor)$/ }),
+      page.getByRole("button", { name: "Add sailor", exact: true }),
+    ).toHaveCount(completed ? 0 : 1);
+    await expect(
+      page.getByRole("button", { name: "Edit sailing", exact: true }),
     ).toHaveCount(0);
     await page.getByRole("button", { name: /^Change sailing:/ }).click();
     await expect(

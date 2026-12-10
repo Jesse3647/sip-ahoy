@@ -211,7 +211,6 @@ test("setup, venue prices, package cap, logging, backups, and offline persistenc
   ).toBeDisabled();
   await page.getByRole("button", { name: "Save sailing", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await navigate(page, "Overview");
   await page.getByRole("button", { name: "Add sailor", exact: true }).click();
   await page.getByLabel("Sailor name").fill("Jesse");
   await page.getByLabel("This sailor has a drink package").check();
@@ -783,7 +782,7 @@ test("drink log combines search with sailor filtering and new sailors inherit in
     .getByRole("button", { name: "Create sailing", exact: true })
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await navigate(page, "Overview");
+  await page.getByRole("button", { name: "Add sailors", exact: true }).click();
   await page.getByRole("button", { name: "Add sailor", exact: true }).click();
   await expect(page.getByLabel("Sailor name")).toHaveValue("");
   await expect(

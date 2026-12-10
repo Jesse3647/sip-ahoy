@@ -102,6 +102,7 @@ type Modal =
   | null;
 const sailingReadOnly =
   "This sailing is read-only outside its scheduled dates.";
+const canSetUpCrew = (sailing: Sailing, date: string) => date <= sailing.end;
 const icons: Record<Page, typeof Anchor> = {
   Overview: LayoutDashboard,
   "Drink log": Martini,
@@ -275,6 +276,7 @@ export default function App() {
     .filter((e) => e.sailingId === sailing?.id)
     .sort((a, b) => b.time.localeCompare(a.time));
   const canChangeSailing = !!sailing && isSailingDate(sailing, today);
+  const canChangeCrew = !!sailing && canSetUpCrew(sailing, today);
   const editorSailingId =
     modal && "sailingId" in modal ? modal.sailingId : undefined;
   const editorMatchesSailing =
@@ -284,7 +286,8 @@ export default function App() {
   }, [editorMatchesSailing]);
 
   function openSailingEditor(editor: SailingEditor) {
-    if (sailing && isSailingDate(sailing, localDate())) {
+    const canEdit = editor.type === "traveler" ? canSetUpCrew : isSailingDate;
+    if (sailing && canEdit(sailing, localDate())) {
       setModal({ ...editor, sailingId: sailing.id });
     }
   }
@@ -312,11 +315,12 @@ export default function App() {
     next: Data,
     message = "Saved to your journal",
     sailingId?: string,
+    canEdit = isSailingDate,
   ) {
     if (saving.current || fatal) return false;
     if (sailingId) {
       const trip = data.sailings.find((item) => item.id === sailingId);
-      if (!trip || !isSailingDate(trip, localDate())) {
+      if (!trip || !canEdit(trip, localDate())) {
         setError(sailingReadOnly);
         return false;
       }
@@ -345,8 +349,13 @@ export default function App() {
     }
   }
   /** Saves an editor result and closes its dialog only if persistence succeeds. */
-  async function commit(next: Data, message?: string, sailingId?: string) {
-    if (!(await save(next, message, sailingId))) return false;
+  async function commit(
+    next: Data,
+    message?: string,
+    sailingId?: string,
+    canEdit = isSailingDate,
+  ) {
+    if (!(await save(next, message, sailingId, canEdit))) return false;
     setModal(null);
     return true;
   }
@@ -657,21 +666,20 @@ export default function App() {
                     : undefined
                 }
               />
-              {!canChangeSailing && (
+              {!canChangeCrew && (
                 <p className="banner subtle">{sailingReadOnly}</p>
               )}
-              {canChangeSailing &&
-                crew.length === 0 &&
-                page !== "Sailing & crew" && (
-                  <div className="banner">
-                    Add your first sailor to start logging.{" "}
-                    <button
-                      onClick={() => openSailingEditor({ type: "traveler" })}
-                    >
-                      Add sailor
-                    </button>
-                  </div>
-                )}
+              {page === "Overview" && canChangeCrew && crew.length === 0 && (
+                <div className="banner">
+                  <span>Add sailors to set up your crew before you sail.</span>
+                  <button
+                    className="button primary"
+                    onClick={() => setPage("Sailing & crew")}
+                  >
+                    Add sailors
+                  </button>
+                </div>
+              )}
               {page === "Overview" && (
                 <>
                   <section className="hero hero-with-scene">
@@ -1148,13 +1156,13 @@ export default function App() {
                   <div className="section-heading">
                     <div>
                       <h2>Sailors</h2>
-                      {canChangeSailing && (
+                      {canChangeCrew && (
                         <p className="muted">
                           Manage each sailor’s drink package and costs.
                         </p>
                       )}
                     </div>
-                    {canChangeSailing && (
+                    {canChangeCrew && (
                       <button
                         className="button secondary"
                         onClick={() => openSailingEditor({ type: "traveler" })}
@@ -1172,7 +1180,7 @@ export default function App() {
                           className="card crew-card"
                           key={t.id}
                           onClick={
-                            canChangeSailing
+                            canChangeCrew
                               ? () =>
                                   openSailingEditor({
                                     type: "traveler",
@@ -1204,7 +1212,7 @@ export default function App() {
                             <span>{stats.count} drinks logged</span>
                             <strong>{money(stats.retail)} menu value</strong>
                           </div>
-                          {canChangeSailing && (
+                          {canChangeCrew && (
                             <small>
                               Edit sailor & package <ArrowRight size={12} />
                             </small>
@@ -1431,7 +1439,7 @@ export default function App() {
             <SailingForm
               existing={modal.sailing}
               busy={busy}
-              onSave={(s) => {
+              onSave={async (s) => {
                 const old = modal.sailing;
                 let next = {
                   ...data,
@@ -1469,7 +1477,12 @@ export default function App() {
                   );
                   return;
                 }
-                commit(next, "Sailing saved", modal.sailingId);
+                const saved = await commit(
+                  next,
+                  "Sailing saved",
+                  modal.sailingId,
+                );
+                if (saved && !old) setPage("Overview");
               }}
             />
           )}
@@ -1477,7 +1490,7 @@ export default function App() {
             <TravelerForm
               existing={modal.traveler}
               onDelete={
-                modal.traveler
+                modal.traveler && canChangeSailing
                   ? async () => {
                       const sailor = modal.traveler!;
                       const count = data.entries.filter(
@@ -1524,6 +1537,7 @@ export default function App() {
                   },
                   "Sailor saved",
                   modal.sailingId,
+                  canSetUpCrew,
                 )
               }
             />
