@@ -65,6 +65,7 @@ import { isIOS, useInstallApp } from "./useInstallApp";
 import { LicensesCredits } from "./components/LicensesCredits";
 import { InstallGuide } from "./components/InstallGuide";
 import { Brand } from "./components/Brand";
+import { useIOSKeyboardRecovery } from "./useIOSKeyboardRecovery";
 import { useOpeningScene } from "./useOpeningScene";
 import { SearchField } from "./components/SearchField";
 import { Skipper } from "./components/Skipper";
@@ -113,6 +114,7 @@ const icons: Record<Page, typeof Anchor> = {
 /** Coordinates journal loading/saving, sailing-scoped views, navigation, and editor lifecycles. */
 export default function App() {
   const installation = useInstallApp();
+  useIOSKeyboardRecovery();
   const [snapshot, setSnapshot] = useState<Snapshot>({
     revision: 0,
     data: emptyData(),

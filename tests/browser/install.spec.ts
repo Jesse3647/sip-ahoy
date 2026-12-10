@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { openBackups } from "./navigation";
+import { navigate, openBackups } from "./navigation";
 
 async function openInstall(page: Page) {
   await page.getByRole("button", { name: "Open menu" }).click();
@@ -363,4 +363,103 @@ test("installation icons cover the complete square and all manifest candidates s
   ).toBe(true);
   for (const icon of result.corners)
     for (const pixel of icon) expect(pixel).toEqual([49, 86, 245, 255]);
+});
+
+test("iOS restores the root viewport after keyboard dismissal without resetting the drink log", async ({
+  page,
+}) => {
+  await simulateIOS(page);
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Take a look with sample data" })
+    .click();
+  await navigate(page, "Drink log");
+
+  const search = page.getByRole("searchbox", { name: "Search drink log" });
+  await search.fill("a");
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    let keyboardOpen = false;
+    let offset = 0;
+    let resets = 0;
+    Object.defineProperties(viewport, {
+      height: {
+        get: () =>
+          document.documentElement.clientHeight - (keyboardOpen ? 280 : 0),
+      },
+      offsetTop: { get: () => offset },
+    });
+    const originalScrollTo = window.scrollTo.bind(window);
+    window.scrollTo = ((options: ScrollToOptions) => {
+      if (options?.top === 0 && offset !== 0) {
+        resets++;
+        offset = 0;
+        document.documentElement.dataset.viewportResets = String(resets);
+      }
+      originalScrollTo(options);
+    }) as typeof window.scrollTo;
+
+    document.addEventListener("test-keyboard-open", () => {
+      keyboardOpen = true;
+      offset = 120;
+      viewport.dispatchEvent(new Event("resize"));
+      viewport.dispatchEvent(new Event("scroll"));
+    });
+    document.addEventListener("test-keyboard-dismissed", () => {
+      keyboardOpen = false;
+      viewport.dispatchEvent(new Event("resize"));
+    });
+  });
+  const root = page.locator("html");
+  const menu = page.getByRole("button", { name: "Open menu" });
+  const content = page.locator("main .content");
+  for (const [cycle, blur] of [
+    [1, false],
+    [2, true],
+  ] as const) {
+    await search.focus();
+    const scrollTop = await content.evaluate((el) => {
+      el.scrollTop = 70;
+      return el.scrollTop;
+    });
+    await page.evaluate(() => {
+      document.dispatchEvent(new Event("test-keyboard-open"));
+    });
+    if (blur) await search.blur();
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    if (cycle === 1)
+      await expect(root).not.toHaveAttribute("data-viewport-resets");
+    else await expect(root).toHaveAttribute("data-viewport-resets", "1");
+
+    await page.evaluate(() => {
+      document.dispatchEvent(new Event("test-keyboard-dismissed"));
+    });
+    await expect(root).toHaveAttribute("data-viewport-resets", String(cycle));
+    await expect(search).toHaveValue("a");
+    expect(await content.evaluate((el) => el.scrollTop)).toBe(scrollTop);
+    await menu.click();
+    await expect(
+      page.getByRole("dialog", { name: "All aboard" }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
+
+  await navigate(page, "New sailing");
+  const editor = page.getByRole("dialog", { name: "Create sailing" });
+  const name = editor.getByLabel("Sailing name");
+  await name.fill("Keyboard recovery");
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("test-keyboard-open"));
+  });
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  await name.blur();
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("test-keyboard-dismissed"));
+  });
+  await expect(root).toHaveAttribute("data-viewport-resets", "3");
+  await expect(name).toHaveValue("Keyboard recovery");
+  await editor.getByRole("button", { name: "Close dialog" }).click();
+  await menu.click();
+  await expect(page.getByRole("dialog", { name: "All aboard" })).toBeVisible();
 });
