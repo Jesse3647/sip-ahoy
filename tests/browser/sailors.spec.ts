@@ -107,3 +107,103 @@ test("a failed sailor deletion keeps the edit dialog, sailor and their logs", as
     "18",
   );
 });
+
+test("set up a future sailing's crew and package at mobile width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date("2027-02-01T18:00:00Z"));
+  await start(page);
+
+  const create = async (name: string) => {
+    await page.getByRole("button", { name: /^Change sailing:/ }).click();
+    await page.getByRole("button", { name: "Plan a new sailing" }).click();
+    const dialog = page.getByRole("dialog", { name: "Create sailing" });
+    await dialog.getByLabel("Sailing name").fill(name);
+    await dialog
+      .getByRole("combobox", { name: "Ship", exact: true })
+      .selectOption("Wonder of the Seas");
+    await dialog.getByLabel("First day").fill("2027-02-06");
+    await dialog.getByLabel("Last day").fill("2027-02-12");
+    await dialog.getByRole("button", { name: "Create sailing" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name, exact: true }),
+    ).toBeVisible();
+  };
+  const select = async (name: string) => {
+    await page.getByRole("button", { name: /^Change sailing:/ }).click();
+    await page
+      .getByRole("button", { name: `Select ${name}`, exact: true })
+      .click();
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  };
+  const prompt = page.getByRole("button", { name: "Add sailors", exact: true });
+  const addSailor = page.getByRole("button", {
+    name: "Add sailor",
+    exact: true,
+  });
+  const saveSailor = page.getByRole("button", { name: "Save sailor" });
+  const cost = page.getByLabel("Package cost for whole trip");
+  const limit = page.getByLabel("Maximum covered per drink");
+
+  await create("February cruise");
+  await expect(prompt).toBeInViewport();
+  await expect(page.getByText(/this sailing is read-only/i)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Your sailors" })).toHaveCount(
+    0,
+  );
+  await prompt.click();
+  await expect(
+    page.getByRole("button", { name: "Change sailing: February cruise" }),
+  ).toBeVisible();
+  await expect(addSailor).toBeInViewport();
+  await addSailor.click();
+  await page.getByLabel("Sailor name").fill("Taylor");
+  await page.getByLabel("This sailor has a drink package").check();
+  await page.getByLabel("Price entered as").selectOption("trip");
+  await cost.fill("350");
+  await page.getByLabel("Gratuities in this price?").selectOption("included");
+  await limit.fill("14");
+  await saveSailor.click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "February cruise" }),
+  ).toBeVisible();
+  await expect(prompt).toHaveCount(0);
+  await navigate(page, "Sailing & crew");
+  await edit(page, "Taylor");
+  await expect(cost).toHaveValue("350.00");
+  await expect(limit).toHaveValue("14.00");
+  await expect(page.getByRole("button", { name: "Delete sailor" })).toHaveCount(
+    0,
+  );
+  await page.getByLabel("Sailor name").fill("Taylor Morgan");
+  await cost.fill("375");
+  await saveSailor.click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await create("Empty cruise");
+  await expect(prompt).toBeVisible();
+  await prompt.click();
+  await expect(page.locator(".crew-card")).toHaveCount(0);
+  await navigate(page, "Overview");
+  await select("February cruise");
+  await expect(prompt).toHaveCount(0);
+  await page.reload();
+  await navigate(page, "Sailing & crew");
+  await edit(page, "Taylor Morgan");
+  await expect(cost).toHaveValue("375.00");
+  await expect(limit).toHaveValue("14.00");
+  await page.keyboard.press("Escape");
+
+  await page.clock.setFixedTime(new Date("2027-02-13T18:00:00Z"));
+  await page.reload();
+  await select("Empty cruise");
+  await expect(page.getByText(/this sailing is read-only/i)).toBeVisible();
+  await expect(prompt).toHaveCount(0);
+  await navigate(page, "Sailing & crew");
+  await expect(addSailor).toHaveCount(0);
+});

@@ -197,7 +197,7 @@ test("reopen saved trips and delete past or upcoming sailings", async ({
   await page.clock.setFixedTime(new Date("2027-01-29T18:00:00Z"));
   await page.reload();
   await create("Second cruise");
-  await expect(page.getByText(/This sailing is read-only/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add sailors" })).toBeVisible();
   await menuAction("Your sailings");
   page.once("dialog", (dialog) => dialog.accept());
   await page
