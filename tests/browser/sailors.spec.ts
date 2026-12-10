@@ -7,17 +7,11 @@ async function start(page: Page) {
     .click();
   await navigate(page, "Sailing & crew");
 }
-async function edit(page: Page, name: string, beforeDeparture = false) {
+async function edit(page: Page, name: string) {
   await page
     .locator(".crew-card")
     .filter({ has: page.getByRole("heading", { name, exact: true }) })
     .click();
-  if (beforeDeparture) {
-    await page
-      .getByRole("dialog", { name: "This sailing hasn’t started yet." })
-      .getByRole("button", { name: "Continue editing" })
-      .click();
-  }
   await expect(
     page.getByRole("dialog", { name: "Edit sailor", exact: true }),
   ).toBeVisible();
@@ -182,7 +176,7 @@ test("set up a future sailing's crew and package at mobile width", async ({
   ).toBeVisible();
   await expect(prompt).toHaveCount(0);
   await navigate(page, "Sailing & crew");
-  await edit(page, "Taylor", true);
+  await edit(page, "Taylor");
   await expect(cost).toHaveValue("350.00");
   await expect(limit).toHaveValue("14.00");
   await expect(page.getByRole("button", { name: "Delete sailor" })).toHaveCount(
@@ -202,7 +196,7 @@ test("set up a future sailing's crew and package at mobile width", async ({
   await expect(prompt).toHaveCount(0);
   await page.reload();
   await navigate(page, "Sailing & crew");
-  await edit(page, "Taylor Morgan", true);
+  await edit(page, "Taylor Morgan");
   await expect(cost).toHaveValue("375.00");
   await expect(limit).toHaveValue("14.00");
   await page.keyboard.press("Escape");

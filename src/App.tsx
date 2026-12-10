@@ -92,22 +92,18 @@ type Page =
 type SailingEditor =
   | { type: "sailing"; sailing: Sailing }
   | { type: "traveler"; traveler?: Traveler }
-  | { type: "log"; entry?: Entry }
   | { type: "drink"; drink?: Drink };
+type DrinkLogEditor = { type: "log"; entry?: Entry; confirmed?: true };
+type DrinkLogAction = DrinkLogEditor | { type: "delete-log"; entry: Entry };
 type Modal =
-  | (SailingEditor & { sailingId: string; allowOutsideDates?: true })
+  | ((SailingEditor | DrinkLogEditor) & { sailingId: string })
   | {
-      type: "edit-warning";
+      type: "log-warning";
       sailingId: string;
-      editor: SailingEditor;
+      action: DrinkLogAction;
       message: string;
     }
-  | {
-      type: "sailing";
-      sailing?: undefined;
-      sailingId?: undefined;
-      allowOutsideDates?: undefined;
-    }
+  | { type: "sailing"; sailing?: undefined; sailingId?: undefined }
   | { type: "backup" }
   | { type: "install" }
   | { type: "credits" }
@@ -299,30 +295,9 @@ export default function App() {
   }, [editorMatchesSailing]);
 
   function openSailingEditor(editor: SailingEditor) {
-    if (!sailing) return;
-    const date = localDate();
-    const editing =
-      editor.type === "sailing" ||
-      (editor.type === "traveler" && editor.traveler) ||
-      (editor.type === "log" && editor.entry);
-    const sailingId = sailing.id;
-    if (
-      isSailingDate(sailing, date) ||
-      (editor.type === "traveler" &&
-        !editor.traveler &&
-        canSetUpCrew(sailing, date))
-    ) {
-      setModal({ ...editor, sailingId });
-    } else if (editing) {
-      setModal({
-        type: "edit-warning",
-        sailingId,
-        editor,
-        message:
-          date < sailing.start
-            ? "This sailing hasn’t started yet."
-            : "This sailing has ended.",
-      });
+    const canEdit = editor.type === "traveler" ? canSetUpCrew : isSailingDate;
+    if (sailing && canEdit(sailing, localDate())) {
+      setModal({ ...editor, sailingId: sailing.id });
     }
   }
   const localDrinks = data.drinks.filter((d) => d.shipId === sailing?.shipId);
@@ -350,12 +325,12 @@ export default function App() {
     message = "Saved to your journal",
     sailingId?: string,
     canEdit = isSailingDate,
-    allowOutsideDates = false,
+    confirmed = false,
   ) {
     if (saving.current || fatal) return false;
     if (sailingId) {
       const trip = data.sailings.find((item) => item.id === sailingId);
-      if (!trip || (!allowOutsideDates && !canEdit(trip, localDate()))) {
+      if (!trip || (!confirmed && !canEdit(trip, localDate()))) {
         setError(outsideSailingDates);
         return false;
       }
@@ -389,12 +364,46 @@ export default function App() {
     message?: string,
     sailingId?: string,
     canEdit = isSailingDate,
-    allowOutsideDates = false,
+    confirmed = false,
   ) {
-    if (!(await save(next, message, sailingId, canEdit, allowOutsideDates)))
+    if (!(await save(next, message, sailingId, canEdit, confirmed)))
       return false;
     setModal(null);
     return true;
+  }
+  async function removeLog(entry: Entry, confirmed = false) {
+    if (busy || fatal || entry.sailingId !== sailing?.id) return;
+    if (!entries.some((item) => item.id === entry.id)) return;
+    const next = {
+      ...data,
+      entries: data.entries.filter((item) => item.id !== entry.id),
+    };
+    if (confirmed) {
+      await commit(next, "Drink removed", sailing.id, isSailingDate, true);
+    } else {
+      await save(next, "Drink removed", sailing.id);
+    }
+  }
+
+  function requestLogChange(action: DrinkLogAction) {
+    if (!sailing || busy || fatal) return;
+    const date = localDate();
+    setError("");
+    if (!isSailingDate(sailing, date)) {
+      setModal({
+        type: "log-warning",
+        sailingId: sailing.id,
+        action,
+        message:
+          date < sailing.start
+            ? "This sailing hasn’t started yet."
+            : "This sailing has ended.",
+      });
+    } else if (action.type === "log") {
+      setModal({ ...action, sailingId: sailing.id });
+    } else if (confirm(`Delete ${action.entry.name} from the journal?`)) {
+      void removeLog(action.entry);
+    }
   }
   const retail = entries.reduce((n, e) => n + e.priceCents, 0);
   const covered = entries.reduce((n, e) => n + e.coveredCents, 0);
@@ -441,11 +450,7 @@ export default function App() {
     );
   }
   /** Supplies sailing context and atomically saves a serving with any newly used catalog records. */
-  function renderLogForm(
-    sailingId: string,
-    entry?: Entry,
-    allowOutsideDates?: true,
-  ) {
+  function renderLogForm(sailingId: string, entry?: Entry, confirmed?: true) {
     return (
       <LogForm
         key={entry?.id ?? "new"}
@@ -486,7 +491,7 @@ export default function App() {
             entry ? "Drink updated" : "",
             sailingId,
             isSailingDate,
-            allowOutsideDates,
+            confirmed,
           );
           if (saved && !entry) {
             const traveler = crew.find((t) => t.id === e.travelerId)!;
@@ -619,7 +624,7 @@ export default function App() {
                 </p>
               )}
             </div>
-            {canChangeSailing && page === "Overview" && (
+            {sailing && page === "Overview" && (
               <button
                 className="button primary log-action"
                 disabled={
@@ -629,7 +634,7 @@ export default function App() {
                   !venues.length ||
                   fatal
                 }
-                onClick={() => openSailingEditor({ type: "log" })}
+                onClick={() => requestLogChange({ type: "log" })}
               >
                 <Plus size={18} /> Log a drink
               </button>
@@ -704,7 +709,7 @@ export default function App() {
                 }
                 onNew={() => setModal({ type: "sailing" })}
                 onEdit={
-                  page === "Sailing & crew"
+                  page === "Sailing & crew" && canChangeSailing
                     ? () => openSailingEditor({ type: "sailing", sailing })
                     : undefined
                 }
@@ -816,7 +821,7 @@ export default function App() {
                               entry={e}
                               traveler={crew.find((t) => t.id === e.travelerId)}
                               onClick={() =>
-                                openSailingEditor({ type: "log", entry: e })
+                                requestLogChange({ type: "log", entry: e })
                               }
                             />
                           ))
@@ -911,33 +916,19 @@ export default function App() {
                           entry={e}
                           traveler={crew.find((t) => t.id === e.travelerId)}
                           onClick={() =>
-                            openSailingEditor({ type: "log", entry: e })
+                            requestLogChange({ type: "log", entry: e })
                           }
                         />
-                        {canChangeSailing && (
-                          <button
-                            className="icon-btn danger"
-                            aria-label={`Delete ${e.name}`}
-                            onClick={() => {
-                              if (
-                                isSailingDate(sailing, localDate()) &&
-                                confirm(`Delete ${e.name} from the journal?`)
-                              )
-                                save(
-                                  {
-                                    ...data,
-                                    entries: data.entries.filter(
-                                      (x) => x.id !== e.id,
-                                    ),
-                                  },
-                                  "Drink removed",
-                                  sailing.id,
-                                );
-                            }}
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        )}
+                        <button
+                          className="icon-btn danger"
+                          aria-label={`Delete ${e.name}`}
+                          disabled={busy || fatal}
+                          onClick={() =>
+                            requestLogChange({ type: "delete-log", entry: e })
+                          }
+                        >
+                          <Trash2 size={16} />
+                        </button>
                       </div>
                     ))
                   ) : (
@@ -1187,9 +1178,11 @@ export default function App() {
                   <div className="section-heading">
                     <div>
                       <h2>Sailors</h2>
-                      <p className="muted">
-                        Manage each sailor’s drink package and costs.
-                      </p>
+                      {canChangeCrew && (
+                        <p className="muted">
+                          Manage each sailor’s drink package and costs.
+                        </p>
+                      )}
                     </div>
                     {canChangeCrew && (
                       <button
@@ -1208,8 +1201,14 @@ export default function App() {
                         <SailingCard
                           className="card crew-card"
                           key={t.id}
-                          onClick={() =>
-                            openSailingEditor({ type: "traveler", traveler: t })
+                          onClick={
+                            canChangeCrew
+                              ? () =>
+                                  openSailingEditor({
+                                    type: "traveler",
+                                    traveler: t,
+                                  })
+                              : undefined
                           }
                         >
                           <CharacterPortrait
@@ -1235,9 +1234,11 @@ export default function App() {
                             <span>{stats.count} drinks logged</span>
                             <strong>{money(stats.retail)} menu value</strong>
                           </div>
-                          <small>
-                            Edit sailor & package <ArrowRight size={12} />
-                          </small>
+                          {canChangeCrew && (
+                            <small>
+                              Edit sailor & package <ArrowRight size={12} />
+                            </small>
+                          )}
                         </SailingCard>
                       );
                     })}
@@ -1298,7 +1299,6 @@ export default function App() {
                   <button
                     className="menu-log"
                     disabled={
-                      !canChangeSailing ||
                       busy ||
                       !crew.length ||
                       !drinks.length ||
@@ -1307,7 +1307,7 @@ export default function App() {
                     }
                     onClick={() => {
                       setMenuOpen(false);
-                      openSailingEditor({ type: "log" });
+                      requestLogChange({ type: "log" });
                     }}
                   >
                     <Plus size={24} />
@@ -1420,28 +1420,52 @@ export default function App() {
           </div>
         </ModalShell>
       )}
-      {modal?.type === "edit-warning" && editorMatchesSailing && (
-        <ModalShell title={modal.message} onClose={() => setModal(null)}>
+      {modal?.type === "log-warning" && editorMatchesSailing && (
+        <ModalShell
+          title={modal.message}
+          onClose={() => {
+            if (!busy) setModal(null);
+          }}
+        >
+          {error && (
+            <div role="alert" className="banner error">
+              {error}
+            </div>
+          )}
+          {modal.action.type === "delete-log" && (
+            <p>Delete “{modal.action.entry.name}” from this drink log?</p>
+          )}
           <div className="form-grid">
-            <button className="button secondary" onClick={() => setModal(null)}>
+            <button
+              className="button secondary"
+              disabled={busy}
+              onClick={() => setModal(null)}
+            >
               Cancel
             </button>
             <button
               className="button primary"
-              onClick={() =>
-                setModal({
-                  ...modal.editor,
-                  sailingId: modal.sailingId,
-                  allowOutsideDates: true,
-                })
-              }
+              disabled={busy}
+              onClick={() => {
+                if (modal.action.type === "delete-log") {
+                  void removeLog(modal.action.entry, true);
+                } else {
+                  setModal({
+                    ...modal.action,
+                    sailingId: modal.sailingId,
+                    confirmed: true,
+                  });
+                }
+              }}
             >
-              Continue editing
+              {modal.action.type === "delete-log"
+                ? "Delete drink"
+                : "Continue editing"}
             </button>
           </div>
         </ModalShell>
       )}
-      {modal && modal.type !== "edit-warning" && editorMatchesSailing && (
+      {modal && modal.type !== "log-warning" && editorMatchesSailing && (
         <ModalShell
           mobileSheet={modal.type === "install"}
           sheetLabel="installation guide"
@@ -1523,8 +1547,6 @@ export default function App() {
                   next,
                   "Sailing saved",
                   modal.sailingId,
-                  isSailingDate,
-                  modal.allowOutsideDates,
                 );
                 if (saved && !old) setPage("Overview");
               }}
@@ -1582,18 +1604,13 @@ export default function App() {
                   "Sailor saved",
                   modal.sailingId,
                   canSetUpCrew,
-                  modal.allowOutsideDates,
                 )
               }
             />
           )}
           {modal.type === "log" &&
             sailing &&
-            renderLogForm(
-              modal.sailingId,
-              modal.entry,
-              modal.allowOutsideDates,
-            )}
+            renderLogForm(modal.sailingId, modal.entry, modal.confirmed)}
           {modal.type === "drink" && sailing && (
             <DrinkForm
               existing={modal.drink}

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { backup, demoData } from "../../src/model";
-import { navigate, openBackups } from "./navigation";
+import { navigate, openBackups, openLog } from "./navigation";
 
 test.use({ timezoneId: "America/Los_Angeles" });
 
@@ -145,7 +145,7 @@ test("drink edits follow the inclusive local sailing dates, including at save", 
   await expect(olderDrink).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Delete Older drink" }),
-  ).toHaveCount(0);
+  ).toBeEnabled();
   await page.getByLabel("Search drink log").fill("Saved after returning");
   await expect(firstDrink).toBeVisible();
   await page.getByLabel("Search drink log").fill("Attempted after midnight");
@@ -226,29 +226,31 @@ test("sailings are readable before departure and after the last day", async ({
     ).toBeVisible();
     const completed = date === "2026-11-21";
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Log a drink" })).toHaveCount(
-      0,
-    );
-    await page.getByRole("button", { name: "Open menu" }).click();
     await expect(
       page.getByRole("button", { name: "Log a drink" }),
-    ).toBeDisabled();
+    ).toBeEnabled();
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await expect(
+      page.getByRole("navigation").getByRole("button", { name: "Log a drink" }),
+    ).toBeEnabled();
     await page.keyboard.press("Escape");
 
     await navigate(page, "Drink log");
     await expect(page.getByText("Older drink", { exact: true })).toBeVisible();
     await expect(page.locator("button.log-row")).toHaveCount(2);
-    await expect(page.getByRole("button", { name: /^Delete / })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Delete / })).toHaveCount(2);
 
     await navigate(page, "Sailing & crew");
     await expect(page.getByRole("heading", { name: "Alex" })).toBeVisible();
-    await expect(page.locator("button.crew-card")).toHaveCount(2);
+    await expect(page.locator("button.crew-card")).toHaveCount(
+      completed ? 0 : 2,
+    );
     await expect(
       page.getByRole("button", { name: "Add sailor", exact: true }),
     ).toHaveCount(completed ? 0 : 1);
     await expect(
       page.getByRole("button", { name: "Edit sailing", exact: true }),
-    ).toBeEnabled();
+    ).toHaveCount(0);
     await page.getByRole("button", { name: /^Change sailing:/ }).click();
     await expect(
       page.getByRole("button", { name: `Select ${sailing.name}` }),
@@ -302,66 +304,107 @@ test("a crew editor opened on the last day cannot save after midnight", async ({
   ).toHaveCount(0);
 });
 
-test("outside-date confirmations apply to one sailing and editor", async ({
+test("confirm adding and removing a drink before and after a sailing", async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date("2026-11-13T20:00:00Z"));
-  await restoreSailing(page);
-  await navigate(page, "Sailing & crew");
-  const editSailing = page.getByRole("button", {
-    name: "Edit sailing",
-    exact: true,
-  });
-  const sailor = page
-    .locator("button.crew-card")
-    .filter({ has: page.getByRole("heading", { name: "Alex", exact: true }) });
-  const upcoming = page.getByRole("dialog", {
+  const { sailing } = await restoreSailing(page);
+  const warning = page.getByRole("dialog", {
     name: "This sailing hasn’t started yet.",
   });
-  await editSailing.click();
-  await upcoming.getByRole("button", { name: "Continue editing" }).click();
-  const sailingEditor = page.getByRole("dialog", { name: "Edit sailing" });
-  await sailingEditor.getByLabel("Sailing name").fill("Renamed trip");
-  await sailingEditor.getByRole("button", { name: "Save sailing" }).click();
-  await expect(sailingEditor).toHaveCount(0);
+  const count = page.locator(".stat").first().locator("strong");
 
-  await sailor.click();
-  await upcoming.getByRole("button", { name: "Continue editing" }).click();
-  const crewEditor = page.getByRole("dialog", { name: "Edit sailor" });
-  await crewEditor.getByLabel("Package cost per day").fill("77");
-  await crewEditor.getByRole("button", { name: "Save sailor" }).click();
-  await expect(crewEditor).toHaveCount(0);
+  await page.getByRole("button", { name: "Log a drink", exact: true }).click();
+  await warning.getByRole("button", { name: "Cancel" }).click();
+  await expect(count).toHaveText("2");
 
-  const picker = page.getByRole("button", { name: /^Change sailing:/ });
-  await picker.click();
-  await page.getByRole("button", { name: "Select Second sailing" }).click();
-  await expect(picker).toContainText("Second sailing");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await editSailing.click();
-  await upcoming.getByRole("button", { name: "Cancel" }).click();
-  await expect(sailingEditor).toHaveCount(0);
+  await openLog(page);
+  await warning.getByRole("button", { name: "Continue editing" }).click();
+  const editor = page.getByRole("dialog", { name: "Log a drink" });
+  await expect(editor.getByLabel("Date", { exact: true })).toHaveValue(
+    sailing.start,
+  );
+  await editor
+    .getByRole("searchbox", { name: "Search drinks" })
+    .fill("Piña Colada");
+  await editor
+    .getByRole("button", { name: "Select Piña Colada", exact: true })
+    .click();
+  await editor.getByRole("button", { name: "Save drink", exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  await page.reload();
+  await expect(count).toHaveText("3");
 
-  await picker.click();
-  await page.getByRole("button", { name: "Select Renamed trip" }).click();
-  await expect(picker).toContainText("Renamed trip");
+  await navigate(page, "Drink log");
+  const newDrink = page.getByRole("button", {
+    name: "Delete Piña Colada",
+    exact: true,
+  });
+  await newDrink.click();
+  await expect(warning).toContainText("Piña Colada");
+  await warning.getByRole("button", { name: "Cancel" }).click();
+  await expect(newDrink).toBeVisible();
+
   await page.clock.setFixedTime(new Date("2026-11-21T20:00:00Z"));
   await page.reload();
-  await navigate(page, "Sailing & crew");
+  await navigate(page, "Drink log");
+  await newDrink.click();
   const completed = page.getByRole("dialog", {
     name: "This sailing has ended.",
   });
-  await expect(picker).toContainText("Renamed trip");
-  await sailor.click();
+  await completed
+    .getByRole("button", { name: "Delete drink", exact: true })
+    .click();
+  await expect(completed).toHaveCount(0);
+  await expect(newDrink).toHaveCount(0);
+
+  await openLog(page);
   await completed.getByRole("button", { name: "Continue editing" }).click();
-  await expect(crewEditor.getByLabel("Package cost per day")).toHaveValue(
-    "77.00",
+  await expect(editor.getByLabel("Date", { exact: true })).toHaveValue(
+    sailing.end,
   );
-  await crewEditor.getByLabel("Sailor name").fill("Alex Morgan");
-  await crewEditor.getByRole("button", { name: "Save sailor" }).click();
-  await expect(crewEditor).toHaveCount(0);
+  await editor
+    .getByRole("searchbox", { name: "Search drinks" })
+    .fill("Piña Colada");
+  await editor
+    .getByRole("button", { name: "Select Piña Colada", exact: true })
+    .click();
+  await editor.getByRole("button", { name: "Save drink", exact: true }).click();
+  await expect(editor).toHaveCount(0);
   await page.reload();
-  await navigate(page, "Sailing & crew");
+  await expect(count).toHaveText("3");
+  await navigate(page, "Drink log");
   await expect(
-    page.getByRole("heading", { name: "Alex Morgan" }),
-  ).toBeVisible();
+    page.locator(".log-row").filter({ hasText: "Piña Colada" }),
+  ).toContainText("Nov 20");
+});
+
+test("on both boundary days, adding a drink opens directly and deletion keeps its usual confirmation", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-11-14T20:00:00Z"));
+  await restoreSailing(page);
+  for (const [date, drink] of [
+    ["2026-11-14", "First day drink"],
+    ["2026-11-20", "Older drink"],
+  ]) {
+    await page.clock.setFixedTime(new Date(`${date}T20:00:00Z`));
+    await page.reload();
+    await openLog(page);
+    await expect(
+      page.getByRole("dialog", { name: "Log a drink" }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await navigate(page, "Drink log");
+    page.once("dialog", async (dialog) => {
+      expect(dialog.message()).toContain(`Delete ${drink} from the journal?`);
+      await dialog.accept();
+    });
+    const button = page.getByRole("button", {
+      name: `Delete ${drink}`,
+      exact: true,
+    });
+    await button.click();
+    await expect(button).toHaveCount(0);
+  }
 });
