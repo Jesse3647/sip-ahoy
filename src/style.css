@@ -25,10 +25,9 @@ html,
 body {
   overscroll-behavior-y: none;
 }
-/* Let iOS own viewport bounce, including its Safari tab gestures. */
 html[data-ios],
 html[data-ios] body {
-  overscroll-behavior-y: auto;
+  overflow: hidden;
 }
 body {
   margin: 0;
@@ -3818,6 +3817,24 @@ a:focus-visible {
   position: sticky;
   top: 0;
   z-index: 5;
+}
+/* Give iOS an independent, elastic scroll area below the navigation bar. */
+html[data-ios] .app > main {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+html[data-ios] .app .topbar {
+  position: relative;
+  flex: none;
+}
+html[data-ios] .app .content {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-padding-bottom: 160px;
 }
 .header-start {
   display: flex;

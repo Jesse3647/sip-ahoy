@@ -61,7 +61,7 @@ import { LogRow, PackageCards } from "./components/JournalSummary";
 import { drinkIcon } from "./components/DrinkIcon";
 import { dateLabel, localDate } from "./formatting";
 import { DrinkDescription } from "./components/DrinkDescription";
-import { useInstallApp } from "./useInstallApp";
+import { isIOS, useInstallApp } from "./useInstallApp";
 import { LicensesCredits } from "./components/LicensesCredits";
 import { InstallGuide } from "./components/InstallGuide";
 import { Brand } from "./components/Brand";
@@ -124,6 +124,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [page, setPage] = useState<Page>("Overview");
+  const contentRef = useRef<HTMLDivElement>(null);
   const openingScene = useOpeningScene(page, snapshot.data.activeSailingId);
   const [menuOpen, setMenuOpen] = useState(false);
   const [sailingPickerOpen, setSailingPickerOpen] = useState(false);
@@ -244,7 +245,8 @@ export default function App() {
     setSelectedSailorId(null);
   }, [snapshot.data.activeSailingId]);
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "instant" });
+    const scroller = isIOS() ? contentRef.current : window;
+    scroller?.scrollTo({ top: 0, behavior: "instant" });
   }, [page]);
   useEffect(() => {
     if (modal) setCelebration(null);
@@ -497,7 +499,7 @@ export default function App() {
             </button>
           </div>
         </header>
-        <div className="content">
+        <div className="content" ref={contentRef}>
           {installation.showIOSOffer && (
             <aside
               className="ios-install-offer"
@@ -619,20 +621,13 @@ export default function App() {
               <SailingPicker
                 sailing={sailing}
                 sailings={data.sailings}
-                today={today}
                 showDates={page === "Sailing & crew"}
                 busy={busy || fatal}
                 open={sailingPickerOpen}
                 setOpen={setSailingPickerOpen}
                 onDelete={async (id) => {
                   const trip = data.sailings.find((item) => item.id === id);
-                  if (
-                    !trip ||
-                    busy ||
-                    fatal ||
-                    !isSailingDate(trip, localDate())
-                  )
-                    return false;
+                  if (!trip || busy || fatal) return false;
                   const logs = data.entries.filter(
                     (entry) => entry.sailingId === id,
                   ).length;
@@ -646,7 +641,7 @@ export default function App() {
                   )
                     return false;
                   const next = removeSailing(data, id);
-                  const saved = await save(next, "Sailing deleted", id);
+                  const saved = await save(next, "Sailing deleted");
                   if (saved && !next.sailings.length)
                     setSailingPickerOpen(false);
                   return saved;

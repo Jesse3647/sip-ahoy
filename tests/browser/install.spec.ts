@@ -192,13 +192,19 @@ test("iOS home-screen windows never show the installation offer", async ({
   ).toHaveCount(0);
 });
 
-test("iOS owns the page and sheet scroll gestures", async ({ page }) => {
+test("iOS scrolls below the fixed navigation bar and preserves sheet gestures", async ({
+  page,
+}) => {
   await simulateIOS(page);
   await page.setViewportSize({ width: 390, height: 600 });
   await page.goto("/");
-  const root = page.locator("html");
-  await expect(root).toHaveCSS("overscroll-behavior-y", "auto");
-  await expect(page.locator("body")).toHaveCSS("overscroll-behavior-y", "auto");
+  await page
+    .getByRole("button", { name: "Take a look with sample data" })
+    .click();
+  const content = page.locator("main .content");
+  const header = page.locator(".topbar");
+  await expect(content).toHaveCSS("overscroll-behavior-y", "contain");
+  await expect(page.locator("html")).toHaveCSS("overscroll-behavior-y", "none");
 
   const pullIsCanceled = (target: Element) => {
     const pullEvent = (type: string, clientY: number) =>
@@ -212,7 +218,15 @@ test("iOS owns the page and sheet scroll gestures", async ({ page }) => {
     target.dispatchEvent(new TouchEvent("touchend", { bubbles: true }));
     return canceled;
   };
-  expect(await page.locator("main").evaluate(pullIsCanceled)).toBe(false);
+  expect(await content.evaluate(pullIsCanceled)).toBe(false);
+  const headerTop = (await header.boundingBox())!.y;
+  await content.hover();
+  await page.mouse.wheel(0, 400);
+  await expect
+    .poll(() => content.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect((await header.boundingBox())!.y).toBe(headerTop);
 
   await page.getByRole("button", { name: "Open menu" }).click();
   const dialog = page.getByRole("dialog", { name: "All aboard" });
@@ -223,6 +237,13 @@ test("iOS owns the page and sheet scroll gestures", async ({ page }) => {
   await expect(
     dialog.getByRole("button", { name: "Expand navigation menu" }),
   ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  expect(await content.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect((await header.boundingBox())!.y).toBe(headerTop);
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await dialog.getByRole("button", { name: "Drink log" }).click();
+  await expect.poll(() => content.evaluate((el) => el.scrollTop)).toBe(0);
 });
 
 test("phone cutouts leave room for header, page, and sheet controls", async ({

@@ -7,7 +7,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { days, isSailingDate, type Sailing } from "../model";
+import { days, type Sailing } from "../model";
 import { dateLabel } from "../formatting";
 import { ModalShell } from "./ui";
 
@@ -21,7 +21,6 @@ const fullDate = (date: string) =>
 export function SailingPicker({
   sailing,
   sailings,
-  today,
   showDates,
   busy,
   error,
@@ -34,7 +33,6 @@ export function SailingPicker({
 }: {
   sailing: Sailing;
   sailings: Sailing[];
-  today: string;
   showDates: boolean;
   busy: boolean;
   error: string;
@@ -139,16 +137,14 @@ export function SailingPicker({
                     />
                   )}
                 </button>
-                {isSailingDate(trip, today) && (
-                  <button
-                    className="sailing-delete"
-                    aria-label={`Delete ${trip.name}`}
-                    disabled={busy}
-                    onClick={() => onDelete(trip.id)}
-                  >
-                    <Trash2 size={16} /> Delete sailing
-                  </button>
-                )}
+                <button
+                  className="sailing-delete"
+                  aria-label={`Delete ${trip.name}`}
+                  disabled={busy}
+                  onClick={() => onDelete(trip.id)}
+                >
+                  <Trash2 size={16} /> Delete sailing
+                </button>
               </div>
             ))}
           </div>
