@@ -297,10 +297,13 @@ test("setup, venue prices, package cap, logging, backups, and offline persistenc
   await page.reload();
   await navigate(page, "Drink log");
   await expect(page.locator(".log-row")).toHaveCount(2);
-  page.once("dialog", (dialog) => dialog.accept());
   await page
     .getByRole("button", { name: "Delete Piña Colada", exact: true })
     .first()
+    .click();
+  await page
+    .getByRole("dialog", { name: "Are you sure?" })
+    .getByRole("button", { name: "Yes", exact: true })
     .click();
   await expect(page.locator(".log-row")).toHaveCount(1);
   expect(errors).toEqual([]);

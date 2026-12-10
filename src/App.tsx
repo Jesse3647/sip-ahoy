@@ -93,16 +93,16 @@ type SailingEditor =
   | { type: "sailing"; sailing: Sailing }
   | { type: "traveler"; traveler?: Traveler }
   | { type: "drink"; drink?: Drink };
-type DrinkLogEditor = { type: "log"; entry?: Entry; confirmed?: true };
-type DrinkLogAction = DrinkLogEditor | { type: "delete-log"; entry: Entry };
+type DrinkLogEditor = {
+  type: "log";
+  sailingId: string;
+  entry?: Entry;
+  pending?: { entry: Entry; drink: Drink; message: string };
+};
 type Modal =
-  | ((SailingEditor | DrinkLogEditor) & { sailingId: string })
-  | {
-      type: "log-warning";
-      sailingId: string;
-      action: DrinkLogAction;
-      message: string;
-    }
+  | (SailingEditor & { sailingId: string })
+  | DrinkLogEditor
+  | { type: "delete-log"; sailingId: string; entry: Entry }
   | { type: "sailing"; sailing?: undefined; sailingId?: undefined }
   | { type: "backup" }
   | { type: "install" }
@@ -371,40 +371,38 @@ export default function App() {
     setModal(null);
     return true;
   }
-  async function removeLog(entry: Entry, confirmed = false) {
+  async function removeLog(entry: Entry) {
     if (busy || fatal || entry.sailingId !== sailing?.id) return;
     if (!entries.some((item) => item.id === entry.id)) return;
-    const next = {
-      ...data,
-      entries: data.entries.filter((item) => item.id !== entry.id),
-    };
-    if (confirmed) {
-      await commit(next, "Drink removed", sailing.id, isSailingDate, true);
+    await commit(
+      { ...data, entries: data.entries.filter((item) => item.id !== entry.id) },
+      "Drink removed",
+      sailing.id,
+      isSailingDate,
+      true,
+    );
+  }
+
+  function openLogEditor(entry?: Entry) {
+    if (!sailing || busy || fatal) return;
+    setError("");
+    setModal({ type: "log", sailingId: sailing.id, entry });
+  }
+
+  const logConfirmation =
+    modal?.type === "delete-log" ||
+    (modal?.type === "log" && modal.pending !== undefined);
+
+  function dismissEditor() {
+    if (busy) return;
+    if (modal?.type === "log" && modal.pending) {
+      setModal({ ...modal, pending: undefined });
+      setError("");
     } else {
-      await save(next, "Drink removed", sailing.id);
+      setModal(null);
     }
   }
 
-  function requestLogChange(action: DrinkLogAction) {
-    if (!sailing || busy || fatal) return;
-    const date = localDate();
-    setError("");
-    if (!isSailingDate(sailing, date)) {
-      setModal({
-        type: "log-warning",
-        sailingId: sailing.id,
-        action,
-        message:
-          date < sailing.start
-            ? "This sailing hasn’t started yet."
-            : "This sailing has ended.",
-      });
-    } else if (action.type === "log") {
-      setModal({ ...action, sailingId: sailing.id });
-    } else if (confirm(`Delete ${action.entry.name} from the journal?`)) {
-      void removeLog(action.entry);
-    }
-  }
   const retail = entries.reduce((n, e) => n + e.priceCents, 0);
   const covered = entries.reduce((n, e) => n + e.coveredCents, 0);
   const unique = new Set(entries.map((e) => e.drinkId)).size;
@@ -449,66 +447,92 @@ export default function App() {
       </div>
     );
   }
-  /** Supplies sailing context and atomically saves a serving with any newly used catalog records. */
-  function renderLogForm(sailingId: string, entry?: Entry, confirmed?: true) {
+  async function saveLog(
+    editor: DrinkLogEditor,
+    e: Entry,
+    selectedDrink: Drink,
+    confirmed = false,
+  ) {
+    if (!sailing || editor.sailingId !== sailing.id) return;
+    const { entry } = editor;
+    if (!isSailingDate(sailing, e.sailingDate)) {
+      setError("Choose a date within this sailing.");
+      return;
+    }
+    if (entry && !entries.some((log) => log.id === entry.id)) {
+      setError("This drink is no longer in the selected sailing.");
+      return;
+    }
+    const saved = await commit(
+      {
+        ...data,
+        drinks: data.drinks.some((d) => d.id === selectedDrink.id)
+          ? data.drinks
+          : [...data.drinks, selectedDrink],
+        venues: [
+          ...data.venues,
+          ...venues.filter(
+            (v) =>
+              !data.venues.some((x) => x.id === v.id) &&
+              (v.id === e.venueId ||
+                Object.hasOwn(selectedDrink.venuePrices, v.id)),
+          ),
+        ],
+        entries: entry
+          ? data.entries.map((x) => (x.id === e.id ? e : x))
+          : [...data.entries, e],
+      },
+      entry ? "Drink updated" : "",
+      sailing.id,
+      isSailingDate,
+      confirmed,
+    );
+    if (saved && !entry) {
+      const traveler = crew.find((t) => t.id === e.travelerId)!;
+      const reaction = sailorReaction(traveler, [...entries, e], Date.now());
+      setSelectedSailorId(traveler.id);
+      setCelebration({
+        id: uid(),
+        name: e.name,
+        travelerName: traveler.name,
+        characterId: characterFor(traveler),
+        mood: reaction.mood,
+      });
+    }
+  }
+
+  function renderLogForm(editor: DrinkLogEditor) {
     return (
       <LogForm
-        key={entry?.id ?? "new"}
+        key={editor.entry?.id ?? "new"}
         sailing={sailing!}
         crew={crew}
         drinks={drinks}
         venues={venues}
-        entry={entry}
+        entry={editor.entry}
         busy={busy}
         history={entries}
         allShips={allShips}
         onAllShips={setAllShips}
         hasShipMenu={catalog.hasShipMenu}
-        onSave={async (e, selectedDrink) => {
-          if (entry && !entries.some((log) => log.id === entry.id)) {
-            setError("This drink is no longer in the selected sailing.");
+        onSave={async (entry, drink) => {
+          const date = localDate();
+          if (!isSailingDate(sailing!, date)) {
+            setError("");
+            setModal({
+              ...editor,
+              pending: {
+                entry,
+                drink,
+                message:
+                  date < sailing!.start
+                    ? "This sailing hasn’t started yet."
+                    : "This sailing has ended.",
+              },
+            });
             return;
           }
-          const saved = await commit(
-            {
-              ...data,
-              drinks: data.drinks.some((d) => d.id === selectedDrink.id)
-                ? data.drinks
-                : [...data.drinks, selectedDrink],
-              venues: [
-                ...data.venues,
-                ...venues.filter(
-                  (v) =>
-                    !data.venues.some((x) => x.id === v.id) &&
-                    (v.id === e.venueId ||
-                      Object.hasOwn(selectedDrink.venuePrices, v.id)),
-                ),
-              ],
-              entries: entry
-                ? data.entries.map((x) => (x.id === e.id ? e : x))
-                : [...data.entries, e],
-            },
-            entry ? "Drink updated" : "",
-            sailingId,
-            isSailingDate,
-            confirmed,
-          );
-          if (saved && !entry) {
-            const traveler = crew.find((t) => t.id === e.travelerId)!;
-            const reaction = sailorReaction(
-              traveler,
-              [...entries, e],
-              Date.now(),
-            );
-            setSelectedSailorId(traveler.id);
-            setCelebration({
-              id: uid(),
-              name: e.name,
-              travelerName: traveler.name,
-              characterId: characterFor(traveler),
-              mood: reaction.mood,
-            });
-          }
+          await saveLog(editor, entry, drink);
         }}
       />
     );
@@ -634,7 +658,7 @@ export default function App() {
                   !venues.length ||
                   fatal
                 }
-                onClick={() => requestLogChange({ type: "log" })}
+                onClick={() => openLogEditor()}
               >
                 <Plus size={18} /> Log a drink
               </button>
@@ -820,9 +844,7 @@ export default function App() {
                               key={e.id}
                               entry={e}
                               traveler={crew.find((t) => t.id === e.travelerId)}
-                              onClick={() =>
-                                requestLogChange({ type: "log", entry: e })
-                              }
+                              onClick={() => openLogEditor(e)}
                             />
                           ))
                       ) : (
@@ -915,17 +937,20 @@ export default function App() {
                         <LogRow
                           entry={e}
                           traveler={crew.find((t) => t.id === e.travelerId)}
-                          onClick={() =>
-                            requestLogChange({ type: "log", entry: e })
-                          }
+                          onClick={() => openLogEditor(e)}
                         />
                         <button
                           className="icon-btn danger"
                           aria-label={`Delete ${e.name}`}
                           disabled={busy || fatal}
-                          onClick={() =>
-                            requestLogChange({ type: "delete-log", entry: e })
-                          }
+                          onClick={() => {
+                            setError("");
+                            setModal({
+                              type: "delete-log",
+                              sailingId: sailing.id,
+                              entry: e,
+                            });
+                          }}
                         >
                           <Trash2 size={16} />
                         </button>
@@ -1307,7 +1332,7 @@ export default function App() {
                     }
                     onClick={() => {
                       setMenuOpen(false);
-                      requestLogChange({ type: "log" });
+                      openLogEditor();
                     }}
                   >
                     <Plus size={24} />
@@ -1420,81 +1445,36 @@ export default function App() {
           </div>
         </ModalShell>
       )}
-      {modal?.type === "log-warning" && editorMatchesSailing && (
-        <ModalShell
-          title={modal.message}
-          onClose={() => {
-            if (!busy) setModal(null);
-          }}
-        >
-          {error && (
-            <div role="alert" className="banner error">
-              {error}
-            </div>
-          )}
-          {modal.action.type === "delete-log" && (
-            <p>Delete “{modal.action.entry.name}” from this drink log?</p>
-          )}
-          <div className="form-grid">
-            <button
-              className="button secondary"
-              disabled={busy}
-              onClick={() => setModal(null)}
-            >
-              Cancel
-            </button>
-            <button
-              className="button primary"
-              disabled={busy}
-              onClick={() => {
-                if (modal.action.type === "delete-log") {
-                  void removeLog(modal.action.entry, true);
-                } else {
-                  setModal({
-                    ...modal.action,
-                    sailingId: modal.sailingId,
-                    confirmed: true,
-                  });
-                }
-              }}
-            >
-              {modal.action.type === "delete-log"
-                ? "Delete drink"
-                : "Continue editing"}
-            </button>
-          </div>
-        </ModalShell>
-      )}
-      {modal && modal.type !== "log-warning" && editorMatchesSailing && (
+      {modal && editorMatchesSailing && (
         <ModalShell
           mobileSheet={modal.type === "install"}
           sheetLabel="installation guide"
           title={
-            modal.type === "sailing"
-              ? modal.sailing
-                ? "Edit sailing"
-                : "Create sailing"
-              : modal.type === "traveler"
-                ? modal.traveler
-                  ? "Edit sailor"
-                  : "Add sailor"
-                : modal.type === "log"
-                  ? modal.entry
-                    ? "Edit drink log"
-                    : "Log a drink"
-                  : modal.type === "drink"
-                    ? modal.drink
-                      ? "Edit menu drink"
-                      : "Add menu drink"
-                    : modal.type === "install"
-                      ? "Install SipAhoy"
-                      : modal.type === "credits"
-                        ? "Licenses & Credits"
-                        : "Backups & exports"
+            logConfirmation
+              ? "Are you sure?"
+              : modal.type === "sailing"
+                ? modal.sailing
+                  ? "Edit sailing"
+                  : "Create sailing"
+                : modal.type === "traveler"
+                  ? modal.traveler
+                    ? "Edit sailor"
+                    : "Add sailor"
+                  : modal.type === "log"
+                    ? modal.entry
+                      ? "Edit drink log"
+                      : "Log a drink"
+                    : modal.type === "drink"
+                      ? modal.drink
+                        ? "Edit menu drink"
+                        : "Add menu drink"
+                      : modal.type === "install"
+                        ? "Install SipAhoy"
+                        : modal.type === "credits"
+                          ? "Licenses & Credits"
+                          : "Backups & exports"
           }
-          onClose={() => {
-            if (!busy) setModal(null);
-          }}
+          onClose={dismissEditor}
         >
           {error && (
             <div role="alert" className="banner error">
@@ -1608,9 +1588,46 @@ export default function App() {
               }
             />
           )}
-          {modal.type === "log" &&
-            sailing &&
-            renderLogForm(modal.sailingId, modal.entry, modal.confirmed)}
+          {modal.type === "log" && sailing && (
+            <div hidden={logConfirmation}>{renderLogForm(modal)}</div>
+          )}
+          {logConfirmation && (
+            <>
+              {modal.type === "delete-log" ? (
+                <p>Delete “{modal.entry.name}” from this drink log?</p>
+              ) : (
+                modal.type === "log" && <h3>{modal.pending?.message}</h3>
+              )}
+              <div className="form-grid">
+                <button
+                  className="button secondary"
+                  autoFocus
+                  disabled={busy}
+                  onClick={dismissEditor}
+                >
+                  Cancel
+                </button>
+                <button
+                  className="button primary"
+                  disabled={busy}
+                  onClick={() => {
+                    if (modal.type === "delete-log") {
+                      void removeLog(modal.entry);
+                    } else if (modal.type === "log" && modal.pending) {
+                      void saveLog(
+                        modal,
+                        modal.pending.entry,
+                        modal.pending.drink,
+                        true,
+                      );
+                    }
+                  }}
+                >
+                  Yes
+                </button>
+              </div>
+            </>
+          )}
           {modal.type === "drink" && sailing && (
             <DrinkForm
               existing={modal.drink}
