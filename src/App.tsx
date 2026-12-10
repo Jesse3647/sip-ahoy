@@ -108,6 +108,9 @@ export default function App() {
     data: emptyData(),
   });
   const [loaded, setLoaded] = useState(false);
+  useLayoutEffect(() => {
+    if (loaded) window.dispatchEvent(new Event("sipahoy-ready"));
+  }, [loaded]);
   const [fatal, setFatal] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

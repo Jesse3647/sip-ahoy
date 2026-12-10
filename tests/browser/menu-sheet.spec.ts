@@ -128,8 +128,19 @@ test("handle supports taps and keyboard, reflows on rotation, and respects reduc
   await page.getByRole("button", { name: "Open menu" }).click();
   const menu = page.getByRole("dialog", { name: "All aboard" });
   const handle = page.locator(".sheet-handle");
+  // A captured touch can finish without Chrome synthesizing a click.
+  await handle.evaluate((button) =>
+    button.addEventListener("touchend", (event) => event.preventDefault(), {
+      once: true,
+      passive: false,
+    }),
+  );
   await handle.tap();
   await expect(handle).toHaveAccessibleName("Collapse navigation menu");
+  await expect(menu).toHaveAttribute("data-sheet", "expanded");
+  await handle.press("Enter");
+  await expect(menu).toHaveAttribute("data-sheet", "compact");
+  await handle.press("Space");
   await expect(menu).toHaveAttribute("data-sheet", "expanded");
   await expect(menu).toHaveCSS("transition-duration", "0s");
   await handle.press("ArrowDown");

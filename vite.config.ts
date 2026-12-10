@@ -27,7 +27,7 @@ export default defineConfig({
         short_name: "SipAhoy",
         description: "Offline cruise drink tracking and package comparisons.",
         theme_color: "#3156f5",
-        background_color: "#f5f6ff",
+        background_color: "#6437e6",
         display: "standalone",
         start_url: ".",
         icons: [

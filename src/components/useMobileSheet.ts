@@ -3,6 +3,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent,
   type PointerEvent,
   type RefObject,
 } from "react";
@@ -98,13 +99,17 @@ export function useMobileSheet(
     const current = gesture.current;
     if (!current || current.id !== event.pointerId) return;
     gesture.current = null;
-    suppressClick.current = current.moved;
+    // A captured touch can end without a synthesized click. Complete taps here
+    // and consume the follow-up pointer click when the browser sends one.
+    suppressClick.current = true;
     const distance = current.startY - event.clientY;
     // Dismissal depends on distance, never flick speed. Small pulls return to their starting size.
     const up = distance > 52;
     const crossedThreshold = -distance >= current.startHeight / 3;
     if (!cancel && crossedThreshold) {
       slideClosed(current.startHeight);
+    } else if (!cancel && !current.moved) {
+      snap(!current.expanded, current.compact, current.max);
     } else {
       snap(
         cancel ? current.expanded : up ? true : current.expanded,
@@ -182,8 +187,8 @@ export function useMobileSheet(
       onLostPointerCapture(event: PointerEvent<HTMLButtonElement>) {
         end(event, true);
       },
-      onClick() {
-        if (suppressClick.current) {
+      onClick(event: MouseEvent<HTMLButtonElement>) {
+        if (suppressClick.current && event.detail > 0) {
           suppressClick.current = false;
           return;
         }
