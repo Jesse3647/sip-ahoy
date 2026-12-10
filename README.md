@@ -99,7 +99,7 @@ Installed phone and Mac apps open on bright violet (`#6437E6`). On iPhone, iOS c
 
 On Mac, Safari apps added to the Dock and installed Chrome apps show the splash from the first page render. macOS controls the initial window frame. Opening the site in a browser tab uses the usual loading view.
 
-The first page frame carries the white wordmark in the HTML. The period bounces once for 100 ms. When React commits the journal or its recovery view, a 150 ms ripple reveals it and taps pass through immediately. Fast starts and reduced motion skip the reveal. A failed bundle load offers **Try again**. The handoff runs once per document, independently of photos and offline caching.
+The startup images and the first page frame use the nav wordmark colors: navy “sip”, cobalt “ahoy”, and an orange period. When the journal is ready, taps pass through immediately. After a visible frame, the period bounces and sends out a ripple as the wordmark fades. The 1.5-second handoff also runs on fast, cached launches. A tap or key press dismisses it immediately. Reduce Motion opens the journal immediately with a static wordmark. A failed bundle load offers **Try again**. The handoff runs once per document, independently of photos and offline caching.
 
 ### iPhone artwork coverage
 

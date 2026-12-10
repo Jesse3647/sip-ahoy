@@ -18,7 +18,7 @@ const screens = [
   [440, 956, 3],
 ];
 const index = new URL("../index.html", import.meta.url);
-const directory = new URL("../public/startup/", import.meta.url);
+const directory = new URL("../public/startup/tricolor/", import.meta.url);
 const html = await readFile(index, "utf8");
 await mkdir(directory, { recursive: true });
 const browser = await chromium.launch(
@@ -56,7 +56,7 @@ try {
         `    <link
       rel="apple-touch-startup-image"
       media="${media}"
-      href="/startup/${name}"
+      href="/startup/tricolor/${name}"
     />`,
       );
     }
