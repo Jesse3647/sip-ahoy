@@ -99,7 +99,7 @@ Installed phone and Mac apps open on pale lavender (`#F1EEFF`). On iPhone, iOS c
 
 On Mac, Safari apps added to the Dock and installed Chrome apps show the splash from the first page render. macOS controls the initial window frame. Opening the site in a browser tab uses the usual loading view.
 
-The first page frame shares the nav’s Avenir Next font stack, weight, and proportional letter spacing. The larger splash wordmark pairs navy “sip” and cobalt “ahoy” with a burnt-orange period. When the journal is ready, taps pass through immediately. After a visible frame, the period bounces and sends out a ripple as the wordmark fades. The 1.5-second handoff also runs on fast, cached launches. A tap or key press dismisses it immediately. Reduce Motion opens the journal immediately with a static wordmark. A failed bundle load offers **Try again**. The handoff runs once per document, independently of photos and offline caching.
+The first page frame shares the nav’s Avenir Next font stack, weight, and proportional letter spacing. The larger splash wordmark pairs navy “sip” and cobalt “ahoy” with a burnt-orange period. When the journal is ready, taps pass through immediately. After a visible frame, the period bounces and grows into a solid orange circle. It covers the screen before fading to reveal the journal. The 1.5-second handoff also runs on fast, cached launches. A tap or key press dismisses it immediately. Reduce Motion opens the journal immediately with a static wordmark. A failed bundle load offers **Try again**. The handoff runs once per document, independently of photos and offline caching.
 
 ### iPhone artwork coverage
 

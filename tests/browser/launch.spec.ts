@@ -121,7 +121,7 @@ test.describe("cached iPhone cold launch", () => {
     reducedMotion: "no-preference",
   });
 
-  test("paints a bounce and ripple over the interactive journal on a fast offline start", async ({
+  test("bounces, fills the screen with orange, then fades on a fast offline start", async ({
     page,
     context,
   }) => {
@@ -156,14 +156,31 @@ test.describe("cached iPhone cold launch", () => {
             ) {
               document.body.dataset.paintedBounce = "true";
             }
-            const ring = getComputedStyle(dot, "::after");
-            if (
-              opacity > 0 &&
-              opacity < 1 &&
-              parseFloat(ring.width) > 10 &&
-              Number(ring.opacity) > 0
-            ) {
-              document.body.dataset.paintedRipple = "true";
+            const ball = getComputedStyle(splash, "::after");
+            const clip = /^circle\(([\d.]+)px at ([\d.]+)px ([\d.]+)px\)$/.exec(
+              ball.clipPath,
+            );
+            if (clip && ball.backgroundColor === getComputedStyle(dot).color) {
+              const [, radius, x, y] = clip.map(Number);
+              const { width, height } = splash.getBoundingClientRect();
+              const cornerDistance = Math.hypot(
+                Math.max(x, width - x),
+                Math.max(y, height - y),
+              );
+              if (radius > 5 && radius < cornerDistance && opacity === 1) {
+                document.body.dataset.growingBall = "true";
+              }
+              if (radius >= cornerDistance && opacity === 1) {
+                document.body.dataset.fullScreenBall = "true";
+              }
+              if (
+                opacity < 1 &&
+                opacity > 0 &&
+                radius >= cornerDistance &&
+                document.body.dataset.fullScreenBall
+              ) {
+                document.body.dataset.fadingBall = "true";
+              }
             }
             requestAnimationFrame(sampleFrame);
           }
@@ -178,7 +195,15 @@ test.describe("cached iPhone cold launch", () => {
       "true",
     );
     await expect(launch.locator("body")).toHaveAttribute(
-      "data-painted-ripple",
+      "data-growing-ball",
+      "true",
+    );
+    await expect(launch.locator("body")).toHaveAttribute(
+      "data-full-screen-ball",
+      "true",
+    );
+    await expect(launch.locator("body")).toHaveAttribute(
+      "data-fading-ball",
       "true",
     );
     await expect(launch.locator("body")).toHaveAttribute(
