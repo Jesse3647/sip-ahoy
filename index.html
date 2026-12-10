@@ -193,14 +193,6 @@
       }
       #launch.revealing {
         pointer-events: none;
-        mask-image:
-          linear-gradient(white, white),
-          radial-gradient(circle closest-side, black 99%, transparent);
-        mask-composite: exclude;
-        mask-repeat: no-repeat;
-        mask-position:
-          center,
-          calc(50% + var(--dot-x)) calc(50% + var(--dot-y));
       }
       #launch-mark {
         font-family: Arial, sans-serif;
@@ -210,7 +202,9 @@
         letter-spacing: -3px;
       }
       #launch-dot {
+        position: relative;
         display: inline-block;
+        transform-origin: center 80%;
       }
       #launch-error {
         position: absolute;
@@ -226,14 +220,52 @@
         color: #352071;
         background: white;
       }
-      @media (prefers-reduced-motion: no-preference) {
-        html.launching #launch-dot {
-          animation: launch-bounce 100ms ease-out;
+      #launch.animating {
+        animation: launch-reveal 1500ms ease-in both;
+      }
+      #launch.animating #launch-dot {
+        animation: launch-bounce 600ms ease-in-out;
+      }
+      #launch.animating #launch-dot::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        bottom: 0.15em;
+        border: 3px solid white;
+        border-radius: 50%;
+        transform: translate(-50%, 50%);
+        animation: launch-ripple 900ms ease-out 600ms both;
+      }
+      @keyframes launch-bounce {
+        45% {
+          transform: translateY(-14px) scale(1.5);
         }
-        @keyframes launch-bounce {
-          50% {
-            transform: translateY(-6px);
-          }
+        80% {
+          transform: translateY(0) scale(1.2, 0.85);
+        }
+      }
+      @keyframes launch-ripple {
+        from {
+          width: 0;
+          height: 0;
+          opacity: 0;
+        }
+        15% {
+          opacity: 1;
+        }
+        to {
+          width: 95vmin;
+          height: 95vmin;
+          opacity: 0;
+        }
+      }
+      @keyframes launch-reveal {
+        0%,
+        40% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0;
         }
       }
     </style>
@@ -267,7 +299,6 @@
       if (document.documentElement.classList.contains("launching")) {
         const splash = document.getElementById("launch");
         const error = document.getElementById("launch-error");
-        const started = performance.now();
         const showRetry = () => {
           error.hidden = false;
         };
@@ -286,43 +317,54 @@
             clearTimeout(timeout);
             window.removeEventListener("error", onError, true);
             window.removeEventListener("sipahoy-startup-error", showRetry);
-            const finish = () => {
-              document.documentElement.classList.remove("launching");
+            const motion = matchMedia("(prefers-reduced-motion: reduce)");
+            document.documentElement.classList.remove("launching");
+            if (!error.hidden || motion.matches) {
               splash.remove();
-            };
-            if (
-              performance.now() - started < 100 ||
-              !error.hidden ||
-              !CSS.supports("mask-composite", "exclude") ||
-              document.hidden ||
-              matchMedia("(prefers-reduced-motion: reduce)").matches
-            ) {
-              finish();
               return;
             }
-            // Grow a hole from the period, leaving the committed view interactive underneath.
-            const dot = document
-              .getElementById("launch-dot")
-              .getBoundingClientRect();
-            splash.style.setProperty(
-              "--dot-x",
-              `${dot.left + dot.width / 2 - innerWidth / 2}px`,
-            );
-            splash.style.setProperty(
-              "--dot-y",
-              `${dot.bottom - 8 - innerHeight / 2}px`,
-            );
             splash.classList.add("revealing");
             splash.setAttribute("aria-hidden", "true");
-            document.documentElement.classList.remove("launching");
-            const reveal = splash.animate(
-              [
-                { maskSize: "100% 100%, 2px 2px" },
-                { maskSize: "100% 100%, 300vmax 300vmax" },
-              ],
-              { duration: 150, easing: "ease-in" },
+
+            const events = new AbortController();
+            const options = { signal: events.signal };
+            const finish = () => {
+              events.abort();
+              splash.remove();
+            };
+            const start = () => {
+              // Give the static wordmark a paint before moving it, even on a cached launch.
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => {
+                  if (splash.isConnected && !document.hidden)
+                    splash.classList.add("animating");
+                }),
+              );
+            };
+            const onVisibility = () => {
+              if (document.hidden) finish();
+              else start();
+            };
+            splash.addEventListener("animationend", (event) => {
+              if (event.animationName === "launch-reveal") finish();
+            });
+            document.addEventListener(
+              "visibilitychange",
+              onVisibility,
+              options,
             );
-            reveal.finished.then(finish, finish);
+            window.addEventListener("pagehide", finish, options);
+            motion.addEventListener("change", finish, options);
+            // A user who starts interacting can see the result of the first input immediately.
+            window.addEventListener("pointerdown", finish, {
+              ...options,
+              capture: true,
+            });
+            window.addEventListener("keydown", finish, {
+              ...options,
+              capture: true,
+            });
+            if (!document.hidden) start();
           },
           { once: true },
         );

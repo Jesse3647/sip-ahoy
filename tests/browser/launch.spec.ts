@@ -62,14 +62,6 @@ for (const [platform, device] of [
       await expect(page.locator("#launch-mark")).toHaveText("sipahoy.");
       await expect(splash).toHaveCSS("background-color", "rgb(100, 55, 230)");
       await expect(page.locator("#root")).toBeEmpty();
-      // Let the bounce finish to exercise the slow-start ripple deterministically.
-      await page
-        .locator("#launch-dot")
-        .evaluate((dot) =>
-          Promise.all(
-            dot.getAnimations().map((animation) => animation.finished),
-          ).then(() => {}),
-        );
       await page.evaluate(() => {
         window.addEventListener(
           "sipahoy-ready",
@@ -100,6 +92,86 @@ for (const [platform, device] of [
     });
   });
 }
+
+test.describe("cached iPhone cold launch", () => {
+  test.use({
+    userAgent: devices["iPhone 13"].userAgent,
+    viewport: devices["iPhone 13"].viewport,
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: "no-preference",
+  });
+
+  test("paints a bounce and ripple over the interactive journal on a fast offline start", async ({
+    page,
+    context,
+  }) => {
+    await page.goto("/");
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await page.close();
+    await context.setOffline(true);
+
+    const launch = await context.newPage();
+    await emulateInstalledMode(launch, "navigator.standalone");
+    await launch.addInitScript(() => {
+      // Exercise the former sub-100 ms shortcut independently of runner speed.
+      performance.now = () => 0;
+      window.addEventListener(
+        "sipahoy-ready",
+        () => {
+          queueMicrotask(() => Reflect.deleteProperty(performance, "now"));
+          function sampleFrame() {
+            const splash = document.getElementById("launch");
+            const dot = document.getElementById("launch-dot");
+            if (!splash || !dot) return;
+            const opacity = Number(getComputedStyle(splash).opacity);
+            if (splash.classList.contains("animating")) {
+              document.body.dataset.revealDuration =
+                getComputedStyle(splash).animationDuration;
+            }
+            const transform = getComputedStyle(dot).transform;
+            if (
+              opacity > 0.9 &&
+              new DOMMatrix(transform === "none" ? undefined : transform).m42 <
+                -4
+            ) {
+              document.body.dataset.paintedBounce = "true";
+            }
+            const ring = getComputedStyle(dot, "::after");
+            if (
+              opacity > 0 &&
+              opacity < 1 &&
+              parseFloat(ring.width) > 10 &&
+              Number(ring.opacity) > 0
+            ) {
+              document.body.dataset.paintedRipple = "true";
+            }
+            requestAnimationFrame(sampleFrame);
+          }
+          requestAnimationFrame(sampleFrame);
+        },
+        { once: true },
+      );
+    });
+    await launch.goto("/");
+    await expect(launch.locator("body")).toHaveAttribute(
+      "data-painted-bounce",
+      "true",
+    );
+    await expect(launch.locator("body")).toHaveAttribute(
+      "data-painted-ripple",
+      "true",
+    );
+    await expect(launch.locator("body")).toHaveAttribute(
+      "data-reveal-duration",
+      "1.5s",
+    );
+    await expect(launch.locator("#launch")).toHaveCount(0);
+    await expect(
+      launch.getByRole("button", { name: "Open menu" }),
+    ).toBeEnabled();
+  });
+});
 
 test.describe("mobile startup recovery", () => {
   test.use({
