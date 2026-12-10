@@ -3,10 +3,12 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
+  Pencil,
   Plus,
   Trash2,
 } from "lucide-react";
-import type { Sailing } from "../model";
+import { days, type Sailing } from "../model";
+import { dateLabel } from "../formatting";
 import { ModalShell } from "./ui";
 
 const fullDate = (date: string) =>
@@ -23,6 +25,7 @@ export function SailingPicker({
   error,
   onSelect,
   onNew,
+  onEdit,
   open,
   setOpen,
   onDelete,
@@ -33,6 +36,7 @@ export function SailingPicker({
   error: string;
   onSelect: (id: string) => Promise<boolean>;
   onNew: () => void;
+  onEdit?: () => void;
   open: boolean;
   setOpen: (open: boolean) => void;
   onDelete: (id: string) => Promise<boolean>;
@@ -54,10 +58,27 @@ export function SailingPicker({
           <span className="sailing-picker-copy">
             <span className="sailing-picker-label">YOUR SAILING</span>
             <strong>{sailing.name}</strong>
-            <span>{sailing.ship}</span>
+            <span className="sailing-picker-ship">{sailing.ship}</span>
+            {onEdit && (
+              <span className="sailing-picker-dates">
+                {dateLabel(sailing.start)} – {dateLabel(sailing.end)} ·{" "}
+                {days(sailing)} calendar days
+              </span>
+            )}
           </span>
           <ChevronDown size={18} aria-hidden="true" />
         </button>
+        {onEdit && (
+          <button
+            className="sailing-add"
+            aria-label="Edit sailing"
+            onClick={onEdit}
+            disabled={busy}
+          >
+            <Pencil size={16} aria-hidden="true" />
+            <span className="sailing-edit-label">Edit sailing</span>
+          </button>
+        )}
         <button
           className="sailing-add"
           aria-label="New sailing"
@@ -106,12 +127,14 @@ export function SailingPicker({
                         {fullDate(trip.start)} – {fullDate(trip.end)}
                       </span>
                     </span>
-                    {trip.id === sailing.id && (
-                      <span className="sailing-selected">
-                        <Check size={14} /> Current sailing
-                      </span>
-                    )}
                   </span>
+                  {trip.id === sailing.id && (
+                    <Check
+                      className="sailing-selected"
+                      size={16}
+                      aria-hidden="true"
+                    />
+                  )}
                 </button>
                 <button
                   className="sailing-delete"

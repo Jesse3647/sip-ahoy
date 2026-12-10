@@ -35,7 +35,7 @@ test("hamburger navigation, contextual logging, and dialog scroll restoration", 
       ).toBeVisible();
       await expect(
         page.getByRole("button", { name: "Log a drink", exact: true }),
-      ).toHaveCount(name === "Overview" || name === "Drink log" ? 1 : 0);
+      ).toHaveCount(name === "Overview" ? 1 : 0);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(size.width);

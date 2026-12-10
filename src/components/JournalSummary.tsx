@@ -19,13 +19,14 @@ type LogRowProps = {
   /** Current display information for the linked traveler, when available. */
   traveler?: Traveler;
   /** Opens the parent-owned log editor. */
-  onClick: () => void;
+  onClick?: () => void;
 };
 
 /** Displays historical drink snapshots and opens the entry when selected. */
 export function LogRow({ entry, traveler, onClick }: LogRowProps) {
+  const Row = onClick ? "button" : "div";
   return (
-    <button className="log-row" onClick={onClick}>
+    <Row className="log-row" onClick={onClick}>
       <span
         className={
           "drink-icon " + entry.category.toLowerCase().replace(" ", "-")
@@ -49,7 +50,7 @@ export function LogRow({ entry, traveler, onClick }: LogRowProps) {
           })}
         </small>
       </div>
-    </button>
+    </Row>
   );
 }
 /** Inputs for PackageCards. */

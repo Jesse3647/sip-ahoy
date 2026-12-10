@@ -4,6 +4,7 @@ import {
   categories,
   uid,
   parseMoney,
+  isSailingDate,
   type Data,
   type Drink,
   type Entry,
@@ -27,8 +28,6 @@ type LogFormProps = {
   venues: Data["venues"];
   /** Existing log to edit; preserves identity, timestamp, and historical snapshots. */
   entry?: Entry;
-  /** Explicit repeat seed; creates a new serving using current menu pricing when known. */
-  repeat?: Entry;
   /** Disables submission while the parent persists changes. */
   busy: boolean;
   /** Active-sailing logs used only for recent traveler/venue context and shortcuts. */
@@ -40,17 +39,16 @@ type LogFormProps = {
   /** Whether the bundled catalog has a source profile for this ship. */
   hasShipMenu: boolean;
   /** Receives the form result; the parent validates the journal, persists it, and closes the dialog. */
-  onSave: (e: Entry, drink: Drink) => void;
+  onSave: (e: Entry, drink: Drink) => Promise<string | void>;
 };
 
-/** Handles new servings, explicit repeats, and edits while preserving historical timestamps and values. */
+/** Handles new servings and edits while preserving historical timestamps and values. */
 export function LogForm({
   sailing,
   crew,
   drinks,
   venues,
   entry,
-  repeat,
   busy,
   history,
   allShips,
@@ -59,25 +57,18 @@ export function LogForm({
   onSave,
 }: LogFormProps) {
   const latest = [...history].sort(compareRecency)[0];
-  // A fresh log reuses person/venue context, but only an edit or explicit repeat seeds a drink.
-  const seed = entry ?? repeat;
-  const context = seed ?? latest;
-  const [drinkId, setDrinkId] = useState(seed?.drinkId ?? "");
+  // A fresh log reuses person/venue context and starts with no drink selected.
+  const context = entry ?? latest;
+  const [drinkId, setDrinkId] = useState(entry?.drinkId ?? "");
   const [travelerId, setTravelerId] = useState(
     context?.travelerId ?? crew[0]?.id ?? "",
   );
   const [venueId, setVenueId] = useState(
     context?.venueId ?? venues[0]?.id ?? "",
   );
-  const [priceText, setPrice] = useState(() => {
-    if (!seed) return "";
-    if (entry) return (entry.priceCents / 100).toFixed(2);
-    const d = drinks.find((d) => d.id === seed.drinkId);
-    const p = d ? drinkPrice(d, context?.venueId ?? venues[0]?.id) : null;
-    return p === null
-      ? (seed.priceCents / 100).toFixed(2)
-      : (p / 100).toFixed(2);
-  });
+  const [priceText, setPrice] = useState(
+    entry ? (entry.priceCents / 100).toFixed(2) : "",
+  );
   const [coverageText, setCoverage] = useState(
     entry ? (entry.coveredCents / 100).toFixed(2) : "",
   );
@@ -85,7 +76,7 @@ export function LogForm({
   const [errorMessage, setErr] = useState("");
   const [custom, setCustom] = useState<Drink | null>(null);
   const [chosenDrink, setChosenDrink] = useState<Drink | null>(
-    seed ? (drinks.find((d) => d.id === seed.drinkId) ?? null) : null,
+    entry ? (drinks.find((d) => d.id === entry.drinkId) ?? null) : null,
   );
   const drink = custom ?? drinks.find((d) => d.id === drinkId) ?? chosenDrink;
   const traveler = crew.find((t) => t.id === travelerId)!;
@@ -119,7 +110,7 @@ export function LogForm({
         : today);
   return (
     <form
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
         const formData = new FormData(e.currentTarget);
         try {
@@ -143,11 +134,12 @@ export function LogForm({
           if (coveredCents > priceCents)
             throw new Error("Covered value cannot exceed the menu price.");
           const selectedDate = String(formData.get("date"));
-          if (selectedDate < sailing.start || selectedDate > sailing.end)
+          if (!isSailingDate(sailing, selectedDate))
             throw new Error("Choose a date within this sailing.");
           // Capture Save time, not form-open time. Editing keeps the original serving timestamp.
           const recordedAt = new Date().toISOString();
-          onSave(
+          setErr("");
+          const saveError = await onSave(
             {
               id: entry?.id ?? uid(),
               sailingId: sailing.id,
@@ -170,6 +162,7 @@ export function LogForm({
             },
             custom ? { ...custom, priceCents, priceSource: "user" } : drink,
           );
+          if (saveError) setErr(saveError);
         } catch (e) {
           setErr((e as Error).message);
         }

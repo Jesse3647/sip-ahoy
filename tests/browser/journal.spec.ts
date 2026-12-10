@@ -184,6 +184,7 @@ test("setup, venue prices, package cap, logging, backups, and offline persistenc
   page,
   context,
 }) => {
+  await page.clock.setFixedTime(new Date("2026-11-14T18:00:00.000Z"));
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
@@ -297,18 +298,12 @@ test("setup, venue prices, package cap, logging, backups, and offline persistenc
   await page.reload();
   await navigate(page, "Drink log");
   await expect(page.locator(".log-row")).toHaveCount(2);
-  await page
-    .getByRole("button", { name: "Repeat Piña Colada", exact: true })
-    .first()
-    .click();
-  await page.getByRole("button", { name: "Save drink" }).click();
-  await expect(page.locator(".log-row")).toHaveCount(3);
   page.once("dialog", (dialog) => dialog.accept());
   await page
     .getByRole("button", { name: "Delete Piña Colada", exact: true })
     .first()
     .click();
-  await expect(page.locator(".log-row")).toHaveCount(2);
+  await expect(page.locator(".log-row")).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 test("sample dashboard and mobile layouts stay usable", async ({ page }) => {
@@ -612,10 +607,8 @@ test("Chandon aliases collapse in menus and search, and fresh logs never presele
   await expect(
     page.getByRole("button", { name: "Save drink", exact: true }),
   ).toBeDisabled();
-  await page.getByRole("button", { name: "Close dialog", exact: true }).click();
-  await navigate(page, "Drink log");
   await page
-    .getByRole("button", { name: "Repeat Chandon Brut Classic", exact: true })
+    .getByRole("button", { name: "Recent Chandon Brut Classic", exact: true })
     .click();
   await expect(page.locator(".selected-drink")).toContainText(
     "Chandon Brut Classic",
