@@ -64,7 +64,6 @@ import { DrinkDescription } from "./components/DrinkDescription";
 import { useInstallApp } from "./useInstallApp";
 import { LicensesCredits } from "./components/LicensesCredits";
 import { InstallGuide } from "./components/InstallGuide";
-import { usePreventPullToRefresh } from "./usePreventPullToRefresh";
 import { Brand } from "./components/Brand";
 import { useOpeningScene } from "./useOpeningScene";
 import { SearchField } from "./components/SearchField";
@@ -112,7 +111,6 @@ const icons: Record<Page, typeof Anchor> = {
 };
 /** Coordinates journal loading/saving, sailing-scoped views, navigation, and editor lifecycles. */
 export default function App() {
-  usePreventPullToRefresh();
   const installation = useInstallApp();
   const [snapshot, setSnapshot] = useState<Snapshot>({
     revision: 0,

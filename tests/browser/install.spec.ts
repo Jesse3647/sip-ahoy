@@ -192,66 +192,58 @@ test("iOS home-screen windows never show the installation offer", async ({
   ).toHaveCount(0);
 });
 
-test("iOS touch guard blocks top-edge pulls while preserving inner scrolling and pinch zoom", async ({
+test("iOS owns the page and sheet scroll gestures", async ({ page }) => {
+  await simulateIOS(page);
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto("/");
+  const root = page.locator("html");
+  await expect(root).toHaveCSS("overscroll-behavior-y", "auto");
+  await expect(page.locator("body")).toHaveCSS("overscroll-behavior-y", "auto");
+
+  const pullIsCanceled = (target: Element) => {
+    const pullEvent = (type: string, clientY: number) =>
+      new TouchEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        touches: [new Touch({ identifier: 0, target, clientX: 100, clientY })],
+      });
+    target.dispatchEvent(pullEvent("touchstart", 100));
+    const canceled = !target.dispatchEvent(pullEvent("touchmove", 140));
+    target.dispatchEvent(new TouchEvent("touchend", { bubbles: true }));
+    return canceled;
+  };
+  expect(await page.locator("main").evaluate(pullIsCanceled)).toBe(false);
+
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const dialog = page.getByRole("dialog", { name: "All aboard" });
+  const sheet = dialog.locator(".sheet-content");
+  await expect(sheet).toHaveCSS("overscroll-behavior-y", "contain");
+  await expect(sheet).toHaveCSS("touch-action", "pan-y pinch-zoom");
+  expect(await sheet.evaluate(pullIsCanceled)).toBe(false);
+  await expect(
+    dialog.getByRole("button", { name: "Expand navigation menu" }),
+  ).toBeVisible();
+});
+
+test("phone cutouts leave room for header, page, and sheet controls", async ({
   page,
 }) => {
   await simulateIOS(page);
+  await page.setViewportSize({ width: 667, height: 375 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Open menu" }).click();
-  const result = await page
-    .getByRole("dialog", { name: "All aboard" })
-    .evaluate((dialog) => {
-      const scroller = document.createElement("div");
-      scroller.style.cssText =
-        "height:100px;overflow-y:auto;overscroll-behavior-y:contain";
-      scroller.innerHTML = '<div style="height:500px">Scroll content</div>';
-      dialog.append(scroller);
-      const target = scroller.firstElementChild!;
-      const pull = (dx: number, dy: number, fingers = 1) => {
-        const touches = (x: number, y: number) =>
-          Array.from(
-            { length: fingers },
-            (_, identifier) =>
-              new Touch({
-                identifier,
-                target,
-                clientX: x + identifier * 20,
-                clientY: y,
-              }),
-          );
-        target.dispatchEvent(
-          new TouchEvent("touchstart", {
-            bubbles: true,
-            touches: touches(100, 100),
-          }),
-        );
-        const move = new TouchEvent("touchmove", {
-          bubbles: true,
-          cancelable: true,
-          touches: touches(100 + dx, 100 + dy),
-        });
-        target.dispatchEvent(move);
-        target.dispatchEvent(
-          new TouchEvent("touchend", { bubbles: true, touches: [] }),
-        );
-        return move.defaultPrevented;
-      };
-      const top = pull(0, 40);
-      const upward = pull(0, -40);
-      const sideways = pull(40, 5);
-      const pinch = pull(0, 40, 2);
-      scroller.scrollTop = 100;
-      const scrolling = pull(0, 40);
-      scroller.remove();
-      return { top, upward, sideways, pinch, scrolling };
-    });
-  expect(result).toEqual({
-    top: true,
-    upward: false,
-    sideways: false,
-    pinch: false,
-    scrolling: false,
+  await page.locator("html").evaluate((element) => {
+    element.style.setProperty("--left-safe-spacing", "55px");
+    element.style.setProperty("--right-safe-spacing", "34px");
   });
+  const verifyInsets = async (selector: string) => {
+    const container = page.locator(selector);
+    await expect(container).toHaveCSS("padding-left", "55px");
+    await expect(container).toHaveCSS("padding-right", "34px");
+  };
+  await verifyInsets(".topbar");
+  await verifyInsets(".content");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await verifyInsets("dialog[data-sheet]");
 });
 
 test("iOS uses instructions even when native sharing is available", async ({
