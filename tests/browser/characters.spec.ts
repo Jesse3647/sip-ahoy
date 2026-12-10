@@ -182,10 +182,13 @@ test("live reactions update per sailor after saves and removals", async ({
     animations: "disabled",
   });
   await navigate(page, "Drink log");
-  page.once("dialog", (dialog) => dialog.accept());
   await page
     .getByRole("button", { name: "Delete Piña Colada", exact: true })
     .first()
+    .click();
+  await page
+    .getByRole("dialog", { name: "Are you sure?" })
+    .getByRole("button", { name: "Yes", exact: true })
     .click();
   await navigate(page, "Overview");
   await expect(alex.locator(".character-portrait")).toHaveAttribute(
