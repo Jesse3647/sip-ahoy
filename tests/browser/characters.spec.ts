@@ -2,6 +2,17 @@ import { navigate, openLog, openBackups } from "./navigation";
 import { test, expect, type Page } from "@playwright/test";
 import { backup, demoData, type Data } from "../../src/model";
 
+function crewCard(page: Page, name: string) {
+  return page.locator(".crew-card").filter({
+    has: page.getByRole("heading", { name, exact: true }),
+  });
+}
+
+async function editSailor(page: Page, name: string) {
+  await navigate(page, "Sailing & crew");
+  await crewCard(page, name).click();
+}
+
 async function restore(page: Page, data: Data) {
   await openBackups(page);
   await page.getByLabel("Choose JSON backup").setInputFiles({
@@ -29,9 +40,7 @@ test("each sailor keeps an independent character through reload, backup restore,
   await expect(
     page.getByRole("button", { name: /Pause animations|Play animations/ }),
   ).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Change character", exact: true })
-    .click();
+  await editSailor(page, "Alex");
   await expect(page.getByRole("radio")).toHaveCount(6);
   await page
     .getByRole("radio", { name: "Pearl, Seahorse", exact: true })
@@ -47,12 +56,10 @@ test("each sailor keeps an independent character through reload, backup restore,
   });
   await page.getByRole("button", { name: "Save sailor", exact: true }).click();
   await expect(
-    page.locator('.sailor-closeup[data-selected="true"] .character-portrait'),
+    crewCard(page, "Alex").locator(".character-portrait"),
   ).toHaveAttribute("data-character", "pearl");
   await expect(
-    page
-      .getByRole("button", { name: "Show Sam's character", exact: true })
-      .locator(".character-portrait"),
+    crewCard(page, "Sam").locator(".character-portrait"),
   ).toHaveAttribute("data-character", "pip");
   await page.reload();
   await expect(
@@ -73,29 +80,23 @@ test("each sailor keeps an independent character through reload, backup restore,
       .characterId,
   ).toBe("pearl");
   await page.getByRole("button", { name: "Close dialog", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Change character", exact: true })
-    .click();
+  await editSailor(page, "Alex");
   await page.getByRole("radio", { name: "Finn, Dolphin", exact: true }).check();
   await page.getByRole("button", { name: "Save sailor", exact: true }).click();
   await restore(page, exported.data);
+  await navigate(page, "Sailing & crew");
   await expect(
-    page.locator('.sailor-closeup[data-selected="true"] .character-portrait'),
+    crewCard(page, "Alex").locator(".character-portrait"),
   ).toHaveAttribute("data-character", "pearl");
-  await page
-    .getByRole("button", { name: "Show Sam's character", exact: true })
-    .click();
   await expect(
-    page.locator('.sailor-closeup[data-selected="true"] .character-portrait'),
+    crewCard(page, "Sam").locator(".character-portrait"),
   ).toHaveAttribute("data-character", "pip");
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
   await context.setOffline(true);
   await page.reload();
-  await page
-    .getByRole("button", { name: "Change character", exact: true })
-    .click();
+  await editSailor(page, "Alex");
   const loaded = await page
     .locator(".character-options .character-portrait")
     .evaluateAll(async (elements) =>
@@ -110,7 +111,6 @@ test("each sailor keeps an independent character through reload, backup restore,
     );
   expect(loaded).toEqual([true, true, true, true, true, true]);
   await page.getByRole("button", { name: "Close dialog", exact: true }).click();
-  await navigate(page, "Sailing & crew");
   await page.getByRole("button", { name: "Add sailor", exact: true }).click();
   await expect(page.getByLabel("Sailor name")).toHaveValue("");
   // The suggested character is the first unused one, independent of the package template.
@@ -137,14 +137,8 @@ test("live reactions update per sailor after saves and removals", async ({
     sailingDate: day,
   }));
   await restore(page, fixture);
-  const alex = page.getByRole("button", {
-    name: "Show Alex's character",
-    exact: true,
-  });
-  const sam = page.getByRole("button", {
-    name: "Show Sam's character",
-    exact: true,
-  });
+  const alex = page.locator('figure[aria-label^="Alex"]');
+  const sam = page.locator('figure[aria-label^="Sam"]');
   await expect(alex.locator(".character-portrait")).toHaveAttribute(
     "data-mood",
     "merry",
@@ -183,7 +177,7 @@ test("live reactions update per sailor after saves and removals", async ({
     page.locator('.sailor-closeup[data-selected="true"] .character-portrait'),
   ).toHaveAttribute("data-mood", "water");
   await page.getByRole("button", { name: "Dismiss celebration" }).click();
-  await page.locator(".crew-reactions").screenshot({
+  await page.locator(".sailing-scene").screenshot({
     path: "test-results/sailor-daily-reactions.png",
     animations: "disabled",
   });
@@ -256,23 +250,19 @@ test("sailor close-ups are passive, blink without body motion, and stay availabl
     "animation-name",
     "none",
   );
-  const selected = page.locator('.sailor-closeup[data-selected="true"]');
-  for (const [index, name] of fixture.travelers.map((t) => t.name).entries()) {
-    await page
-      .getByRole("button", { name: `Show ${name}'s character`, exact: true })
-      .click();
-    await expect(selected.locator(".character-portrait")).toHaveAttribute(
+  const portraits = scene.locator(".character-portrait");
+  for (const [index, mood] of [
+    "ready",
+    "cheerful",
+    "merry",
+    "water",
+  ].entries()) {
+    await expect(portraits.nth(index)).toHaveAttribute(
       "data-character",
       fixture.travelers[index].characterId!,
     );
-    await expect(selected.locator(".character-portrait")).toHaveAttribute(
-      "data-mood",
-      ["ready", "cheerful", "merry", "water", "ready", "cheerful"][index],
-    );
+    await expect(portraits.nth(index)).toHaveAttribute("data-mood", mood);
   }
-  await page
-    .getByRole("button", { name: "Show Alex's character", exact: true })
-    .click();
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -413,25 +403,16 @@ test("live reactions update as water and alcohol leave the six-hour window witho
     time: new Date(reference.getTime() - 6 * 3600000 + 30000).toISOString(),
   });
   await restore(page, fixture);
-  const portrait = page
-    .getByRole("button", { name: "Show Alex's character", exact: true })
-    .locator(".character-portrait");
   const banner = page.locator(
     '.sailor-closeup[data-selected="true"] .character-portrait',
   );
-  await expect(portrait).toHaveAttribute("data-mood", "merry");
   await expect(page.getByLabel("Character day", { exact: true })).toHaveCount(
     0,
   );
   await page.clock.fastForward(30000);
-  await expect(portrait).toHaveAttribute("data-mood", "water");
   await expect(banner).toHaveAttribute("data-mood", "water");
   await page.clock.fastForward(30000);
-  await expect(portrait).toHaveAttribute("data-mood", "ready");
   await expect(banner).toHaveAttribute("data-mood", "ready");
-  await expect(
-    page.getByRole("button", { name: "Show Alex's character", exact: true }),
-  ).toContainText("0 logged · 0 alcohol");
 });
 
 test("three sailors keep the rear sailor exactly centered between the foreground pair", async ({
@@ -465,11 +446,9 @@ test("three sailors keep the rear sailor exactly centered between the foreground
       expect(box!.x + box!.width).toBeLessThanOrEqual(stage.x + stage.width);
     }
     if (width === 390)
-      await page
-        .locator(".hero")
-        .screenshot({
-          path: "test-results/three-sailors-centered.png",
-          animations: "disabled",
-        });
+      await page.locator(".hero").screenshot({
+        path: "test-results/three-sailors-centered.png",
+        animations: "disabled",
+      });
   }
 });

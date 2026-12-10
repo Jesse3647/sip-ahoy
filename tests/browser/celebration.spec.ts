@@ -1,7 +1,7 @@
 import { navigate, openLog } from "./navigation";
 import { test, expect } from "@playwright/test";
 
-test("new drinks and repeats celebrate after saving; edits do not", async ({
+test("new drinks celebrate after saving; edits do not", async ({
   page,
   context,
 }) => {
@@ -62,9 +62,9 @@ test("new drinks and repeats celebrate after saving; edits do not", async ({
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(celebration).toHaveCount(0);
   await expect(page.getByRole("status")).toHaveText("Drink updated");
+  await openLog(page);
   await page
-    .getByRole("button", { name: "Repeat Piña Colada", exact: true })
-    .first()
+    .getByRole("button", { name: "Recent Piña Colada", exact: true })
     .click();
   await page.getByRole("button", { name: "Save drink", exact: true }).click();
   await expect(celebration).toBeVisible();

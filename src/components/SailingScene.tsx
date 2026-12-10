@@ -5,7 +5,7 @@ import type { Entry, Traveler } from "../model";
 import { CharacterPortrait } from "./CharacterPortrait";
 import { SailorBlink } from "./SailorBlink";
 
-/** A quiet portrait on this opening's backdrop. Crew selection lives below the banner. */
+/** A quiet portrait on this opening's backdrop. New logs bring their sailor into focus. */
 export function SailingScene({
   scene,
   crew,
@@ -48,7 +48,7 @@ export function SailingScene({
       className="sailing-scene"
       ref={stage}
       data-active={active}
-      aria-label={`Your sailors · ${scene.label}`}
+      aria-label={`Sailing scene · ${scene.label}`}
       data-scene={scene.id}
     >
       <img
@@ -64,7 +64,11 @@ export function SailingScene({
             <figure
               className="sailor-closeup"
               key={sailor.id}
-              aria-label={`${sailor.name} · ${moods[mood].label}`}
+              aria-label={
+                mood === "ready"
+                  ? sailor.name
+                  : `${sailor.name} · ${moods[mood].label}`
+              }
               data-selected={sailor.id === selected?.id}
               style={
                 {

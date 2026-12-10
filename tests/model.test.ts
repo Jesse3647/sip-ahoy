@@ -56,7 +56,7 @@ describe("journal calculations and restore integrity", () => {
         d.entries[0].coveredCents = d.entries[0].priceCents + 1;
       },
       (d: ReturnType<typeof demoData>) => {
-        d.entries[0].sailingDate = "2000-01-01";
+        d.entries[0].sailingDate = "2000-02-30";
       },
     ]) {
       const d = demoData();

@@ -29,6 +29,7 @@ import {
   categories,
   days,
   demoData,
+  isSailingDate,
   removeSailing,
   removeSailor,
   emptyData,
@@ -74,7 +75,6 @@ import {
   type CharacterMood,
 } from "./characters";
 import { CharacterPortrait } from "./components/CharacterPortrait";
-import { CrewReactions } from "./components/CrewReactions";
 /** Available journal views; navigation state is local to this browser session. */
 type Page =
   | "Overview"
@@ -86,7 +86,7 @@ type Page =
 type Modal =
   | { type: "sailing"; sailing?: Sailing }
   | { type: "traveler"; traveler?: Traveler }
-  | { type: "log"; entry?: Entry; repeat?: Entry }
+  | { type: "log"; entry?: Entry }
   | { type: "drink"; drink?: Drink }
   | { type: "backup" }
   | { type: "install" }
@@ -137,10 +137,16 @@ export default function App() {
   const today = localDate(new Date(reactionNow));
   useEffect(() => {
     const update = () => setReactionNow(Date.now());
-    const nextExpiry = snapshot.data.entries.reduce((delay, entry) => {
-      const remaining = Date.parse(entry.time) + reactionWindowMs - Date.now();
-      return remaining > 0 ? Math.min(delay, remaining) : delay;
-    }, 60_000);
+    const now = Date.now();
+    const midnight = new Date(now);
+    midnight.setHours(24, 0, 0, 0);
+    const nextExpiry = snapshot.data.entries.reduce(
+      (delay, entry) => {
+        const remaining = Date.parse(entry.time) + reactionWindowMs - now;
+        return remaining > 0 ? Math.min(delay, remaining) : delay;
+      },
+      Math.min(60_000, midnight.getTime() - now),
+    );
     const timer = window.setTimeout(update, Math.max(1, nextExpiry));
     window.addEventListener("focus", update);
     document.addEventListener("visibilitychange", update);
@@ -257,6 +263,12 @@ export default function App() {
   const entries = data.entries
     .filter((e) => e.sailingId === sailing?.id)
     .sort((a, b) => b.time.localeCompare(a.time));
+  const canEditDrinks = sailing && isSailingDate(sailing, today);
+  function openDrinkEditor(entry: Entry) {
+    if (sailing && isSailingDate(sailing, localDate())) {
+      setModal({ type: "log", entry });
+    }
+  }
   const localDrinks = data.drinks.filter((d) => d.shipId === sailing?.shipId);
   const localVenues = data.venues.filter((v) => v.shipId === sailing?.shipId);
   const catalog = sailing
@@ -353,22 +365,29 @@ export default function App() {
     );
   }
   /** Supplies sailing context and atomically saves a serving with any newly used catalog records. */
-  function renderLogForm(entry?: Entry, repeat?: Entry) {
+  function renderLogForm(entry?: Entry) {
     return (
       <LogForm
-        key={entry?.id ?? repeat?.id ?? "new"}
+        key={entry?.id ?? "new"}
         sailing={sailing!}
         crew={crew}
         drinks={drinks}
         venues={venues}
         entry={entry}
-        repeat={repeat}
         busy={busy}
         history={entries}
         allShips={allShips}
         onAllShips={setAllShips}
         hasShipMenu={catalog.hasShipMenu}
         onSave={async (e, selectedDrink) => {
+          if (entry) {
+            if (!sailing || !entries.some((log) => log.id === entry.id)) {
+              return "This drink is no longer in the selected sailing.";
+            }
+            if (!isSailingDate(sailing, localDate())) {
+              return "You can edit drinks only during the sailing.";
+            }
+          }
           const saved = await commit(
             {
               ...data,
@@ -507,21 +526,21 @@ export default function App() {
           <div className="page-heading">
             <div>
               <h1>{sailing ? page : "Welcome aboard"}</h1>
-              <p>
-                {!sailing
-                  ? "Start a sailing to make this journal your own."
-                  : page === "Overview"
-                    ? "Drink totals and package comparisons for this sailing."
-                    : page === "Drink passport"
-                      ? "See which drinks you’ve tried."
-                      : page === "Drink log"
-                        ? "Review, repeat, or edit logged drinks."
+              {page !== "Drink log" && (
+                <p>
+                  {!sailing
+                    ? "Start a sailing to make this journal your own."
+                    : page === "Overview"
+                      ? "Drink totals and package comparisons for this sailing."
+                      : page === "Drink passport"
+                        ? "See which drinks you’ve tried."
                         : page === "Menus & prices"
                           ? "Search community menus and update your prices."
                           : "Manage sailings, sailors, and drink packages."}
-              </p>
+                </p>
+              )}
             </div>
-            {sailing && (page === "Overview" || page === "Drink log") && (
+            {sailing && page === "Overview" && (
               <button
                 className="button primary log-action"
                 disabled={
@@ -604,6 +623,11 @@ export default function App() {
                   save({ ...data, activeSailingId: id }, "Sailing switched")
                 }
                 onNew={() => setModal({ type: "sailing" })}
+                onEdit={
+                  page === "Sailing & crew"
+                    ? () => setModal({ type: "sailing", sailing })
+                    : undefined
+                }
               />
               {crew.length === 0 && page !== "Sailing & crew" && (
                 <div className="banner">
@@ -690,16 +714,6 @@ export default function App() {
                       icon={<Compass />}
                     />
                   </section>
-                  <CrewReactions
-                    crew={crew}
-                    entries={entries}
-                    now={reactionNow}
-                    selectedId={selectedSailor?.id}
-                    onSelect={setSelectedSailorId}
-                    onEdit={() =>
-                      setModal({ type: "traveler", traveler: selectedSailor })
-                    }
-                  />
                   <div className="dashboard-grid">
                     <section className="card">
                       <SectionTitle
@@ -721,8 +735,10 @@ export default function App() {
                               key={e.id}
                               entry={e}
                               traveler={crew.find((t) => t.id === e.travelerId)}
-                              onClick={() =>
-                                setModal({ type: "log", entry: e })
+                              onClick={
+                                canEditDrinks
+                                  ? () => openDrinkEditor(e)
+                                  : undefined
                               }
                             />
                           ))
@@ -737,10 +753,6 @@ export default function App() {
                         sailing={sailing}
                         entries={entries}
                       />
-                      <p className="footnote">
-                        <CircleHelp size={13} /> Comparison uses the full
-                        sailing’s package cost.
-                      </p>
                     </section>
                   </div>
                   <section className="card daily-card">
@@ -820,15 +832,10 @@ export default function App() {
                         <LogRow
                           entry={e}
                           traveler={crew.find((t) => t.id === e.travelerId)}
-                          onClick={() => setModal({ type: "log", entry: e })}
+                          onClick={
+                            canEditDrinks ? () => openDrinkEditor(e) : undefined
+                          }
                         />
-                        <button
-                          className="icon-btn"
-                          aria-label={`Repeat ${e.name}`}
-                          onClick={() => setModal({ type: "log", repeat: e })}
-                        >
-                          <Plus size={17} />
-                        </button>
                         <button
                           className="icon-btn danger"
                           aria-label={`Delete ${e.name}`}
@@ -1080,25 +1087,6 @@ export default function App() {
               )}
               {page === "Sailing & crew" && (
                 <>
-                  <section className="card sailing-detail">
-                    <span className="sailing-marker">
-                      <Anchor size={22} aria-hidden="true" />
-                    </span>
-                    <div className="sailing-detail-copy">
-                      <span className="eyebrow">CURRENT SAILING</span>
-                      <h2>{sailing.name}</h2>
-                      <p>
-                        {sailing.ship} · {dateLabel(sailing.start)} –{" "}
-                        {dateLabel(sailing.end)} · {days(sailing)} calendar days
-                      </p>
-                    </div>
-                    <button
-                      className="button secondary"
-                      onClick={() => setModal({ type: "sailing", sailing })}
-                    >
-                      Edit sailing
-                    </button>
-                  </section>
                   <div className="section-heading">
                     <div>
                       <h2>Sailors</h2>
@@ -1116,6 +1104,7 @@ export default function App() {
                   <div className="crew-grid">
                     {crew.map((t) => {
                       const stats = travelerStats(t, sailing, entries);
+                      const { mood } = sailorReaction(t, entries, reactionNow);
                       return (
                         <button
                           className="card crew-card"
@@ -1126,15 +1115,14 @@ export default function App() {
                         >
                           <CharacterPortrait
                             characterId={characterFor(t)}
-                            mood={sailorReaction(t, entries, reactionNow).mood}
+                            mood={mood}
+                            decorative
                           />
-                          <span className="crew-mood-label">
-                            {
-                              moods[
-                                sailorReaction(t, entries, reactionNow).mood
-                              ].label
-                            }
-                          </span>
+                          {mood !== "ready" && (
+                            <span className="crew-mood-label">
+                              {moods[mood].label}
+                            </span>
+                          )}
                           <h3>{t.name}</h3>
                           <p>
                             {t.hasPackage
@@ -1162,11 +1150,6 @@ export default function App() {
                       sailing={sailing}
                       entries={entries}
                     />
-                    <p className="footnote">
-                      Coverage is recorded per drink. Comparisons use your
-                      drink-only cost after gratuities, fees, and bundled-extra
-                      deductions. Unknown amounts show no break-even result.
-                    </p>
                   </section>
                 </>
               )}
@@ -1406,7 +1389,9 @@ export default function App() {
                   data.entries.some(
                     (e) =>
                       e.sailingId === s.id &&
-                      (e.sailingDate < s.start || e.sailingDate > s.end),
+                      old &&
+                      isSailingDate(old, e.sailingDate) &&
+                      !isSailingDate(s, e.sailingDate),
                   )
                 ) {
                   setError(
@@ -1470,9 +1455,7 @@ export default function App() {
               }
             />
           )}
-          {modal.type === "log" &&
-            sailing &&
-            renderLogForm(modal.entry, modal.repeat)}
+          {modal.type === "log" && sailing && renderLogForm(modal.entry)}
           {modal.type === "drink" && sailing && (
             <DrinkForm
               existing={modal.drink}

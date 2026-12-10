@@ -614,7 +614,7 @@ main {
   padding: 16px 0;
   border-top: 1px solid #e9ecf5;
 }
-.log-row:hover .log-description h3 {
+button.log-row:hover .log-description h3 {
   text-decoration: underline;
 }
 .drink-icon {
@@ -644,6 +644,7 @@ main {
 }
 .log-description {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .log-description h3 {
   font-size: 12px;
@@ -912,6 +913,7 @@ main {
   border-top: 1px solid #e9ecf5;
 }
 .log-with-actions .log-row {
+  min-width: 0;
   border: 0;
 }
 .passport-banner {
@@ -1067,19 +1069,6 @@ main {
 .inline-form input {
   flex: 1;
   min-width: 0;
-}
-.sailing-detail {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.sailing-detail h2 {
-  margin-top: 13px;
-}
-.sailing-detail p {
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 10px;
 }
 .crew-grid {
   display: grid;
@@ -2595,22 +2584,8 @@ dialog form > .button.full {
     width: 36px;
     height: 42px;
   }
-  .log-with-actions {
-    display: grid;
-    grid-template-columns: 1fr 44px 44px;
-    gap: 2px;
-    padding-bottom: 10px;
-  }
-  .log-with-actions .log-row {
-    grid-column: 1 / -1;
-  }
-  .log-with-actions > .icon-btn:nth-child(2) {
-    grid-column: 2;
-  }
-  .log-with-actions > .icon-btn {
-    background: #eef1ff;
-  }
   .log-with-actions > .danger {
+    flex-shrink: 0;
     background: #fbefe8;
   }
   .daily-card {
@@ -2737,10 +2712,6 @@ dialog form > .button.full {
   }
   .inline-form .button {
     padding-inline: 12px;
-  }
-  .sailing-detail p {
-    font-size: 14px;
-    line-height: 1.6;
   }
   .crew-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -3687,89 +3658,6 @@ a:focus-visible {
 .character-options .character-portrait {
   animation: none;
 }
-.crew-reactions {
-  margin: 0 0 22px;
-}
-.reaction-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 15px;
-  margin-bottom: 18px;
-}
-.reaction-heading h2 {
-  font-size: 23px;
-}
-.reaction-day {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 12px;
-  color: #5b6985;
-  min-width: 0;
-}
-.reaction-day input[type="date"] {
-  width: 165px;
-  min-width: 0;
-  min-height: 44px;
-  background: #fff;
-  font-size: 16px;
-}
-.sailor-strip {
-  display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  padding: 4px 3px 12px;
-  scroll-snap-type: x proximity;
-}
-.sailor-reaction {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: 0 0 154px;
-  border: 2px solid transparent;
-  border-radius: 19px;
-  padding: 13px 10px;
-  min-width: 0;
-  scroll-snap-align: start;
-  text-align: center;
-}
-.sailor-reaction[aria-pressed="true"] {
-  border-color: #3156f5;
-  box-shadow: 0 0 0 2px #3156f518;
-}
-.sailor-reaction strong {
-  font-size: 15px;
-  margin-top: 8px;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-.sailor-reaction > span:not(.character-portrait) {
-  font-size: 12px;
-  margin-top: 5px;
-}
-.sailor-reaction small {
-  font-size: 11px;
-  color: #56617a;
-  margin-top: 9px;
-}
-.reaction-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.reaction-footer p {
-  font-size: 12px;
-  color: #63708a;
-  line-height: 1.6;
-}
-.reaction-footer .plain {
-  color: #3156cf;
-  font-weight: 600;
-}
 .sailor-avatar,
 .package-top .sailor-avatar {
   background: transparent;
@@ -3839,22 +3727,6 @@ a:focus-visible {
     max-width: 145px;
     font-size: 9px;
   }
-  .sailor-reaction {
-    flex-basis: 145px;
-  }
-  .reaction-day {
-    flex-wrap: wrap;
-  }
-  .reaction-heading .reaction-day {
-    width: 100%;
-    justify-content: space-between;
-  }
-  .reaction-footer .plain {
-    width: 100%;
-    justify-content: center;
-    border: 1px solid #dce2f2;
-    border-radius: 12px;
-  }
   .celebration-card > .character-portrait {
     width: 86px;
   }
@@ -3890,8 +3762,7 @@ a:focus-visible {
   .emotion-water {
     animation: sailor-wobble 1.1s ease-in-out 3;
   }
-  .skipper .emotion-symbol,
-  .sailor-reaction .emotion-symbol {
+  .skipper .emotion-symbol {
     animation: emotion-pop 1.8s ease-out;
   }
   .skipper.is-waving .character-portrait {
@@ -4342,7 +4213,7 @@ dialog[data-closing="true"] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sailing-picker-copy > span:last-child {
+.sailing-picker-copy .sailing-picker-ship {
   color: #62718d;
   font-size: 12px;
   overflow: hidden;
@@ -4444,26 +4315,17 @@ dialog[data-closing="true"] {
 .sailing-option-dates svg {
   flex-shrink: 0;
 }
-.sailing-selected {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+.sailing-option > .sailing-selected {
+  flex-shrink: 0;
+  margin-left: auto;
   color: #2648d4;
+}
+.sailing-picker-dates {
+  color: #62718d;
   font-size: 11px;
-  font-weight: 700;
-  margin-top: 4px;
 }
 .sailing-picker-create {
   margin-top: 20px;
-}
-.sailing-detail {
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.sailing-detail-copy {
-  flex: 1 1 160px;
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 @media (max-width: 700px) {
   .sailing-switch {
@@ -4477,7 +4339,7 @@ dialog[data-closing="true"] {
   .sailing-picker-copy > strong {
     font-size: 13px;
   }
-  .sailing-picker-copy > span:last-child {
+  .sailing-picker-copy .sailing-picker-ship {
     font-size: 11px;
   }
   .sailing-picker-copy .sailing-picker-label {
@@ -4487,6 +4349,9 @@ dialog[data-closing="true"] {
     width: 44px;
     padding: 0;
     border-radius: 14px;
+  }
+  .sailing-edit-label {
+    display: none;
   }
   .sailing-option-copy strong {
     font-size: 17px;

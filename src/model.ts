@@ -246,12 +246,14 @@ export const dataSchema = z
         drinks.get(e.drinkId)?.shipId !== s.shipId
       )
         bad("Drink log has broken references");
-      else if (e.sailingDate < s.start || e.sailingDate > s.end)
-        bad("Drink date falls outside the sailing");
     }
   });
 /** Complete persisted journal, inferred from the runtime validation contract. */
 export type Data = z.infer<typeof dataSchema>;
+
+/** Tests whether a date-only value falls within both inclusive sailing dates. */
+export const isSailingDate = (sailing: Sailing, date: string) =>
+  sailing.start <= date && date <= sailing.end;
 
 /** Removes a sailor and their logs without changing any other sailor or sailing. */
 export function removeSailor(data: Data, sailorId: string): Data {
