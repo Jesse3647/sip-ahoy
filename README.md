@@ -93,9 +93,11 @@ This README is the project ledger. Update the milestone checkboxes and progress 
 - Evaluate native distribution separately from PWA distribution.
 - Consider opt-in backend sync/shared catalogs only if file backups and nearby sharing prove insufficient. Local-only usage must remain available.
 
-## Installed phone startup
+## Installed phone and Mac startup
 
-The installed phone opens on bright violet (`#6437E6`). On iPhone, iOS can show a static image before the page runs. Android Chrome uses its own splash layout with the existing manifest icon and violet background. Other platforms that consume the shared manifest can also use this color.
+Installed phone and Mac apps open on bright violet (`#6437E6`). On iPhone, iOS can show a static image before the page runs. Android Chrome uses its own splash layout with the existing manifest icon and violet background. Other platforms that consume the shared manifest can also use this color.
+
+On Mac, Safari apps added to the Dock and installed Chrome apps show the splash from the first page render. macOS controls the initial window frame. Opening the site in a browser tab uses the usual loading view.
 
 The first page frame carries the white wordmark in the HTML. The period bounces once for 100 ms. When React commits the journal or its recovery view, a 150 ms ripple reveals it and taps pass through immediately. Fast starts and reduced motion skip the reveal. A failed bundle load offers **Try again**. The handoff runs once per document, independently of photos and offline caching.
 
@@ -112,16 +114,16 @@ Run `node scripts/generate-startup.mjs` to regenerate the PNGs and their HTML li
 
 ### Launch verification
 
-Desktop Chrome with emulated iPhone and Android installation signals exercised the page-owned frames, including slow bundle arrival, reduced motion, retry, warm-resume events, and offline reopening of a saved journal. All 26 PNGs decoded offline under the GitHub Pages base path. An upgrade from a previously cached release preserved the open form until the user accepted the update. In the original install session of the previous release, a manual reload was needed to display the newly activated shell.
+Desktop Chrome with emulated iPhone, Android, and Mac installation signals exercised the page-owned frames, including slow bundle arrival, reduced motion, retry, warm-resume events, and offline reopening of a saved journal. All 26 PNGs decoded offline under the GitHub Pages base path. An upgrade from a previously cached release preserved the open form until the user accepted the update. In the original install session of the previous release, a manual reload was needed to display the newly activated shell.
 
-Fresh and existing installations on physical iPhones and Android phones still need cold-launch recordings. Check portrait and landscape, interaction on the first journal frame, and returning from another app. Display Zoom or an unmatched iPhone configuration can show an OS-owned blank frame before the HTML appears. Existing installations can retain older OS-cached artwork. [iOS startup images](https://web.dev/learn/pwa/enhancements#splash-screens) · [Android manifest splash screens](https://web.dev/learn/pwa/web-app-manifest#splash_screens)
+Cold launches from the macOS Dock still need verification with both Safari and Chrome installations. Fresh and existing installations on physical iPhones and Android phones still need cold-launch recordings. Check portrait and landscape, interaction on the first journal frame, and returning from another app. Display Zoom or an unmatched iPhone configuration can show an OS-owned blank frame before the HTML appears. Existing installations can retain older OS-cached artwork. [iOS startup images](https://web.dev/learn/pwa/enhancements#splash-screens) · [Android manifest splash screens](https://web.dev/learn/pwa/web-app-manifest#splash_screens)
 
 ## Progress log
 
-### 2026-12-09 — Installed phone startup
+### 2026-12-09 — Installed phone and Mac startup
 
-- Added violet iPhone startup artwork and a matching Android manifest background. The installed-phone wordmark hands off when the journal is ready, including offline and with reduced motion.
-- Verified browser-emulated startup, error recovery, and a cached-release upgrade. Physical iPhone and Android cold launches remain pending. [Coverage and device checks](#installed-phone-startup)
+- Added violet iPhone startup artwork and a matching Android manifest background. The wordmark on installed phones and Macs hands off when the journal is ready, including offline and with reduced motion.
+- Verified browser-emulated startup, error recovery, and a cached-release upgrade. Cold launches on physical iPhones, Android phones, and Macs remain pending. [Coverage and device checks](#installed-phone-and-mac-startup)
 
 ### 2026-11-14 — Session-only scenes, clearable search, and compact footer
 

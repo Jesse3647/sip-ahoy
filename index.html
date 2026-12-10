@@ -238,8 +238,12 @@
       }
     </style>
     <script>
+      const phone = /iPhone|iPod|Android/i.test(navigator.userAgent);
+      // iPadOS can request a desktop site with a Macintosh user agent.
+      const mac =
+        /Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints <= 1;
       if (
-        /iPhone|iPod|Android/i.test(navigator.userAgent) &&
+        (phone || mac) &&
         (navigator.standalone ||
           matchMedia("(display-mode: standalone)").matches)
       ) {

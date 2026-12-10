@@ -1,35 +1,52 @@
 import { test, expect, devices, type Page } from "@playwright/test";
 
 // These cover the page-owned handoff. Native installation and OS frames need hardware.
-async function emulateInstalledMode(page: Page, os: "iPhone" | "Android") {
-  await page.addInitScript((os) => {
-    if (os === "iPhone") {
+async function emulateInstalledMode(
+  page: Page,
+  signal: "navigator.standalone" | "display-mode",
+) {
+  await page.addInitScript((signal) => {
+    if (signal === "navigator.standalone") {
       Object.defineProperty(navigator, "standalone", { value: true });
     } else {
       const matchMedia = window.matchMedia.bind(window);
       window.matchMedia = (query) =>
         matchMedia(query === "(display-mode: standalone)" ? "all" : query);
     }
-  }, os);
+  }, signal);
 }
 
-for (const [os, device] of [
+for (const [platform, device] of [
   ["iPhone", devices["iPhone 13"]],
   ["Android", devices["Pixel 7"]],
+  ["Mac Safari", devices["Desktop Safari"]],
+  [
+    "Mac Chrome",
+    {
+      ...devices["Desktop Chrome"],
+      userAgent: devices["Desktop Chrome"].userAgent.replace(
+        "Windows NT 10.0; Win64; x64",
+        "Macintosh; Intel Mac OS X 10_15_7",
+      ),
+    },
+  ],
 ] as const) {
-  test.describe(os, () => {
+  test.describe(platform, () => {
     test.use({
       userAgent: device.userAgent,
       viewport: device.viewport,
       reducedMotion: "no-preference",
-      isMobile: true,
-      hasTouch: true,
+      isMobile: device.isMobile,
+      hasTouch: device.hasTouch,
     });
 
     test("shows the brand before the bundle and hands off while photos are pending", async ({
       page,
     }) => {
-      await emulateInstalledMode(page, os);
+      await emulateInstalledMode(
+        page,
+        platform === "iPhone" ? "navigator.standalone" : "display-mode",
+      );
       let release!: () => void;
       const bundle = new Promise<void>((resolve) => {
         release = resolve;
@@ -93,7 +110,7 @@ test.describe("mobile startup recovery", () => {
   test("hands off immediately to the journal recovery action on a read failure", async ({
     page,
   }) => {
-    await emulateInstalledMode(page, "iPhone");
+    await emulateInstalledMode(page, "navigator.standalone");
     await page.addInitScript(() => {
       indexedDB.open = () => {
         throw new Error("Storage unavailable");
@@ -124,7 +141,7 @@ test.describe("mobile startup recovery", () => {
     page,
     context,
   }) => {
-    await emulateInstalledMode(page, "iPhone");
+    await emulateInstalledMode(page, "navigator.standalone");
     await page.route("**/assets/*.js", (route) => route.abort());
     await page.goto("/");
     await expect(page.locator("#launch-dot")).toHaveCSS(
@@ -143,7 +160,7 @@ test.describe("mobile startup recovery", () => {
     await context.setOffline(true);
     await page.close();
     const reopened = await context.newPage();
-    await emulateInstalledMode(reopened, "iPhone");
+    await emulateInstalledMode(reopened, "navigator.standalone");
     await reopened.goto("/");
     await expect(
       reopened.getByRole("heading", { name: "A little Caribbean escape" }),
@@ -152,13 +169,21 @@ test.describe("mobile startup recovery", () => {
   });
 });
 
-for (const mode of ["mobile tab", "desktop standalone"]) {
+for (const [mode, device, installed] of [
+  ["mobile tab", devices["iPhone 13"], false],
+  ["Mac browser tab", devices["Desktop Safari"], false],
+  ["Windows standalone", devices["Desktop Chrome"], true],
+  ["iPadOS desktop user agent", devices["Desktop Safari"], true],
+] as const) {
   test.describe(mode, () => {
-    if (mode === "mobile tab")
-      test.use({ userAgent: devices["iPhone 13"].userAgent });
+    test.use({ userAgent: device.userAgent });
     test("keeps the ordinary loading view", async ({ page }) => {
-      if (mode === "desktop standalone")
-        await emulateInstalledMode(page, "Android");
+      if (installed) await emulateInstalledMode(page, "display-mode");
+      if (mode === "iPadOS desktop user agent") {
+        await page.addInitScript(() =>
+          Object.defineProperty(navigator, "maxTouchPoints", { value: 5 }),
+        );
+      }
       await page.route("**/assets/*.js", () => {});
       await page.goto("/", { waitUntil: "commit" });
       await page.locator("#root").waitFor({ state: "attached" });
