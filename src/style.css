@@ -12,7 +12,6 @@
   font-size: 14px;
   --teal: #25304d;
   --cobalt: #3156f5;
-  --display: "Avenir Next", "Trebuchet MS", -apple-system, sans-serif;
   --muted: #63708a;
   --border: #e0e5f2;
   --coral: #ff8549;
@@ -2936,11 +2935,6 @@ h2 {
   flex-shrink: 0;
   border-radius: 13px;
 }
-.wordmark {
-  font: 850 29px/1 var(--display);
-  letter-spacing: -1.8px;
-  white-space: nowrap;
-}
 .sidebar {
   background: #ffffff;
 }
@@ -3357,7 +3351,6 @@ a:focus-visible {
   }
   .wordmark {
     font-size: 27px;
-    letter-spacing: -1.7px;
   }
   .brand-mark {
     width: 36px;
