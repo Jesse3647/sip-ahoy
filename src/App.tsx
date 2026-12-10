@@ -50,7 +50,13 @@ import { TravelerForm } from "./forms/TravelerForm";
 import { LogForm } from "./forms/LogForm";
 import { DrinkForm } from "./forms/DrinkForm";
 import { BackupForm } from "./forms/BackupForm";
-import { ModalShell, Stat, SectionTitle, Empty } from "./components/ui";
+import {
+  ModalShell,
+  Stat,
+  SectionTitle,
+  Empty,
+  SailingCard,
+} from "./components/ui";
 import { LogRow, PackageCards } from "./components/JournalSummary";
 import { drinkIcon } from "./components/DrinkIcon";
 import { dateLabel, localDate } from "./formatting";
@@ -83,15 +89,20 @@ type Page =
   | "Menus & prices"
   | "Sailing & crew";
 /** Exactly one parent-owned editor can be open; its optional record determines create versus edit. */
-type Modal =
-  | { type: "sailing"; sailing?: Sailing }
+type SailingEditor =
+  | { type: "sailing"; sailing: Sailing }
   | { type: "traveler"; traveler?: Traveler }
   | { type: "log"; entry?: Entry }
-  | { type: "drink"; drink?: Drink }
+  | { type: "drink"; drink?: Drink };
+type Modal =
+  | (SailingEditor & { sailingId: string })
+  | { type: "sailing"; sailing?: undefined; sailingId?: undefined }
   | { type: "backup" }
   | { type: "install" }
   | { type: "credits" }
   | null;
+const sailingReadOnly =
+  "This sailing is read-only outside its scheduled dates.";
 const icons: Record<Page, typeof Anchor> = {
   Overview: LayoutDashboard,
   "Drink log": Martini,
@@ -263,10 +274,18 @@ export default function App() {
   const entries = data.entries
     .filter((e) => e.sailingId === sailing?.id)
     .sort((a, b) => b.time.localeCompare(a.time));
-  const canEditDrinks = sailing && isSailingDate(sailing, today);
-  function openDrinkEditor(entry: Entry) {
+  const canChangeSailing = !!sailing && isSailingDate(sailing, today);
+  const editorSailingId =
+    modal && "sailingId" in modal ? modal.sailingId : undefined;
+  const editorMatchesSailing =
+    !editorSailingId || editorSailingId === sailing?.id;
+  useLayoutEffect(() => {
+    if (!editorMatchesSailing) setModal(null);
+  }, [editorMatchesSailing]);
+
+  function openSailingEditor(editor: SailingEditor) {
     if (sailing && isSailingDate(sailing, localDate())) {
-      setModal({ type: "log", entry });
+      setModal({ ...editor, sailingId: sailing.id });
     }
   }
   const localDrinks = data.drinks.filter((d) => d.shipId === sailing?.shipId);
@@ -289,8 +308,19 @@ export default function App() {
   const drinks = catalog.drinks;
   const venues = catalog.venues;
   /** Persists the whole next journal; publishes UI state and cross-tab notifications only after success. */
-  async function save(next: Data, message = "Saved to your journal") {
+  async function save(
+    next: Data,
+    message = "Saved to your journal",
+    sailingId?: string,
+  ) {
     if (saving.current || fatal) return false;
+    if (sailingId) {
+      const trip = data.sailings.find((item) => item.id === sailingId);
+      if (!trip || !isSailingDate(trip, localDate())) {
+        setError(sailingReadOnly);
+        return false;
+      }
+    }
     saving.current = true;
     setBusy(true);
     setError("");
@@ -315,8 +345,8 @@ export default function App() {
     }
   }
   /** Saves an editor result and closes its dialog only if persistence succeeds. */
-  async function commit(next: Data, message?: string) {
-    if (!(await save(next, message))) return false;
+  async function commit(next: Data, message?: string, sailingId?: string) {
+    if (!(await save(next, message, sailingId))) return false;
     setModal(null);
     return true;
   }
@@ -365,7 +395,7 @@ export default function App() {
     );
   }
   /** Supplies sailing context and atomically saves a serving with any newly used catalog records. */
-  function renderLogForm(entry?: Entry) {
+  function renderLogForm(sailingId: string, entry?: Entry) {
     return (
       <LogForm
         key={entry?.id ?? "new"}
@@ -380,13 +410,9 @@ export default function App() {
         onAllShips={setAllShips}
         hasShipMenu={catalog.hasShipMenu}
         onSave={async (e, selectedDrink) => {
-          if (entry) {
-            if (!sailing || !entries.some((log) => log.id === entry.id)) {
-              return "This drink is no longer in the selected sailing.";
-            }
-            if (!isSailingDate(sailing, localDate())) {
-              return "You can edit drinks only during the sailing.";
-            }
+          if (entry && !entries.some((log) => log.id === entry.id)) {
+            setError("This drink is no longer in the selected sailing.");
+            return;
           }
           const saved = await commit(
             {
@@ -408,6 +434,7 @@ export default function App() {
                 : [...data.entries, e],
             },
             entry ? "Drink updated" : "",
+            sailingId,
           );
           if (saved && !entry) {
             const traveler = crew.find((t) => t.id === e.travelerId)!;
@@ -540,7 +567,7 @@ export default function App() {
                 </p>
               )}
             </div>
-            {sailing && page === "Overview" && (
+            {canChangeSailing && page === "Overview" && (
               <button
                 className="button primary log-action"
                 disabled={
@@ -550,7 +577,7 @@ export default function App() {
                   !venues.length ||
                   fatal
                 }
-                onClick={() => setModal({ type: "log" })}
+                onClick={() => openSailingEditor({ type: "log" })}
               >
                 <Plus size={18} /> Log a drink
               </button>
@@ -594,12 +621,20 @@ export default function App() {
               <SailingPicker
                 sailing={sailing}
                 sailings={data.sailings}
+                today={today}
+                showDates={page === "Sailing & crew"}
                 busy={busy || fatal}
                 open={sailingPickerOpen}
                 setOpen={setSailingPickerOpen}
                 onDelete={async (id) => {
                   const trip = data.sailings.find((item) => item.id === id);
-                  if (!trip || busy || fatal) return false;
+                  if (
+                    !trip ||
+                    busy ||
+                    fatal ||
+                    !isSailingDate(trip, localDate())
+                  )
+                    return false;
                   const logs = data.entries.filter(
                     (entry) => entry.sailingId === id,
                   ).length;
@@ -613,7 +648,7 @@ export default function App() {
                   )
                     return false;
                   const next = removeSailing(data, id);
-                  const saved = await save(next, "Sailing deleted");
+                  const saved = await save(next, "Sailing deleted", id);
                   if (saved && !next.sailings.length)
                     setSailingPickerOpen(false);
                   return saved;
@@ -624,26 +659,30 @@ export default function App() {
                 }
                 onNew={() => setModal({ type: "sailing" })}
                 onEdit={
-                  page === "Sailing & crew"
-                    ? () => setModal({ type: "sailing", sailing })
+                  page === "Sailing & crew" && canChangeSailing
+                    ? () => openSailingEditor({ type: "sailing", sailing })
                     : undefined
                 }
               />
-              {crew.length === 0 && page !== "Sailing & crew" && (
-                <div className="banner">
-                  Add your first sailor to start logging.{" "}
-                  <button onClick={() => setModal({ type: "traveler" })}>
-                    Add sailor
-                  </button>
-                </div>
+              {!canChangeSailing && (
+                <p className="banner subtle">{sailingReadOnly}</p>
               )}
+              {canChangeSailing &&
+                crew.length === 0 &&
+                page !== "Sailing & crew" && (
+                  <div className="banner">
+                    Add your first sailor to start logging.{" "}
+                    <button
+                      onClick={() => openSailingEditor({ type: "traveler" })}
+                    >
+                      Add sailor
+                    </button>
+                  </div>
+                )}
               {page === "Overview" && (
                 <>
                   <section className="hero hero-with-scene">
                     <div className="hero-copy">
-                      <span className="pill">
-                        <span /> YOUR SAILING
-                      </span>
                       <h2>{sailing.name}</h2>
                       <p>
                         <Ship size={16} />
@@ -736,8 +775,12 @@ export default function App() {
                               entry={e}
                               traveler={crew.find((t) => t.id === e.travelerId)}
                               onClick={
-                                canEditDrinks
-                                  ? () => openDrinkEditor(e)
+                                canChangeSailing
+                                  ? () =>
+                                      openSailingEditor({
+                                        type: "log",
+                                        entry: e,
+                                      })
                                   : undefined
                               }
                             />
@@ -833,27 +876,36 @@ export default function App() {
                           entry={e}
                           traveler={crew.find((t) => t.id === e.travelerId)}
                           onClick={
-                            canEditDrinks ? () => openDrinkEditor(e) : undefined
+                            canChangeSailing
+                              ? () =>
+                                  openSailingEditor({ type: "log", entry: e })
+                              : undefined
                           }
                         />
-                        <button
-                          className="icon-btn danger"
-                          aria-label={`Delete ${e.name}`}
-                          onClick={() => {
-                            if (confirm(`Delete ${e.name} from the journal?`))
-                              save(
-                                {
-                                  ...data,
-                                  entries: data.entries.filter(
-                                    (x) => x.id !== e.id,
-                                  ),
-                                },
-                                "Drink removed",
-                              );
-                          }}
-                        >
-                          <Trash2 size={16} />
-                        </button>
+                        {canChangeSailing && (
+                          <button
+                            className="icon-btn danger"
+                            aria-label={`Delete ${e.name}`}
+                            onClick={() => {
+                              if (
+                                isSailingDate(sailing, localDate()) &&
+                                confirm(`Delete ${e.name} from the journal?`)
+                              )
+                                save(
+                                  {
+                                    ...data,
+                                    entries: data.entries.filter(
+                                      (x) => x.id !== e.id,
+                                    ),
+                                  },
+                                  "Drink removed",
+                                  sailing.id,
+                                );
+                            }}
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        )}
                       </div>
                     ))
                   ) : (
@@ -938,12 +990,14 @@ export default function App() {
                   </div>
                   <div className="section-heading">
                     <h2>{sailing.ship} menu</h2>
-                    <button
-                      className="button secondary"
-                      onClick={() => setModal({ type: "drink" })}
-                    >
-                      <Plus size={16} /> Add a drink
-                    </button>
+                    {canChangeSailing && (
+                      <button
+                        className="button secondary"
+                        onClick={() => openSailingEditor({ type: "drink" })}
+                      >
+                        <Plus size={16} /> Add a drink
+                      </button>
+                    )}
                   </div>
                   <p className="footnote catalog-attribution">
                     {catalog.hasShipMenu
@@ -973,10 +1027,15 @@ export default function App() {
                   {renderCatalogControls("Search ship menu")}
                   <div className="menu-grid">
                     {catalogMatches.slice(0, menuLimit).map((d) => (
-                      <button
+                      <SailingCard
                         className="menu-item"
                         key={d.id}
-                        onClick={() => setModal({ type: "drink", drink: d })}
+                        onClick={
+                          canChangeSailing
+                            ? () =>
+                                openSailingEditor({ type: "drink", drink: d })
+                            : undefined
+                        }
                       >
                         <span className="drink-icon">
                           {drinkIcon(d.category)}
@@ -1003,10 +1062,12 @@ export default function App() {
                         </div>
                         <strong>
                           {d.priceCents === null
-                            ? "Enter price"
+                            ? canChangeSailing
+                              ? "Enter price"
+                              : "Price unknown"
                             : money(d.priceCents)}
                         </strong>
-                      </button>
+                      </SailingCard>
                     ))}
                   </div>
                   {catalogMatches.length > menuLimit && (
@@ -1042,46 +1103,50 @@ export default function App() {
                         </span>
                       ))}
                     </div>
-                    <form
-                      className="inline-form"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const form = e.currentTarget;
-                        const name = String(
-                          new FormData(form).get("name"),
-                        ).trim();
-                        if (
-                          name &&
-                          !venues.some(
-                            (v) => v.name.toLowerCase() === name.toLowerCase(),
+                    {canChangeSailing && (
+                      <form
+                        className="inline-form"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const form = e.currentTarget;
+                          const name = String(
+                            new FormData(form).get("name"),
+                          ).trim();
+                          if (
+                            name &&
+                            !venues.some(
+                              (v) =>
+                                v.name.toLowerCase() === name.toLowerCase(),
+                            )
                           )
-                        )
-                          save(
-                            {
-                              ...data,
-                              venues: [
-                                ...data.venues,
-                                { id: uid(), shipId: sailing.shipId, name },
-                              ],
-                            },
-                            "Venue added",
-                          ).then((ok) => {
-                            if (ok) form.reset();
-                          });
-                        else setError("Enter a unique venue name.");
-                      }}
-                    >
-                      <input
-                        name="name"
-                        aria-label="New venue name"
-                        placeholder="Another favorite spot…"
-                        required
-                        maxLength={100}
-                      />
-                      <button className="button secondary" disabled={busy}>
-                        <Plus size={16} /> Add venue
-                      </button>
-                    </form>
+                            save(
+                              {
+                                ...data,
+                                venues: [
+                                  ...data.venues,
+                                  { id: uid(), shipId: sailing.shipId, name },
+                                ],
+                              },
+                              "Venue added",
+                              sailing.id,
+                            ).then((ok) => {
+                              if (ok) form.reset();
+                            });
+                          else setError("Enter a unique venue name.");
+                        }}
+                      >
+                        <input
+                          name="name"
+                          aria-label="New venue name"
+                          placeholder="Another favorite spot…"
+                          required
+                          maxLength={100}
+                        />
+                        <button className="button secondary" disabled={busy}>
+                          <Plus size={16} /> Add venue
+                        </button>
+                      </form>
+                    )}
                   </section>
                 </>
               )}
@@ -1090,27 +1155,37 @@ export default function App() {
                   <div className="section-heading">
                     <div>
                       <h2>Sailors</h2>
-                      <p className="muted">
-                        Manage each sailor’s drink package and costs.
-                      </p>
+                      {canChangeSailing && (
+                        <p className="muted">
+                          Manage each sailor’s drink package and costs.
+                        </p>
+                      )}
                     </div>
-                    <button
-                      className="button secondary"
-                      onClick={() => setModal({ type: "traveler" })}
-                    >
-                      <Plus size={16} /> Add sailor
-                    </button>
+                    {canChangeSailing && (
+                      <button
+                        className="button secondary"
+                        onClick={() => openSailingEditor({ type: "traveler" })}
+                      >
+                        <Plus size={16} /> Add sailor
+                      </button>
+                    )}
                   </div>
                   <div className="crew-grid">
                     {crew.map((t) => {
                       const stats = travelerStats(t, sailing, entries);
                       const { mood } = sailorReaction(t, entries, reactionNow);
                       return (
-                        <button
+                        <SailingCard
                           className="card crew-card"
                           key={t.id}
-                          onClick={() =>
-                            setModal({ type: "traveler", traveler: t })
+                          onClick={
+                            canChangeSailing
+                              ? () =>
+                                  openSailingEditor({
+                                    type: "traveler",
+                                    traveler: t,
+                                  })
+                              : undefined
                           }
                         >
                           <CharacterPortrait
@@ -1136,10 +1211,12 @@ export default function App() {
                             <span>{stats.count} drinks logged</span>
                             <strong>{money(stats.retail)} menu value</strong>
                           </div>
-                          <small>
-                            Edit sailor & package <ArrowRight size={12} />
-                          </small>
-                        </button>
+                          {canChangeSailing && (
+                            <small>
+                              Edit sailor & package <ArrowRight size={12} />
+                            </small>
+                          )}
+                        </SailingCard>
                       );
                     })}
                   </div>
@@ -1199,7 +1276,7 @@ export default function App() {
                   <button
                     className="menu-log"
                     disabled={
-                      !sailing ||
+                      !canChangeSailing ||
                       busy ||
                       !crew.length ||
                       !drinks.length ||
@@ -1208,7 +1285,7 @@ export default function App() {
                     }
                     onClick={() => {
                       setMenuOpen(false);
-                      setModal({ type: "log" });
+                      openSailingEditor({ type: "log" });
                     }}
                   >
                     <Plus size={24} />
@@ -1321,7 +1398,7 @@ export default function App() {
           </div>
         </ModalShell>
       )}
-      {modal && (
+      {modal && editorMatchesSailing && (
         <ModalShell
           mobileSheet={modal.type === "install"}
           sheetLabel="installation guide"
@@ -1399,7 +1476,7 @@ export default function App() {
                   );
                   return;
                 }
-                commit(next, "Sailing saved");
+                commit(next, "Sailing saved", modal.sailingId);
               }}
             />
           )}
@@ -1416,6 +1493,7 @@ export default function App() {
                       if (
                         busy ||
                         fatal ||
+                        !isSailingDate(sailing, localDate()) ||
                         !confirm(
                           `Delete “${sailor.name}”? This permanently deletes this sailor and their ${count} drink logs. This cannot be undone.`,
                         )
@@ -1425,6 +1503,7 @@ export default function App() {
                         await commit(
                           removeSailor(data, sailor.id),
                           "Sailor deleted",
+                          modal.sailingId,
                         )
                       ) {
                         if (selectedSailorId === sailor.id)
@@ -1451,11 +1530,14 @@ export default function App() {
                       : [...data.travelers, t],
                   },
                   "Sailor saved",
+                  modal.sailingId,
                 )
               }
             />
           )}
-          {modal.type === "log" && sailing && renderLogForm(modal.entry)}
+          {modal.type === "log" &&
+            sailing &&
+            renderLogForm(modal.sailingId, modal.entry)}
           {modal.type === "drink" && sailing && (
             <DrinkForm
               existing={modal.drink}
@@ -1479,6 +1561,7 @@ export default function App() {
                     ],
                   },
                   "Menu saved",
+                  modal.sailingId,
                 )
               }
             />

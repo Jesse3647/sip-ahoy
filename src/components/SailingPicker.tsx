@@ -7,7 +7,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { days, type Sailing } from "../model";
+import { days, isSailingDate, type Sailing } from "../model";
 import { dateLabel } from "../formatting";
 import { ModalShell } from "./ui";
 
@@ -21,6 +21,8 @@ const fullDate = (date: string) =>
 export function SailingPicker({
   sailing,
   sailings,
+  today,
+  showDates,
   busy,
   error,
   onSelect,
@@ -32,6 +34,8 @@ export function SailingPicker({
 }: {
   sailing: Sailing;
   sailings: Sailing[];
+  today: string;
+  showDates: boolean;
   busy: boolean;
   error: string;
   onSelect: (id: string) => Promise<boolean>;
@@ -56,10 +60,9 @@ export function SailingPicker({
             <Anchor size={22} aria-hidden="true" />
           </span>
           <span className="sailing-picker-copy">
-            <span className="sailing-picker-label">YOUR SAILING</span>
             <strong>{sailing.name}</strong>
             <span className="sailing-picker-ship">{sailing.ship}</span>
-            {onEdit && (
+            {showDates && (
               <span className="sailing-picker-dates">
                 {dateLabel(sailing.start)} – {dateLabel(sailing.end)} ·{" "}
                 {days(sailing)} calendar days
@@ -136,14 +139,16 @@ export function SailingPicker({
                     />
                   )}
                 </button>
-                <button
-                  className="sailing-delete"
-                  aria-label={`Delete ${trip.name}`}
-                  disabled={busy}
-                  onClick={() => onDelete(trip.id)}
-                >
-                  <Trash2 size={16} /> Delete sailing
-                </button>
+                {isSailingDate(trip, today) && (
+                  <button
+                    className="sailing-delete"
+                    aria-label={`Delete ${trip.name}`}
+                    disabled={busy}
+                    onClick={() => onDelete(trip.id)}
+                  >
+                    <Trash2 size={16} /> Delete sailing
+                  </button>
+                )}
               </div>
             ))}
           </div>

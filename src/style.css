@@ -424,24 +424,6 @@ main {
   z-index: 1;
   flex: 1;
 }
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: #c5d4bd;
-  font-size: 12px;
-  letter-spacing: 1.5px;
-  border: 1px solid #63847766;
-  background: #66857722;
-  padding: 7px 9px;
-  border-radius: 4px;
-}
-.pill span {
-  width: 4px;
-  height: 4px;
-  background: #c4d3ae;
-  border-radius: 50%;
-}
 .hero h2 {
   font-size: 32px;
   margin-top: 19px;
@@ -1020,7 +1002,7 @@ button.log-row:hover .log-description h3 {
   padding: 20px;
   background: #ffffff;
 }
-.menu-item:hover {
+button.menu-item:hover {
   background: #eef1ff;
 }
 .menu-item h3 {
@@ -1079,7 +1061,7 @@ button.log-row:hover .log-description h3 {
 .crew-card {
   text-align: left;
 }
-.crew-card:hover {
+button.crew-card:hover {
   background: #eef1ff;
 }
 .crew-card .avatar {
@@ -2008,18 +1990,6 @@ h3,
   font-size: 12px;
   margin-left: 0;
 }
-.pill {
-  font-size: 10px;
-  letter-spacing: 1.7px;
-  color: #d8ece6;
-  border-radius: 20px;
-  padding: 8px 11px;
-}
-.pill span {
-  width: 5px;
-  height: 5px;
-  background: #a5d7bf;
-}
 .hero-art {
   color: #90c3bf;
   width: 34%;
@@ -2803,10 +2773,6 @@ dialog form > .button.full {
   .hero-art .ship-scene {
     width: 124px;
   }
-  .pill {
-    font-size: 9px;
-    letter-spacing: 1px;
-  }
   .stat .eyebrow {
     font-size: 9px;
     letter-spacing: 0.3px;
@@ -2976,16 +2942,6 @@ h2 {
 }
 .avatar-stack .avatar {
   border-color: #496af1;
-}
-.pill {
-  color: #fff;
-  background: #ffffff19;
-  border-color: #ffffff45;
-  font-weight: 650;
-}
-.pill span {
-  background: #7ef3d8;
-  box-shadow: 0 0 0 3px #7ef3d821;
 }
 .hero::before {
   height: 65px;
@@ -3397,11 +3353,6 @@ a:focus-visible {
   .hero::before {
     bottom: -48px;
   }
-  .pill {
-    font-size: 9px;
-    letter-spacing: 1px;
-    padding: 8px 10px;
-  }
   .stat > strong {
     font-size: 29px;
   }
@@ -3501,8 +3452,8 @@ a:focus-visible {
     transition: width 0.65s ease;
   }
   @media (hover: hover) {
-    .menu-item:hover,
-    .crew-card:hover {
+    button.menu-item:hover,
+    button.crew-card:hover {
       transform: translateY(-3px);
       box-shadow: 0 8px 24px #3156f512;
     }
@@ -4220,12 +4171,6 @@ dialog[data-closing="true"] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sailing-picker-copy .sailing-picker-label {
-  color: #3156f5;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-}
 .sailing-add {
   display: flex;
   align-items: center;
@@ -4341,9 +4286,6 @@ dialog[data-closing="true"] {
   }
   .sailing-picker-copy .sailing-picker-ship {
     font-size: 11px;
-  }
-  .sailing-picker-copy .sailing-picker-label {
-    font-size: 8px;
   }
   .sailing-add {
     width: 44px;

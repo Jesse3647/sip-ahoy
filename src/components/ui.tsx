@@ -180,3 +180,21 @@ export function Empty({ text }: EmptyProps) {
     </div>
   );
 }
+
+/** Displays a record as a button only while it can be edited. */
+export function SailingCard({
+  children,
+  className,
+  onClick,
+}: {
+  children: ReactNode;
+  className: string;
+  onClick?: () => void;
+}) {
+  const Card = onClick ? "button" : "div";
+  return (
+    <Card className={className} onClick={onClick}>
+      {children}
+    </Card>
+  );
+}

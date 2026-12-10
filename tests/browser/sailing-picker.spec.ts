@@ -116,6 +116,7 @@ test("leave the demo, reopen saved trips, and delete inactive, active and final 
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date("2027-02-04T18:00:00Z"));
   await page.goto("/");
   await page
     .getByRole("button", { name: "Take a look with sample data" })
