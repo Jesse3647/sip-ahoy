@@ -4160,7 +4160,6 @@ dialog[data-sheet] .modal-head {
   }
   dialog[data-dragging="true"] {
     transition: none;
-    animation: none;
   }
   dialog[data-sheet] .modal-head {
     padding-top: 48px;
