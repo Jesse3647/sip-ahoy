@@ -219,7 +219,7 @@ test("sailings are readable before departure and after the last day", async ({
     ).toBeEnabled();
     await expect(
       page.getByRole("button", { name: `Delete ${sailing.name}` }),
-    ).toHaveCount(0);
+    ).toBeEnabled();
     await expect(
       page.getByRole("button", { name: "Plan a new sailing" }),
     ).toBeEnabled();

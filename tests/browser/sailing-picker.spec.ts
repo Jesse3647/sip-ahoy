@@ -112,11 +112,11 @@ test("sailing cards work offline and fit small screens", async ({
   await page.screenshot({ path: "test-results/sailing-setup.png" });
 });
 
-test("leave the demo, reopen saved trips, and delete inactive, active and final sailings", async ({
+test("reopen saved trips and delete past or upcoming sailings", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.clock.setFixedTime(new Date("2027-02-04T18:00:00Z"));
+  await page.clock.setFixedTime(new Date("2027-01-29T18:00:00Z"));
   await page.goto("/");
   await page
     .getByRole("button", { name: "Take a look with sample data" })
@@ -157,6 +157,8 @@ test("leave the demo, reopen saved trips, and delete inactive, active and final 
   );
   await page.reload();
   await expect(trigger).toContainText("A little Caribbean escape");
+  await page.clock.setFixedTime(new Date("2027-02-02T18:00:00Z"));
+  await page.reload();
   await menuAction("Your sailings");
   await page
     .getByRole("button", { name: "Select My cruise", exact: true })
@@ -191,7 +193,9 @@ test("leave the demo, reopen saved trips, and delete inactive, active and final 
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Close dialog", exact: true }).click();
   await expect(trigger).toContainText("My cruise");
+  await page.clock.setFixedTime(new Date("2027-01-29T18:00:00Z"));
   await create("Second cruise");
+  await expect(page.getByText(/This sailing is read-only/)).toBeVisible();
   await menuAction("Your sailings");
   page.once("dialog", (dialog) => dialog.accept());
   await page
