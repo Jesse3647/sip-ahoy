@@ -53,19 +53,25 @@ test("menu ignores surrounding taps and requires a one-third drag to slide close
   const handle = menu.locator(".sheet-handle");
   await expect(menu).toHaveCSS("opacity", "1");
   const compact = (await menu.boundingBox())!;
+  const expandedHeight = await menu.evaluate((dialog) =>
+    parseFloat(getComputedStyle(dialog).maxHeight),
+  );
+  expect(expandedHeight).toBeGreaterThan(compact.height);
   await page.touchscreen.tap(12, compact.y - 12);
   await expect(menu).toBeVisible();
   // The sheet's own padding above/beside the grip is not a dismiss target either.
   await page.touchscreen.tap(8, compact.y + 8);
   await expect(menu).toBeVisible();
   await swipe(touch, handle, -140, false, async () => {
-    expect((await menu.boundingBox())!.y).toBeLessThan(compact.y - 90);
+    await expect
+      .poll(async () => (await menu.boundingBox())!.height)
+      .toBeCloseTo(Math.min(compact.height + 140, expandedHeight), 0);
     await expect(menu).toHaveAttribute("data-dragging", "true");
   });
   await expect(menu).toHaveAttribute("data-sheet", "expanded");
   await expect
     .poll(async () => (await menu.boundingBox())!.height)
-    .toBeGreaterThan(compact.height + 100);
+    .toBeCloseTo(expandedHeight, 0);
   await page.screenshot({
     path: "test-results/menu-sheet-expanded.png",
     animations: "disabled",
@@ -111,7 +117,7 @@ test("menu ignores surrounding taps and requires a one-third drag to slide close
   await handle.tap();
   await expect
     .poll(async () => (await menu.boundingBox())!.height)
-    .toBeGreaterThan(compact.height + 100);
+    .toBeCloseTo(expandedHeight, 0);
   await swipe(touch, handle, (await menu.boundingBox())!.height / 3 + 15);
   await expect(menu).toHaveCount(0);
   await touch.detach();
