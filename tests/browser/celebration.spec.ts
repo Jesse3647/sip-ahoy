@@ -24,7 +24,10 @@ test("new drinks celebrate after saving; edits do not", async ({
   await page
     .getByRole("button", { name: "Select Piña Colada", exact: true })
     .click();
-  await page.getByRole("button", { name: "Save drink", exact: true }).click();
+  const save = page.getByRole("button", { name: "Save drink", exact: true });
+  await save.hover();
+  await expect(save.locator("svg")).toHaveCSS("transform", "none");
+  await save.click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const celebration = page.locator(".save-celebration");
   await expect(celebration.getByRole("status")).toContainText("Drink saved!");

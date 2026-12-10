@@ -3447,10 +3447,10 @@ a:focus-visible {
       transform 0.2s ease,
       box-shadow 0.2s ease;
   }
-  .primary > svg {
+  .primary > .lucide-plus {
     transition: transform 0.25s ease;
   }
-  .primary:hover > svg {
+  .primary:enabled:hover > .lucide-plus {
     transform: rotate(90deg);
   }
   .brand:hover .brand-mark,
