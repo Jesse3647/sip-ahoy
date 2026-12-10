@@ -159,6 +159,7 @@ test("reopen saved trips and delete past or upcoming sailings", async ({
   await expect(trigger).toContainText("A little Caribbean escape");
   await page.clock.setFixedTime(new Date("2027-02-02T18:00:00Z"));
   await page.reload();
+  await expect(page.getByText(/This sailing is read-only/)).toBeVisible();
   await menuAction("Your sailings");
   await page
     .getByRole("button", { name: "Select My cruise", exact: true })
@@ -194,6 +195,7 @@ test("reopen saved trips and delete past or upcoming sailings", async ({
   await page.getByRole("button", { name: "Close dialog", exact: true }).click();
   await expect(trigger).toContainText("My cruise");
   await page.clock.setFixedTime(new Date("2027-01-29T18:00:00Z"));
+  await page.reload();
   await create("Second cruise");
   await expect(page.getByText(/This sailing is read-only/)).toBeVisible();
   await menuAction("Your sailings");
