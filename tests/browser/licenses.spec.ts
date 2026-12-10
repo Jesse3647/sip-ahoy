@@ -132,67 +132,66 @@ test("upgrading the PWA purges retired photos and keeps credits and ships offlin
       const registration = await navigator.serviceWorker.getRegistration();
       await registration!.update();
     });
-    await expect
-      .poll(() =>
-        page.evaluate(async () => {
-          const registration = await navigator.serviceWorker.getRegistration();
-          // Workbox may activate the update itself when it detects an external
-          // (older, non-Workbox) worker. Handle either lifecycle without a race.
-          registration?.waiting?.postMessage({ type: "SKIP_WAITING" });
-          const requests = (
-            await Promise.all(
-              (await caches.keys()).map(async (name) =>
-                (await caches.open(name)).keys(),
-              ),
-            )
-          ).flat();
-          return requests.every(
-            (request) =>
-              !/\/(?:ships|ship-photos)\/[^/]+\.webp/.test(
-                new URL(request.url).pathname,
-              ),
-          );
-        }),
-      )
-      .toBe(true);
-    const retired = await page.evaluate(async () => {
-      const requests = (
-        await Promise.all(
-          (await caches.keys()).map(async (name) =>
-            (await caches.open(name)).keys(),
-          ),
+    // Activation can reload the open journal while Playwright is reading the caches.
+    await expect(async () => {
+      const upgraded = await page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.getRegistration();
+        registration?.waiting?.postMessage({ type: "SKIP_WAITING" });
+        if (
+          registration?.active?.state !== "activated" ||
+          navigator.serviceWorker.controller !== registration.active
         )
-      ).flat();
-      return requests
-        .filter((request) =>
-          /\/(?:ships|ship-photos)\/[^/]+\.webp/.test(
-            new URL(request.url).pathname,
-          ),
-        )
-        .map((request) => request.url);
-    });
-    expect(retired).toEqual([]);
-    expect(
-      await page.evaluate(async () => !!(await caches.match("/keep.txt"))),
-    ).toBe(true);
+          return false;
+        const requests = (
+          await Promise.all(
+            (await caches.keys()).map(async (name) =>
+              (await caches.open(name)).keys(),
+            ),
+          )
+        ).flat();
+        return requests.every(
+          (request) =>
+            !/\/(?:ships|ship-photos)\/[^/]+\.webp/.test(
+              new URL(request.url).pathname,
+            ),
+        );
+      });
+      expect(upgraded).toBe(true);
+    }).toPass({ timeout: 10_000 });
+    const appUrl = page.url();
+    await page.close();
     await context.setOffline(true);
-    await page.reload();
+    const offlinePage = await context.newPage();
+    await offlinePage.goto(appUrl);
     await expect(
-      page.getByRole("button", { name: /^Change sailing:/ }),
+      offlinePage.getByRole("button", { name: /^Change sailing:/ }),
     ).toContainText("A little Caribbean escape");
     await expect(
-      page.getByRole("button", { name: /^Change sailing:/ }),
+      offlinePage.getByRole("button", { name: /^Change sailing:/ }),
     ).toContainText("Wonder of the Seas");
-    await page.getByRole("button", { name: "Open menu", exact: true }).click();
-    await page
+    await offlinePage
+      .getByRole("button", { name: "Open menu", exact: true })
+      .click();
+    await offlinePage
       .getByRole("button", { name: "Licenses & Credits", exact: true })
       .click();
     await expect(
-      page.getByRole("dialog", { name: "Licenses & Credits", exact: true }),
+      offlinePage.getByRole("dialog", {
+        name: "Licenses & Credits",
+        exact: true,
+      }),
     ).toBeVisible();
+    expect(
+      await offlinePage.evaluate(
+        async () => !!(await caches.match("/keep.txt")),
+      ),
+    ).toBe(true);
     for (const file of ["LICENSE.txt", "THIRD_PARTY_NOTICES.txt"]) {
       expect(
-        await page.evaluate(async (file) => (await fetch(`/${file}`)).ok, file),
+        await offlinePage.evaluate(
+          async (file) => (await fetch(`/${file}`)).ok,
+          file,
+        ),
       ).toBe(true);
     }
   } finally {
