@@ -13,7 +13,7 @@ test("a first visit serves every image offline without a reload or viewing it fi
   const files = (readdirSync("public", { recursive: true }) as string[]).filter(
     (path) => /\.(png|svg|jpg|webp)$/.test(path),
   );
-  expect(files.length).toBeGreaterThan(50);
+  expect(files.length).toBeGreaterThan(20);
   const requested = await page.evaluate(() =>
     performance.getEntriesByType("resource").map((entry) => entry.name),
   );

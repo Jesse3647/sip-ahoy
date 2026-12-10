@@ -796,46 +796,6 @@ main {
   border-radius: 4px 4px 0 0;
   min-height: 2px;
 }
-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 20px;
-  color: var(--muted);
-  font-size: 12px;
-  margin-top: 38px;
-  padding: 15px 0;
-}
-.footer-credits {
-  flex-basis: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 24px;
-  align-items: baseline;
-}
-.footer-credits a {
-  min-height: 0;
-  display: block;
-  max-width: 100%;
-  padding: 2px 0;
-  line-height: 1.5;
-  overflow-wrap: break-word;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-footer span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-footer button {
-  font-size: 12px;
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-  color: var(--muted);
-}
 .empty-onboard {
   text-align: center;
   background: #edf1ff;
@@ -2362,14 +2322,6 @@ dialog form > .button.full {
   box-shadow: 0 8px 28px #25304d26;
   font-size: 13px;
 }
-footer,
-footer button {
-  font-size: 12px;
-  line-height: 1.6;
-}
-footer button {
-  min-height: 44px;
-}
 
 @media (min-width: 701px) and (max-width: 960px) {
   .sidebar .nav-label {
@@ -2673,15 +2625,6 @@ footer button {
   .day-column {
     min-width: 46px;
   }
-  footer {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    margin-top: 24px;
-  }
-  footer > span:last-child {
-    flex-wrap: wrap;
-  }
   .toast {
     left: 50%;
     bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 82px);
@@ -2795,11 +2738,6 @@ footer button {
   }
   .inline-form .button {
     padding-inline: 12px;
-  }
-  .sailing-detail {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 20px;
   }
   .sailing-detail p {
     font-size: 14px;
@@ -4366,7 +4304,7 @@ dialog[data-closing="true"] {
   pointer-events: none;
 }
 
-/* Photo-led sailing picker: one comfortable target, with no native select chrome. */
+/* Compact sailing cards */
 .sailing-switch {
   display: flex;
   flex-wrap: nowrap;
@@ -4398,29 +4336,15 @@ dialog[data-closing="true"] {
   flex-shrink: 0;
   color: #3156f5;
 }
-.ship-artwork {
-  display: block;
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(140deg, #b8e8f7, #77b4e2);
-  color: #3156f5;
-}
-.ship-artwork img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.ship-artwork > svg {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-}
-.sailing-picker-trigger .ship-artwork {
-  width: 88px;
-  height: 72px;
+.sailing-marker {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
   border-radius: 12px;
-  flex-shrink: 0;
+  background: linear-gradient(145deg, #c6f4ef, #e3e9ff);
+  color: #2648d4;
 }
 .sailing-picker-copy {
   display: grid;
@@ -4467,11 +4391,6 @@ dialog[data-closing="true"] {
 .sailing-picker-modal {
   max-width: 570px;
 }
-.sailing-picker-intro {
-  color: #62718d;
-  font-size: 14px;
-  margin: 0 0 20px;
-}
 .sailing-options {
   display: grid;
   gap: 16px;
@@ -4490,7 +4409,10 @@ dialog[data-closing="true"] {
   font-weight: 650;
 }
 .sailing-option {
-  padding: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
   overflow: hidden;
   width: 100%;
   text-align: left;
@@ -4498,6 +4420,7 @@ dialog[data-closing="true"] {
   border-radius: 18px;
   background: #fff;
   color: var(--teal);
+  border-inline-start: 4px solid #c9d5ff;
   transition:
     border-color 0.2s,
     box-shadow 0.2s;
@@ -4507,16 +4430,14 @@ dialog[data-closing="true"] {
   box-shadow: 0 4px 15px #3156f519;
 }
 .sailing-option[aria-pressed="true"] {
-  border: 2px solid #3156f5;
+  border-color: #3156f5;
   background: #f6f8ff;
-}
-.sailing-option .ship-artwork {
-  aspect-ratio: 4 / 3;
 }
 .sailing-option-copy {
   display: grid;
   gap: 6px;
-  padding: 16px 18px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .sailing-option-copy strong {
   font-size: 18px;
@@ -4530,8 +4451,14 @@ dialog[data-closing="true"] {
   letter-spacing: 0.04em;
 }
 .sailing-option-dates {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   color: #62718d;
   font-size: 12px;
+}
+.sailing-option-dates svg {
+  flex-shrink: 0;
 }
 .sailing-selected {
   display: flex;
@@ -4545,34 +4472,14 @@ dialog[data-closing="true"] {
 .sailing-picker-create {
   margin-top: 20px;
 }
-.ship-artwork-credit {
-  display: block;
-  text-align: center;
-  font-size: 10px;
-  color: #65738e;
-  line-height: 1.5;
-  padding: 10px 0 2px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.sailing-ship-preview {
-  margin: -2px 0 20px;
-}
-.sailing-ship-preview .ship-artwork {
-  aspect-ratio: 4 / 3;
-  border-radius: 14px;
-}
 .sailing-detail {
-  gap: 20px;
+  gap: 12px;
   flex-wrap: wrap;
 }
-.sailing-detail-art {
-  width: 240px;
-  flex-shrink: 0;
-}
-.sailing-detail-art .ship-artwork {
-  aspect-ratio: 4 / 3;
-  border-radius: 14px;
+.sailing-detail-copy {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 @media (max-width: 700px) {
   .sailing-switch {
@@ -4582,11 +4489,6 @@ dialog[data-closing="true"] {
     padding: 7px 10px 7px 7px;
     gap: 10px;
     border-radius: 15px;
-  }
-  .sailing-picker-trigger .ship-artwork {
-    width: 60px;
-    height: 66px;
-    border-radius: 10px;
   }
   .sailing-picker-copy > strong {
     font-size: 13px;
@@ -4602,28 +4504,13 @@ dialog[data-closing="true"] {
     padding: 0;
     border-radius: 14px;
   }
-  .sailing-option-copy {
-    padding: 14px;
-  }
   .sailing-option-copy strong {
     font-size: 17px;
   }
-  .sailing-detail-art {
-    width: 100%;
-  }
 }
 @media (max-width: 360px) {
-  .sailing-picker-trigger .ship-artwork {
-    width: 45px;
-  }
   .sailing-picker-trigger {
     gap: 7px;
-  }
-}
-
-@media (max-width: 700px) {
-  .sailing-detail-art {
-    flex-basis: auto;
   }
 }
 
@@ -4873,4 +4760,17 @@ dialog form > .button.delete-sailor {
   color: #a43545;
   background: #fff2f2;
   border-color: #f3ccd1;
+}
+
+.licenses-credits {
+  padding: 0 24px 24px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.licenses-credits a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.licenses-credits h3 {
+  margin-top: 24px;
 }

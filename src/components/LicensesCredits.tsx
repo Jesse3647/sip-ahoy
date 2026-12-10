@@ -1,0 +1,41 @@
+export function LicensesCredits() {
+  return (
+    <div className="licenses-credits">
+      <p>
+        SipAhoy is an independent project, not affiliated with or endorsed by
+        Royal Caribbean. Ship names and trademarks belong to their respective
+        owners.
+      </p>
+      <h3>Software</h3>
+      <p>
+        SipAhoy’s original software and documentation use the MIT License. The
+        MIT license does not cover third-party images, trademarks, or source
+        material.
+      </p>
+      <p>
+        <a
+          href={`${import.meta.env.BASE_URL}LICENSE.txt`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          MIT License
+        </a>
+        {" · "}
+        <a
+          href={`${import.meta.env.BASE_URL}THIRD_PARTY_NOTICES.txt`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Third-party notices
+        </a>
+      </p>
+      <h3>Other artwork &amp; sources</h3>
+      <p>
+        The illustrated scenes and sailor characters were generated for SipAhoy.
+        Community menu source links are preserved with the catalog. Third-party
+        dependencies retain their individual licenses; see the notices for
+        details.
+      </p>
+    </div>
+  );
+}

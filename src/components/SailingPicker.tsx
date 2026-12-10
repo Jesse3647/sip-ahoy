@@ -1,7 +1,13 @@
-import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
+import {
+  Anchor,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import type { Sailing } from "../model";
 import { ModalShell } from "./ui";
-import { ShipArtwork, ShipArtworkCredit } from "./ShipArtwork";
 
 const fullDate = (date: string) =>
   new Date(`${date}T12:00:00`).toLocaleDateString("en-US", {
@@ -42,7 +48,9 @@ export function SailingPicker({
           disabled={busy}
           onClick={() => setOpen(true)}
         >
-          <ShipArtwork ship={sailing.ship} />
+          <span className="sailing-marker">
+            <Anchor size={22} aria-hidden="true" />
+          </span>
           <span className="sailing-picker-copy">
             <span className="sailing-picker-label">YOUR SAILING</span>
             <strong>{sailing.name}</strong>
@@ -68,11 +76,6 @@ export function SailingPicker({
             if (!busy) setOpen(false);
           }}
         >
-          <p className="sailing-picker-intro">
-            Each sailing is a saved session with its own sailors and drink logs.
-            Open a previous trip or start a fresh one; your other sailings stay
-            saved.
-          </p>
           {error && (
             <div className="banner error" role="alert">
               {error}
@@ -91,12 +94,17 @@ export function SailingPicker({
                       setOpen(false);
                   }}
                 >
-                  <ShipArtwork ship={trip.ship} />
+                  <span className="sailing-marker">
+                    <Anchor size={22} aria-hidden="true" />
+                  </span>
                   <span className="sailing-option-copy">
-                    <span className="sailing-option-ship">{trip.ship}</span>
                     <strong>{trip.name}</strong>
+                    <span className="sailing-option-ship">{trip.ship}</span>
                     <span className="sailing-option-dates">
-                      {fullDate(trip.start)} – {fullDate(trip.end)}
+                      <CalendarDays size={14} aria-hidden="true" />
+                      <span>
+                        {fullDate(trip.start)} – {fullDate(trip.end)}
+                      </span>
                     </span>
                     {trip.id === sailing.id && (
                       <span className="sailing-selected">
@@ -126,7 +134,6 @@ export function SailingPicker({
           >
             <Plus size={18} /> Plan a new sailing
           </button>
-          <ShipArtworkCredit />
         </ModalShell>
       )}
     </>

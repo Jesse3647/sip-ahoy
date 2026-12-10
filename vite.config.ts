@@ -64,6 +64,8 @@ export default defineConfig({
         // A first install must serve unvisited images offline in the already-open
         // page; without this it stays uncontrolled until the next navigation.
         clientsClaim: true,
+        cleanupOutdatedCaches: true,
+        importScripts: ["retire-official-artwork.js"],
         globPatterns: ["**/*.{js,css,html,svg,png,jpg,webp,woff2}"],
         navigateFallback: "index.html",
       },

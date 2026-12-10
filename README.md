@@ -28,9 +28,9 @@ Choose **Your sailings** in the menu (or tap the current sailing picker) to reop
 
 ## License and image credits
 
-SipAhoy's original software is available under the [MIT License](LICENSE), also linked from the app footer as **Open source · MIT License**. Third-party dependencies retain their own licenses.
+SipAhoy's original software is available under the [MIT License](LICENSE), also linked from **Menu → Licenses & Credits**. Third-party dependencies retain their own licenses.
 
-Official ship photography and renderings are © Royal Caribbean International and are **not covered by the MIT License**. See [third-party notices and individual image sources](public/THIRD_PARTY_NOTICES.txt) and [ship artwork documentation](docs/ship-artwork.md). The illustrated pool-deck scene and sailor characters are original generated artwork, not official Royal Caribbean imagery. SipAhoy is an independent project, not affiliated with or endorsed by Royal Caribbean.
+See [third-party notices](public/THIRD_PARTY_NOTICES.txt). The illustrated pool-deck scene and sailor characters are original generated artwork, not official Royal Caribbean imagery. SipAhoy is an independent project, not affiliated with or endorsed by Royal Caribbean.
 
 ## Project direction
 
@@ -269,7 +269,7 @@ The updater validates ship identity and fails before replacing the snapshot if a
 
 - Confirmed from [CHANDON’s product page](https://www.chandon.com/en-int/chandon-garden-spritz) that Garden Spritz is a distinct sparkling aperitif cocktail. It was already separate from Brut Classic and remains separate.
 - Audited the merge rules and removed unverified expansion of incomplete labels, including Chandon Brut → Brut Classic and Moët Brut → Brut Impérial. Unverified extra qualifiers also remain separate.
-- Recorded the producer sources and future merge requirements in [the drink identity review](docs/drink-identity.md). Preserve product words unless evidence confirms an alias; similarity and equal prices are insufficient.
+- Recorded the producer sources and future merge requirements in the drink identity review. Preserve product words unless evidence confirms an alias; similarity and equal prices are insufficient.
 
 ### 2026-11-14 — Ship venues and automatic log times
 
@@ -297,13 +297,13 @@ The updater validates ship identity and fails before replacing the snapshot if a
 - Moved the five editors into `src/forms/` and shared UI/summary components into `src/components/`. The main app file now focuses on journal coordination and page views, reducing it from 2,174 to about 1,200 lines.
 - Added function documentation, named/documented component prop types, persisted-field comments, and documented return types for package calculations, traveler statistics, and catalog views.
 - Replaced compressed declaration chains and ambiguous names in the pricing, storage, and logging flows. Extracted gratuity handling into a documented helper with explicit cases.
-- Added [a developer guide](docs/development.md) covering file responsibilities, save flow, cents/basis-point conventions, unknown values, historical snapshots, ship scope, product identity, backups, and offline checks.
+- Added a developer guide covering file responsibilities, save flow, cents/basis-point conventions, unknown values, historical snapshots, ship scope, product identity, backups, and offline checks.
 - Preserved app behavior, stored record shapes, catalog snapshots, and backup versions. Validation: production build, strict unused-symbol checks, 31 domain/catalog/storage tests, and all eight Chrome acceptance tests passed.
 
 ### 2026-11-14 — Drink descriptions
 
 - Added short ingredient/style notes to menu cards, picker results, the selected drink, and the passport. Search includes descriptions as well as names, categories, and venues.
-- Added [a reviewed starter set](docs/drink-descriptions.md) using Royal Caribbean guides/menus, photographed menu evidence, producer references, and general coffee definitions. Exact product/category matching preserves distinctions such as Chandon Garden Spritz versus Brut Classic. Unverified specialties stay blank.
+- Added a reviewed starter set using Royal Caribbean guides/menus, photographed menu evidence, producer references, and general coffee definitions. Exact product/category matching preserves distinctions such as Chandon Garden Spritz versus Brut Classic. Unverified specialties stay blank.
 - Menu descriptions are editable up to 500 characters. A local description takes precedence; clearing it hides the reference. An unchanged reference remains linked to the bundled source rather than becoming a saved override.
 - Descriptions work offline and persist with menu records. Backups now use version 5; versions 1–4 remain readable without changing their records.
 - Fixed navigation’s search reset to run before input can be entered, preventing a page change from clearing the first search.
@@ -311,7 +311,7 @@ The updater validates ship identity and fails before replacing the snapshot if a
 
 ## Development
 
-See [the developer guide](docs/development.md) for the source-file map, data flow, field conventions, and rules to preserve when changing the app. Functions and component properties also have documentation beside their implementations.
+Functions and component properties are documented beside their implementations.
 
 ```sh
 npm install
@@ -369,7 +369,7 @@ Native integration should sit behind capability adapters when introduced; the UI
 ### 2026-11-14 — Brighter brand, Skipper mascot, and save celebrations
 
 - Replaced the muted palette with cobalt, aqua, tangerine, lemon, and lilac; added a bolder rounded wordmark and a wave/drink logo, including refreshed favicon and install icons.
-- Created Skipper, an original octopus captain mascot, with the built-in image-generation tool. The transparent, locally bundled artwork appears on onboarding and the sailing card, floats with the ocean accent, and responds to taps. [Brand assets and the exact generation prompt](docs/brand.md) are documented.
+- Created Skipper, an original octopus captain mascot, with the built-in image-generation tool. The transparent, locally bundled artwork appears on onboarding and the sailing card, floats with the ocean accent, and responds to taps.
 - New drinks and explicit repeats trigger a short mascot confirmation and bubble/confetti burst only after a successful save. Edits use a plain confirmation; failed writes retain the draft without celebrations. Feedback can be dismissed and clears automatically or when another editor opens.
 - Added a persistent pause control for ambient motion. System reduced-motion preferences suppress motion while retaining readable save feedback.
 - Validation: production build, 35 domain/storage tests, 11 existing browser scenarios, and three new celebration scenarios passed. Verified offline artwork, successful and failed writes, repeat/edit distinctions, dismiss/reopen behavior, persistent motion preferences, and reduced-motion feedback. Physical iPhone/Safari checks remain outstanding.
@@ -377,7 +377,7 @@ Native integration should sit behind capability adapters when introduced; the UI
 ### 2026-11-14 — Individual sailor characters and daily reactions
 
 - Removed the in-app animation pause control and its saved preference. System reduced-motion settings still suppress movement while preserving expressions and save feedback.
-- Added six assignable sailor characters: Skipper, Sunny, Pip, Finn, Clawdia, and Pearl. Each has four illustrated expressions with brief, distinct reactions instead of continuous hovering. [Artwork and generation prompts](docs/character-art.md) are included.
+- Added six assignable sailor characters: Skipper, Sunny, Pip, Finn, Clawdia, and Pearl. Each has four illustrated expressions with brief, distinct reactions instead of continuous hovering.
 - The overview and crew views show reactions for each sailor on the selected sailing day. Any log brings a smile; three alcohol-category logs show a merry expression; five show a woozy character taking a water break. These are playful daily reactions, not an intoxication estimate. Corrections and deletions recalculate immediately; other sailors and dates remain independent.
 - Save feedback uses the logging sailor's character and current expression. Character assignments persist offline and in version 6 backups; older backups remain supported with stable default characters.
 - Validation: production build, 39 unit tests, and 16 browser scenarios passed. New coverage checks independent assignments, all six offline assets, reload/backup restoration, date isolation, save reactions, and deletion recalculation. Mobile screenshots were inspected at 390px; existing 320px and landscape coverage also passed. Physical iPhone/Safari checks remain outstanding.
@@ -416,11 +416,11 @@ Native integration should sit behind capability adapters when introduced; the UI
 - Exit completion uses the transform transition with a cleanup-safe fallback; reduced motion closes immediately. Other editor dialogs retain their existing dismissal behavior.
 - Validation: production build, both gesture scenarios, and both existing mobile scenarios passed. Checked surrounding taps, fast pulls just below the threshold, cancellation, compact/expanded dismissal, animated exit, native content scrolling, focus/scroll restoration, and reduced motion in browser emulation.
 
-The sailing picker now uses ship artwork cards with full trip dates and a clear current selection. All 31 supported ships have locally cached official photography or renderings, also shown in sailing setup and Sailing & crew. See [ship artwork sources and maintenance](docs/ship-artwork.md).
+The sailing picker uses compact cards with the trip name, ship name, dates, and current selection.
 
 ### 2026-11-14 — Animated shipboard sailing banner
 
-- Replaced the single oversized hero mascot with a miniature Royal Caribbean inspired pool deck and Schooner Bar. Original locally bundled artwork includes the colorful Lime & Coconut style pool bar, striped loungers, ocean railings, and a nautical piano lounge with rigging and brass portholes. See [scene artwork and behavior](docs/shipboard-scenes.md).
+- Replaced the single oversized hero mascot with a miniature Royal Caribbean inspired pool deck and Schooner Bar. Original locally bundled artwork includes the colorful Lime & Coconut style pool bar, striped loungers, ocean railings, and a nautical piano lounge with rigging and brass portholes.
 - Up to four assigned sailors share the foreground, with additional crew accessible through “More sailors.” Each sailor independently strolls, bounces, dances, or takes a quiet water break using the existing selected-day reaction calculation. Tapping a sailor selects them and reveals a temporary mood-specific quip.
 - Added ambient details and small interactive surprises. A lingering visit changes venues after 90 visible seconds; choosing a venue keeps that choice for the visit. Offscreen/background animations pause, and system reduced motion suppresses animations and automatic scene changes.
 - Both scene backgrounds are precached for offline cruising. No saved data, package calculations, or reaction thresholds changed.
