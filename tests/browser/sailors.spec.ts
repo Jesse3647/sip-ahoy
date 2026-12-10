@@ -7,11 +7,17 @@ async function start(page: Page) {
     .click();
   await navigate(page, "Sailing & crew");
 }
-async function edit(page: Page, name: string) {
+async function edit(page: Page, name: string, beforeDeparture = false) {
   await page
     .locator(".crew-card")
     .filter({ has: page.getByRole("heading", { name, exact: true }) })
     .click();
+  if (beforeDeparture) {
+    await page
+      .getByRole("dialog", { name: "This sailing hasn’t started yet." })
+      .getByRole("button", { name: "Continue editing" })
+      .click();
+  }
   await expect(
     page.getByRole("dialog", { name: "Edit sailor", exact: true }),
   ).toBeVisible();
@@ -136,7 +142,9 @@ test("set up a future sailing's crew and package at mobile width", async ({
     await page
       .getByRole("button", { name: `Select ${name}`, exact: true })
       .click();
-    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name, exact: true }),
+    ).toBeVisible();
   };
   const prompt = page.getByRole("button", { name: "Add sailors", exact: true });
   const addSailor = page.getByRole("button", {
@@ -174,7 +182,7 @@ test("set up a future sailing's crew and package at mobile width", async ({
   ).toBeVisible();
   await expect(prompt).toHaveCount(0);
   await navigate(page, "Sailing & crew");
-  await edit(page, "Taylor");
+  await edit(page, "Taylor", true);
   await expect(cost).toHaveValue("350.00");
   await expect(limit).toHaveValue("14.00");
   await expect(page.getByRole("button", { name: "Delete sailor" })).toHaveCount(
@@ -194,7 +202,7 @@ test("set up a future sailing's crew and package at mobile width", async ({
   await expect(prompt).toHaveCount(0);
   await page.reload();
   await navigate(page, "Sailing & crew");
-  await edit(page, "Taylor Morgan");
+  await edit(page, "Taylor Morgan", true);
   await expect(cost).toHaveValue("375.00");
   await expect(limit).toHaveValue("14.00");
   await page.keyboard.press("Escape");
@@ -202,7 +210,7 @@ test("set up a future sailing's crew and package at mobile width", async ({
   await page.clock.setFixedTime(new Date("2027-02-13T18:00:00Z"));
   await page.reload();
   await select("Empty cruise");
-  await expect(page.getByText(/this sailing is read-only/i)).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(prompt).toHaveCount(0);
   await navigate(page, "Sailing & crew");
   await expect(addSailor).toHaveCount(0);

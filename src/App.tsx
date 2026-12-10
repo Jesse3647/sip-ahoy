@@ -94,14 +94,25 @@ type SailingEditor =
   | { type: "log"; entry?: Entry }
   | { type: "drink"; drink?: Drink };
 type Modal =
-  | (SailingEditor & { sailingId: string })
-  | { type: "sailing"; sailing?: undefined; sailingId?: undefined }
+  | (SailingEditor & { sailingId: string; allowOutsideDates?: true })
+  | {
+      type: "edit-warning";
+      sailingId: string;
+      editor: SailingEditor;
+      message: string;
+    }
+  | {
+      type: "sailing";
+      sailing?: undefined;
+      sailingId?: undefined;
+      allowOutsideDates?: undefined;
+    }
   | { type: "backup" }
   | { type: "install" }
   | { type: "credits" }
   | null;
-const sailingReadOnly =
-  "This sailing is read-only outside its scheduled dates.";
+const outsideSailingDates =
+  "This action is unavailable outside the sailing’s scheduled dates.";
 const canSetUpCrew = (sailing: Sailing, date: string) => date <= sailing.end;
 const icons: Record<Page, typeof Anchor> = {
   Overview: LayoutDashboard,
@@ -286,9 +297,30 @@ export default function App() {
   }, [editorMatchesSailing]);
 
   function openSailingEditor(editor: SailingEditor) {
-    const canEdit = editor.type === "traveler" ? canSetUpCrew : isSailingDate;
-    if (sailing && canEdit(sailing, localDate())) {
-      setModal({ ...editor, sailingId: sailing.id });
+    if (!sailing) return;
+    const date = localDate();
+    const editing =
+      editor.type === "sailing" ||
+      (editor.type === "traveler" && editor.traveler) ||
+      (editor.type === "log" && editor.entry);
+    const sailingId = sailing.id;
+    if (
+      isSailingDate(sailing, date) ||
+      (editor.type === "traveler" &&
+        !editor.traveler &&
+        canSetUpCrew(sailing, date))
+    ) {
+      setModal({ ...editor, sailingId });
+    } else if (editing) {
+      setModal({
+        type: "edit-warning",
+        sailingId,
+        editor,
+        message:
+          date < sailing.start
+            ? "This sailing hasn’t started yet."
+            : "This sailing has ended.",
+      });
     }
   }
   const localDrinks = data.drinks.filter((d) => d.shipId === sailing?.shipId);
@@ -316,12 +348,13 @@ export default function App() {
     message = "Saved to your journal",
     sailingId?: string,
     canEdit = isSailingDate,
+    allowOutsideDates = false,
   ) {
     if (saving.current || fatal) return false;
     if (sailingId) {
       const trip = data.sailings.find((item) => item.id === sailingId);
-      if (!trip || !canEdit(trip, localDate())) {
-        setError(sailingReadOnly);
+      if (!trip || (!allowOutsideDates && !canEdit(trip, localDate()))) {
+        setError(outsideSailingDates);
         return false;
       }
     }
@@ -354,8 +387,10 @@ export default function App() {
     message?: string,
     sailingId?: string,
     canEdit = isSailingDate,
+    allowOutsideDates = false,
   ) {
-    if (!(await save(next, message, sailingId, canEdit))) return false;
+    if (!(await save(next, message, sailingId, canEdit, allowOutsideDates)))
+      return false;
     setModal(null);
     return true;
   }
@@ -404,7 +439,11 @@ export default function App() {
     );
   }
   /** Supplies sailing context and atomically saves a serving with any newly used catalog records. */
-  function renderLogForm(sailingId: string, entry?: Entry) {
+  function renderLogForm(
+    sailingId: string,
+    entry?: Entry,
+    allowOutsideDates?: true,
+  ) {
     return (
       <LogForm
         key={entry?.id ?? "new"}
@@ -444,6 +483,8 @@ export default function App() {
             },
             entry ? "Drink updated" : "",
             sailingId,
+            isSailingDate,
+            allowOutsideDates,
           );
           if (saved && !entry) {
             const traveler = crew.find((t) => t.id === e.travelerId)!;
@@ -661,14 +702,11 @@ export default function App() {
                 }
                 onNew={() => setModal({ type: "sailing" })}
                 onEdit={
-                  page === "Sailing & crew" && canChangeSailing
+                  page === "Sailing & crew"
                     ? () => openSailingEditor({ type: "sailing", sailing })
                     : undefined
                 }
               />
-              {!canChangeCrew && (
-                <p className="banner subtle">{sailingReadOnly}</p>
-              )}
               {page === "Overview" && canChangeCrew && crew.length === 0 && (
                 <div className="banner">
                   <span>Add sailors to set up your crew before you sail.</span>
@@ -775,14 +813,8 @@ export default function App() {
                               key={e.id}
                               entry={e}
                               traveler={crew.find((t) => t.id === e.travelerId)}
-                              onClick={
-                                canChangeSailing
-                                  ? () =>
-                                      openSailingEditor({
-                                        type: "log",
-                                        entry: e,
-                                      })
-                                  : undefined
+                              onClick={() =>
+                                openSailingEditor({ type: "log", entry: e })
                               }
                             />
                           ))
@@ -876,11 +908,8 @@ export default function App() {
                         <LogRow
                           entry={e}
                           traveler={crew.find((t) => t.id === e.travelerId)}
-                          onClick={
-                            canChangeSailing
-                              ? () =>
-                                  openSailingEditor({ type: "log", entry: e })
-                              : undefined
+                          onClick={() =>
+                            openSailingEditor({ type: "log", entry: e })
                           }
                         />
                         {canChangeSailing && (
@@ -1156,11 +1185,9 @@ export default function App() {
                   <div className="section-heading">
                     <div>
                       <h2>Sailors</h2>
-                      {canChangeCrew && (
-                        <p className="muted">
-                          Manage each sailor’s drink package and costs.
-                        </p>
-                      )}
+                      <p className="muted">
+                        Manage each sailor’s drink package and costs.
+                      </p>
                     </div>
                     {canChangeCrew && (
                       <button
@@ -1179,14 +1206,8 @@ export default function App() {
                         <SailingCard
                           className="card crew-card"
                           key={t.id}
-                          onClick={
-                            canChangeCrew
-                              ? () =>
-                                  openSailingEditor({
-                                    type: "traveler",
-                                    traveler: t,
-                                  })
-                              : undefined
+                          onClick={() =>
+                            openSailingEditor({ type: "traveler", traveler: t })
                           }
                         >
                           <CharacterPortrait
@@ -1212,11 +1233,9 @@ export default function App() {
                             <span>{stats.count} drinks logged</span>
                             <strong>{money(stats.retail)} menu value</strong>
                           </div>
-                          {canChangeCrew && (
-                            <small>
-                              Edit sailor & package <ArrowRight size={12} />
-                            </small>
-                          )}
+                          <small>
+                            Edit sailor & package <ArrowRight size={12} />
+                          </small>
                         </SailingCard>
                       );
                     })}
@@ -1399,7 +1418,28 @@ export default function App() {
           </div>
         </ModalShell>
       )}
-      {modal && editorMatchesSailing && (
+      {modal?.type === "edit-warning" && editorMatchesSailing && (
+        <ModalShell title={modal.message} onClose={() => setModal(null)}>
+          <div className="form-grid">
+            <button className="button secondary" onClick={() => setModal(null)}>
+              Cancel
+            </button>
+            <button
+              className="button primary"
+              onClick={() =>
+                setModal({
+                  ...modal.editor,
+                  sailingId: modal.sailingId,
+                  allowOutsideDates: true,
+                })
+              }
+            >
+              Continue editing
+            </button>
+          </div>
+        </ModalShell>
+      )}
+      {modal && modal.type !== "edit-warning" && editorMatchesSailing && (
         <ModalShell
           mobileSheet={modal.type === "install"}
           sheetLabel="installation guide"
@@ -1481,6 +1521,8 @@ export default function App() {
                   next,
                   "Sailing saved",
                   modal.sailingId,
+                  isSailingDate,
+                  modal.allowOutsideDates,
                 );
                 if (saved && !old) setPage("Overview");
               }}
@@ -1538,13 +1580,18 @@ export default function App() {
                   "Sailor saved",
                   modal.sailingId,
                   canSetUpCrew,
+                  modal.allowOutsideDates,
                 )
               }
             />
           )}
           {modal.type === "log" &&
             sailing &&
-            renderLogForm(modal.sailingId, modal.entry)}
+            renderLogForm(
+              modal.sailingId,
+              modal.entry,
+              modal.allowOutsideDates,
+            )}
           {modal.type === "drink" && sailing && (
             <DrinkForm
               existing={modal.drink}
