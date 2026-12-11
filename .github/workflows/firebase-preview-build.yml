@@ -1,15 +1,18 @@
 name: Build Firebase preview
+run-name: "Firebase preview ${{ github.event.action == 'closed' && 'cleanup' || 'build' }} for PR #${{ github.event.pull_request.number }}"
 
 on:
   pull_request:
     branches: [main]
-    types: [opened, reopened, synchronize]
+    types: [opened, reopened, synchronize, closed]
 
 permissions: {}
 
 jobs:
   build:
-    if: github.event.pull_request.head.repo.id == github.event.repository.id
+    if: >-
+      github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.id == github.event.repository.id
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -46,3 +49,13 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 2
+
+  close:
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.id == github.event.repository.id
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Signal the trusted workflow
+        run: echo "The pull request closed."
