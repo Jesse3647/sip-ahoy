@@ -31,6 +31,10 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Set the production calendar version
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: printf 'VITE_APP_VERSION=%s.%s\n' "$(TZ=America/New_York date +%Y.%m.%d)" "$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+
       - name: Build static site and check types
         run: npm run build -- --base="/${{ github.event.repository.name }}/"
 

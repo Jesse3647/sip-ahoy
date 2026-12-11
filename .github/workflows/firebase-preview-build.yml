@@ -35,6 +35,7 @@ jobs:
 
       - name: Build for Firebase Hosting
         env:
+          VITE_PREVIEW_PR_NUMBER: ${{ github.event.pull_request.number }}
           VITE_PREVIEW_SHA: ${{ github.event.pull_request.head.sha }}
         run: npm run build -- --base=/
 

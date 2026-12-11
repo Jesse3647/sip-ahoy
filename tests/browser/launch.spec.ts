@@ -71,10 +71,9 @@ for (const [platform, device] of [
         "color",
         "rgb(49, 86, 245)",
       );
-      await expect(mark.locator("#launch-dot")).toHaveCSS(
-        "color",
-        "rgb(187, 78, 22)",
-      );
+      const launchDotColor = await mark
+        .locator("#launch-dot")
+        .evaluate((el) => getComputedStyle(el).color);
       await expect(splash).toHaveCSS("background-color", "rgb(241, 238, 255)");
       await expect(page.locator("#root")).toBeEmpty();
       await page.evaluate(() => {
@@ -97,6 +96,8 @@ for (const [platform, device] of [
         .getByRole("button", { name: "SipAhoy home" })
         .locator(".wordmark");
       await expect(navMark).toHaveCSS("font-family", launchFont);
+      expect(launchDotColor).toBe("rgb(247, 139, 55)");
+      await expect(navMark.locator("i")).toHaveCSS("color", launchDotColor);
       await page.getByRole("button", { name: "Open menu" }).click();
       await expect(
         page.getByRole("dialog", { name: "All aboard" }),
@@ -112,6 +113,63 @@ for (const [platform, device] of [
   });
 }
 
+test("keeps the iPhone wordmark hidden until it can animate without a layout jump", async ({
+  page,
+}) => {
+  const { userAgent, viewport } = devices["iPhone 13"];
+  await page.addInitScript((agent) => {
+    Object.defineProperty(navigator, "userAgent", { value: agent });
+  }, userAgent);
+  await emulateInstalledMode(page, "navigator.standalone");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize(viewport);
+  let release!: () => void;
+  const bundle = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/assets/*.js", async (route) => {
+    await bundle;
+    await route.continue();
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  const splash = page.locator("#launch");
+  const mark = page.locator("#launch-mark");
+  await expect(splash).toBeVisible();
+  await expect(mark).toBeHidden();
+
+  const height = viewport.height - 40;
+  await page.setViewportSize({ width: viewport.width, height });
+  await splash.evaluate((el) => {
+    const observer = new MutationObserver(() => {
+      if (!el.classList.contains("animating")) return;
+      observer.disconnect();
+      el.getAnimations()
+        .find(
+          (animation) =>
+            animation instanceof CSSAnimation &&
+            animation.animationName === "launch-reveal",
+        )
+        ?.pause();
+    });
+    observer.observe(el, { attributes: true, attributeFilter: ["class"] });
+  });
+  release();
+  await expect(mark).toBeVisible();
+  const position = (await mark.boundingBox())!;
+  expect(position.y + position.height / 2).toBeCloseTo(height / 2);
+  const readOrigin = () =>
+    splash.evaluate((el) => el.style.getPropertyValue("--ball-origin"));
+  const origin = await readOrigin();
+
+  await page.setViewportSize({ width: viewport.width, height: height - 30 });
+  const resizedPosition = (await mark.boundingBox())!;
+  expect(resizedPosition.x).toBeCloseTo(position.x);
+  expect(resizedPosition.y).toBeCloseTo(position.y);
+  expect(await readOrigin()).toBe(origin);
+  await page.keyboard.press("Escape");
+  await expect(splash).toHaveCount(0);
+});
+
 test.describe("cached iPhone cold launch", () => {
   test.use({
     userAgent: devices["iPhone 13"].userAgent,
@@ -121,7 +179,7 @@ test.describe("cached iPhone cold launch", () => {
     reducedMotion: "no-preference",
   });
 
-  test("bounces, fills the screen with orange, then fades on a fast offline start", async ({
+  test("bounces, fills the screen with the wordmark dot color, then fades on a fast offline start", async ({
     page,
     context,
   }) => {
@@ -160,7 +218,10 @@ test.describe("cached iPhone cold launch", () => {
             const clip = /^circle\(([\d.]+)px at ([\d.]+)px ([\d.]+)px\)$/.exec(
               ball.clipPath,
             );
-            if (clip && ball.backgroundColor === getComputedStyle(dot).color) {
+            if (clip && ball.backgroundColor !== getComputedStyle(dot).color) {
+              document.body.dataset.fillColorMismatch = "true";
+            }
+            if (clip) {
               const [, radius, x, y] = clip.map(Number);
               const { width, height } = splash.getBoundingClientRect();
               const cornerDistance = Math.hypot(
@@ -211,6 +272,10 @@ test.describe("cached iPhone cold launch", () => {
       "1.5s",
     );
     await expect(launch.locator("#launch")).toHaveCount(0);
+    await expect(launch.locator("body")).not.toHaveAttribute(
+      "data-fill-color-mismatch",
+      "true",
+    );
     await expect(
       launch.getByRole("button", { name: "Open menu" }),
     ).toBeEnabled();
@@ -308,3 +373,35 @@ for (const [mode, device, installed] of [
     });
   });
 }
+
+test("native iPhone startup frames contain only the splash background", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const frames = await page
+    .locator('link[rel="apple-touch-startup-image"]')
+    .evaluateAll(async (links) => {
+      const iPhone13 = links.filter((link) =>
+        /(?:1170x2532|2532x1170)\.png$/.test((link as HTMLLinkElement).href),
+      );
+      return Promise.all(
+        iPhone13.map(async (link) => {
+          const image = await createImageBitmap(
+            await (await fetch((link as HTMLLinkElement).href)).blob(),
+          );
+          const canvas = new OffscreenCanvas(image.width, image.height);
+          const context = canvas.getContext("2d")!;
+          context.drawImage(image, 0, 0);
+          const { data } = context.getImageData(
+            0,
+            0,
+            image.width,
+            image.height,
+          );
+          const lavender = [241, 238, 255, 255];
+          return data.every((value, index) => value === lavender[index % 4]);
+        }),
+      );
+    });
+  expect(frames).toEqual([true, true]);
+});

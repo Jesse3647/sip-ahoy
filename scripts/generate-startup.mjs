@@ -18,7 +18,7 @@ const screens = [
   [440, 956, 3],
 ];
 const index = new URL("../index.html", import.meta.url);
-const directory = new URL("../public/startup/lavender/", import.meta.url);
+const directory = new URL("../public/startup/plain-lavender/", import.meta.url);
 const html = await readFile(index, "utf8");
 await mkdir(directory, { recursive: true });
 const browser = await chromium.launch(
@@ -33,13 +33,14 @@ try {
       deviceScaleFactor: scale,
       reducedMotion: "reduce",
     });
-    // Render the actual inline artwork without running the app or loading its assets.
+    // Render the splash background without running the app.
     await page.setContent(
       html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, ""),
     );
-    await page.evaluate(() =>
-      document.documentElement.classList.add("launching"),
-    );
+    await page.evaluate(() => {
+      document.documentElement.classList.add("launching");
+      document.getElementById("launch-mark").hidden = true;
+    });
     for (const orientation of ["portrait", "landscape"]) {
       const portrait = orientation === "portrait";
       const viewport = {
@@ -56,7 +57,7 @@ try {
         `    <link
       rel="apple-touch-startup-image"
       media="${media}"
-      href="/startup/lavender/${name}"
+      href="/startup/plain-lavender/${name}"
     />`,
       );
     }

@@ -108,7 +108,9 @@ type Modal =
   | { type: "install" }
   | { type: "credits" }
   | null;
+const previewPr = import.meta.env.VITE_PREVIEW_PR_NUMBER as string | undefined;
 const previewSha = import.meta.env.VITE_PREVIEW_SHA as string | undefined;
+const appVersion = import.meta.env.VITE_APP_VERSION as string | undefined;
 const outsideSailingDates =
   "This action is unavailable outside the sailing’s scheduled dates.";
 const canSetUpCrew = (sailing: Sailing, date: string) => date <= sailing.end;
@@ -582,11 +584,6 @@ export default function App() {
           </div>
         </header>
         <div className="content" ref={contentRef}>
-          {previewSha && /^[0-9a-f]{40}$/.test(previewSha) && (
-            <p className="banner" title={previewSha}>
-              <strong>PR preview</strong> <code>{previewSha.slice(0, 12)}</code>
-            </p>
-          )}
           {installation.showIOSOffer && (
             <aside
               className="ios-install-offer"
@@ -1285,6 +1282,16 @@ export default function App() {
                 </>
               )}
             </>
+          )}
+          {(previewPr || appVersion) && (
+            <footer
+              className="app-build-info"
+              title={
+                previewPr && previewSha ? `Commit ${previewSha}` : undefined
+              }
+            >
+              {previewPr ? `PR #${previewPr} preview` : `Version ${appVersion}`}
+            </footer>
           )}
         </div>
       </main>

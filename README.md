@@ -8,7 +8,7 @@ An offline-first cruise drink journal built with React and TypeScript. Track dri
 
 In the repository's **Settings → Pages → Build and deployment**, select **GitHub Actions** as the source. After this workflow is pushed to `main`, the site will be available at <https://jesse3647.github.io/sip-ahoy/>. Later pushes to `main` deploy automatically; a manual run is also available under **Actions → Deploy GitHub Pages → Run workflow**. No personal access token or custom secret is required.
 
-The workflow builds with `npm run build -- --base=/sip-ahoy/` (using the repository name dynamically). Artwork uses Vite's base URL so it loads correctly beneath the repository path, and the PWA service worker stays scoped to that path. Local development continues to use `/`.
+The workflow builds with `npm run build -- --base=/sip-ahoy/` (using the repository name dynamically). Artwork uses Vite's base URL so it loads correctly beneath the repository path, and the PWA service worker stays scoped to that path. Local development continues to use `/`. Production shows a CalVer version in the footer as `YYYY.MM.DD.RUN`, using the New York build date and the GitHub Pages workflow run number.
 
 To preview the Pages build locally:
 
@@ -31,12 +31,12 @@ In this repository’s **Settings → Secrets and variables → Actions**, add:
 
 Same-repository PRs to `main` build the exact head commit with locked npm dependencies and Vite’s root base path. A separate workflow uses the static build artifact to reconcile the channel and maintain one PR comment. Firebase authentication is confined to the Hosting steps. Fork PRs still run the existing Pages validation. Enable both preview workflows on `main` before the first preview test.
 
-The preview URL is public and remains stable while its channel exists. Use sample data for reviews. The app shows a **PR preview** banner with the deployed SHA prefix and uses **SipAhoy Preview** for the page and optional installation name. You can check the full deployed SHA at `/preview-build.json` on the preview origin. Use a temporary Home Screen installation for testing and remove it afterward.
+The preview URL is public and remains stable while its channel exists. Use sample data for reviews. The footer shows the PR number, such as **PR #23 preview**. The page and optional installation are named **SipAhoy Preview**. You can check the full deployed SHA at `/preview-build.json` on the preview origin. Use a temporary Home Screen installation for testing and remove it afterward.
 
 ### Preview acceptance checks
 
-1. Open a same-repository test PR against `main` and follow the comment’s HTTPS link in iPhone Safari. Verify the banner and compare `/preview-build.json` with the PR head.
-2. Add the preview to the iPhone Home Screen and launch it while online. Push another commit to the same PR and check that the original URL and comment now point to the new SHA. Relaunch the installed preview online, accept **Update app** when offered, and confirm the banner shows the new SHA.
+1. Open a same-repository test PR against `main` and follow the comment’s HTTPS link in iPhone Safari. Verify the PR number in the footer and compare `/preview-build.json` with the PR head.
+2. Add the preview to the iPhone Home Screen and launch it while online. Push another commit to the same PR and check that the original URL and comment now point to the new SHA. Relaunch the installed preview online, accept **Update app** when offered, and confirm the PR number still appears in the footer.
 3. Close a test PR without merging. Check that its preview URL no longer serves SipAhoy over the network. Repeat with a merge, and verify that the usual GitHub Pages workflow still publishes the production URL. An already installed app can still serve cached files offline, so check channel deletion in a fresh browser session.
 
 The live Firebase, physical-iPhone, and GitHub Pages deployment checks require configured repository credentials and a real device. Local build checks can verify that the preview and Pages variants use their intended URL paths and app names.
@@ -116,11 +116,11 @@ This README is the project ledger. Update the milestone checkboxes and progress 
 
 ## Installed phone and Mac startup
 
-Installed phone and Mac apps open on pale lavender (`#F1EEFF`). On iPhone, iOS can show a static image before the page runs. Android Chrome uses its own splash layout with the existing manifest icon and lavender background. Other platforms that consume the shared manifest can also use this color.
+Installed phone and Mac apps open on pale lavender (`#F1EEFF`). On supported iPhone sizes, iOS shows a solid lavender screen before the app starts. On iPhone, the web splash reveals the wordmark when the handoff animation begins and holds its position through the reveal. Android Chrome uses its own splash layout with the existing manifest icon and lavender background. Other platforms that consume the shared manifest can also use this color.
 
 On Mac, Safari apps added to the Dock and installed Chrome apps show the splash from the first page render. macOS controls the initial window frame. Opening the site in a browser tab uses the usual loading view.
 
-The first page frame shares the nav’s Avenir Next font stack, weight, and proportional letter spacing. The larger splash wordmark pairs navy “sip” and cobalt “ahoy” with a burnt-orange period. When the journal is ready, taps pass through immediately. After a visible frame, the period bounces and grows into a solid orange circle. It covers the screen before fading to reveal the journal. The 1.5-second handoff also runs on fast, cached launches. A tap or key press dismisses it immediately. Reduce Motion opens the journal immediately with a static wordmark. A failed bundle load offers **Try again**. The handoff runs once per document, independently of photos and offline caching.
+The first page frame shares the nav’s Avenir Next font stack, weight, and proportional letter spacing. The larger splash wordmark pairs navy “sip” and cobalt “ahoy” with the same orange period as the nav wordmark. When the journal is ready, taps pass through immediately. After a visible frame, the period bounces and grows into a solid orange circle. It covers the screen before fading to reveal the journal. The 1.5-second handoff also runs on fast, cached launches. A tap or key press dismisses it immediately. Reduce Motion opens the journal immediately with a static wordmark. A failed bundle load offers **Try again**. The handoff runs once per document, independently of photos and offline caching.
 
 ### iPhone artwork coverage
 
@@ -131,7 +131,7 @@ Both orientations are supplied for each logical screen size. The media queries u
 | 2× | 320×568, 375×667, 414×896 |
 | 3× | 414×736, 375×812, 414×896, 390×844, 393×852, 428×926, 430×932, 402×874, 420×912, 440×956 |
 
-Run `node scripts/generate-startup.mjs` to regenerate the PNGs and their HTML links from the inline wordmark. The generator uses the project's Playwright dependency and local Chrome. Use macOS with Avenir Next installed to render iPhone artwork in the native nav typeface. Set `CHROME_BIN` to use a specific Chrome or Chromium executable.
+Run `node scripts/generate-startup.mjs` to regenerate the solid lavender PNGs and their HTML links from the inline splash background. The generator uses the project's Playwright dependency and local Chrome. Set `CHROME_BIN` to use a specific Chrome or Chromium executable.
 
 ### Launch verification
 
