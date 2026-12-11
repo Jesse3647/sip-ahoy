@@ -172,7 +172,7 @@
       :root {
         --display: "Avenir Next", "Trebuchet MS", -apple-system, sans-serif;
         --launch-background: #f1eeff;
-        --launch-orange: #bb4e16;
+        --wordmark-dot: #f78b37;
       }
       #launch {
         display: none;
@@ -207,14 +207,13 @@
         color: var(--cobalt, #3156f5);
       }
       .wordmark > i {
-        color: #f78b37;
+        color: var(--wordmark-dot);
         font-style: normal;
       }
       #launch-mark {
         font-size: 48px;
       }
       #launch-dot {
-        color: var(--launch-orange);
         position: relative;
         display: inline-block;
         transform-origin: center 80%;
@@ -243,7 +242,7 @@
         content: "";
         position: absolute;
         inset: 0;
-        background: var(--launch-orange);
+        background: var(--wordmark-dot);
         animation: launch-fill 600ms ease-in-out 450ms both;
       }
       @keyframes launch-bounce {

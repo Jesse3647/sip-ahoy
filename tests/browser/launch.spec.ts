@@ -71,10 +71,9 @@ for (const [platform, device] of [
         "color",
         "rgb(49, 86, 245)",
       );
-      await expect(mark.locator("#launch-dot")).toHaveCSS(
-        "color",
-        "rgb(187, 78, 22)",
-      );
+      const launchDotColor = await mark
+        .locator("#launch-dot")
+        .evaluate((el) => getComputedStyle(el).color);
       await expect(splash).toHaveCSS("background-color", "rgb(241, 238, 255)");
       await expect(page.locator("#root")).toBeEmpty();
       await page.evaluate(() => {
@@ -97,6 +96,8 @@ for (const [platform, device] of [
         .getByRole("button", { name: "SipAhoy home" })
         .locator(".wordmark");
       await expect(navMark).toHaveCSS("font-family", launchFont);
+      expect(launchDotColor).toBe("rgb(247, 139, 55)");
+      await expect(navMark.locator("i")).toHaveCSS("color", launchDotColor);
       await page.getByRole("button", { name: "Open menu" }).click();
       await expect(
         page.getByRole("dialog", { name: "All aboard" }),
@@ -121,7 +122,7 @@ test.describe("cached iPhone cold launch", () => {
     reducedMotion: "no-preference",
   });
 
-  test("bounces, fills the screen with orange, then fades on a fast offline start", async ({
+  test("bounces, fills the screen with the wordmark dot color, then fades on a fast offline start", async ({
     page,
     context,
   }) => {
@@ -160,7 +161,10 @@ test.describe("cached iPhone cold launch", () => {
             const clip = /^circle\(([\d.]+)px at ([\d.]+)px ([\d.]+)px\)$/.exec(
               ball.clipPath,
             );
-            if (clip && ball.backgroundColor === getComputedStyle(dot).color) {
+            if (clip && ball.backgroundColor !== getComputedStyle(dot).color) {
+              document.body.dataset.fillColorMismatch = "true";
+            }
+            if (clip) {
               const [, radius, x, y] = clip.map(Number);
               const { width, height } = splash.getBoundingClientRect();
               const cornerDistance = Math.hypot(
@@ -211,6 +215,10 @@ test.describe("cached iPhone cold launch", () => {
       "1.5s",
     );
     await expect(launch.locator("#launch")).toHaveCount(0);
+    await expect(launch.locator("body")).not.toHaveAttribute(
+      "data-fill-color-mismatch",
+      "true",
+    );
     await expect(
       launch.getByRole("button", { name: "Open menu" }),
     ).toBeEnabled();
