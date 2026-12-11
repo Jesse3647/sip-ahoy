@@ -251,7 +251,9 @@
       #launch.startup-art {
         background-image: var(--startup-image);
         background-repeat: no-repeat;
-        background-position: center;
+        /* iOS's default standalone status bar can take space above the page.
+           Keep the full-screen image aligned to the lower edge of the screen. */
+        background-position: center bottom;
         background-size: var(--startup-width) var(--startup-height);
       }
       #launch.startup-art #launch-mark {
@@ -262,7 +264,7 @@
       #launch.startup-art #launch-dot {
         position: absolute;
         left: calc(50% + var(--startup-dot-x));
-        top: calc(50% + var(--startup-dot-y));
+        top: calc(100% - var(--startup-height) + var(--startup-dot-y));
         width: var(--startup-dot-width);
         height: var(--startup-dot-height);
         visibility: visible;
@@ -404,7 +406,7 @@
               "--startup-width": pixels(image.naturalWidth),
               "--startup-height": pixels(image.naturalHeight),
               "--startup-dot-x": pixels(x - image.naturalWidth / 2),
-              "--startup-dot-y": pixels(y - image.naturalHeight / 2),
+              "--startup-dot-y": pixels(y),
               "--startup-dot-width": pixels(width),
               "--startup-dot-height": pixels(height),
               "--startup-dot-image": `url("${dot.toDataURL()}")`,

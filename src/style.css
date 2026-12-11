@@ -345,7 +345,7 @@ main {
   margin-top: 32px;
   color: var(--muted);
   font-size: 12px;
-  text-align: center;
+  text-align: right;
 }
 .eyebrow {
   font-size: 12px;

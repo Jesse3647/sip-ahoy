@@ -317,15 +317,18 @@ for (const [mode, device, installed] of [
   });
 }
 
-for (const orientation of ["portrait", "landscape"] as const) {
-  test.describe(`matching iPhone artwork in ${orientation}`, () => {
-    const landscape = orientation === "landscape";
+for (const { layout, landscape, statusBar } of [
+  { layout: "portrait", landscape: false, statusBar: 0 },
+  { layout: "landscape", landscape: true, statusBar: 0 },
+  { layout: "portrait below the status bar", landscape: false, statusBar: 50 },
+]) {
+  test.describe(`matching iPhone artwork in ${layout}`, () => {
     const screen = landscape
       ? { width: 844, height: 390 }
       : { width: 390, height: 844 };
     test.use({
       userAgent: devices["iPhone 13"].userAgent,
-      viewport: screen,
+      viewport: { width: screen.width, height: screen.height - statusBar },
       screen,
       deviceScaleFactor: 3,
       isMobile: true,
@@ -364,17 +367,18 @@ for (const orientation of ["portrait", "landscape"] as const) {
       const imagePath = `/startup/lavender/${screen.width * 3}x${screen.height * 3}.png`;
       const firstFrame = await splash.screenshot();
       const diff = await page.evaluate(
-        async ({ imagePath, screenshot }) => {
-          const pixelData = async (url: string) => {
+        async ({ imagePath, screenshot, cropTop }) => {
+          const pixelData = async (url: string, top = 0) => {
             const image = await createImageBitmap(
               await (await fetch(url)).blob(),
             );
             const canvas = new OffscreenCanvas(image.width, image.height);
             const context = canvas.getContext("2d")!;
             context.drawImage(image, 0, 0);
-            return context.getImageData(0, 0, image.width, image.height).data;
+            return context.getImageData(0, top, image.width, image.height - top)
+              .data;
           };
-          const native = await pixelData(imagePath);
+          const native = await pixelData(imagePath, cropTop);
           const web = await pixelData(`data:image/png;base64,${screenshot}`);
           if (native.length !== web.length) return -1;
           return native.reduce(
@@ -382,11 +386,29 @@ for (const orientation of ["portrait", "landscape"] as const) {
             0,
           );
         },
-        { imagePath, screenshot: firstFrame.toString("base64") },
+        {
+          imagePath,
+          screenshot: firstFrame.toString("base64"),
+          cropTop: statusBar * 3,
+        },
       );
       expect(diff).toBe(0);
 
       const before = (await dot.boundingBox())!;
+      await splash.evaluate((el) => {
+        const period = el.querySelector("#launch-dot")!;
+        const observer = new MutationObserver(() => {
+          if (!el.classList.contains("animating")) return;
+          observer.disconnect();
+          const bounce = period.getAnimations()[0];
+          bounce.pause();
+          bounce.currentTime = 202.5;
+          document.body.dataset.bouncedDotY = String(
+            period.getBoundingClientRect().y,
+          );
+        });
+        observer.observe(el, { attributes: true, attributeFilter: ["class"] });
+      });
       release();
       await expect(splash).toHaveClass(/animating/);
       const origin = await splash.evaluate((el) =>
@@ -394,12 +416,11 @@ for (const orientation of ["portrait", "landscape"] as const) {
       );
       expect(origin[0]).toBeCloseTo(before.x + before.width / 2);
       expect(origin[1]).toBeCloseTo(before.y + before.height / 2);
-      await dot.evaluate((el) => {
-        const bounce = el.getAnimations()[0];
-        bounce.pause();
-        bounce.currentTime = 202.5;
-      });
-      expect((await dot.boundingBox())!.y).toBeLessThan(before.y - 10);
+      const bouncedY = await page
+        .locator("body")
+        .getAttribute("data-bounced-dot-y");
+      expect(bouncedY).not.toBeNull();
+      expect(Number(bouncedY)).toBeLessThan(before.y - 10);
       await expect(splash).toHaveCount(0);
     });
   });
