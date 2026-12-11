@@ -116,7 +116,7 @@ This README is the project ledger. Update the milestone checkboxes and progress 
 
 ## Installed phone and Mac startup
 
-Installed phone and Mac apps open on pale lavender (`#F1EEFF`). On supported iPhone sizes, the page reuses the iOS startup image and animates its period in place. The inline wordmark covers launches where the matching image is unavailable. Android Chrome uses its own splash layout with the existing manifest icon and lavender background. Other platforms that consume the shared manifest can also use this color.
+Installed phone and Mac apps open on pale lavender (`#F1EEFF`). On supported iPhone sizes, iOS shows a solid lavender screen before the app starts. The page then renders and animates the wordmark. Android Chrome uses its own splash layout with the existing manifest icon and lavender background. Other platforms that consume the shared manifest can also use this color.
 
 On Mac, Safari apps added to the Dock and installed Chrome apps show the splash from the first page render. macOS controls the initial window frame. Opening the site in a browser tab uses the usual loading view.
 
@@ -131,7 +131,7 @@ Both orientations are supplied for each logical screen size. The media queries u
 | 2× | 320×568, 375×667, 414×896 |
 | 3× | 414×736, 375×812, 414×896, 390×844, 393×852, 428×926, 430×932, 402×874, 420×912, 440×956 |
 
-Run `node scripts/generate-startup.mjs` to regenerate the PNGs and their HTML links from the inline wordmark. The generator uses the project's Playwright dependency and local Chrome. Use macOS with Avenir Next installed to render iPhone artwork in the native nav typeface. Set `CHROME_BIN` to use a specific Chrome or Chromium executable.
+Run `node scripts/generate-startup.mjs` to regenerate the solid lavender PNGs and their HTML links from the inline splash background. The generator uses the project's Playwright dependency and local Chrome. Set `CHROME_BIN` to use a specific Chrome or Chromium executable.
 
 ### Launch verification
 
