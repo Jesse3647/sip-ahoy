@@ -116,7 +116,7 @@ This README is the project ledger. Update the milestone checkboxes and progress 
 
 ## Installed phone and Mac startup
 
-Installed phone and Mac apps open on pale lavender (`#F1EEFF`). On iPhone, iOS can show a static image before the page runs. Android Chrome uses its own splash layout with the existing manifest icon and lavender background. Other platforms that consume the shared manifest can also use this color.
+Installed phone and Mac apps open on pale lavender (`#F1EEFF`). On supported iPhone sizes, the page reuses the iOS startup image and animates its period in place. The inline wordmark covers launches where the matching image is unavailable. Android Chrome uses its own splash layout with the existing manifest icon and lavender background. Other platforms that consume the shared manifest can also use this color.
 
 On Mac, Safari apps added to the Dock and installed Chrome apps show the splash from the first page render. macOS controls the initial window frame. Opening the site in a browser tab uses the usual loading view.
 
