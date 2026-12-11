@@ -108,6 +108,7 @@ type Modal =
   | { type: "install" }
   | { type: "credits" }
   | null;
+const previewSha = import.meta.env.VITE_PREVIEW_SHA as string | undefined;
 const outsideSailingDates =
   "This action is unavailable outside the sailing’s scheduled dates.";
 const canSetUpCrew = (sailing: Sailing, date: string) => date <= sailing.end;
@@ -581,6 +582,11 @@ export default function App() {
           </div>
         </header>
         <div className="content" ref={contentRef}>
+          {previewSha && /^[0-9a-f]{40}$/.test(previewSha) && (
+            <p className="banner" title={previewSha}>
+              <strong>PR preview</strong> <code>{previewSha.slice(0, 12)}</code>
+            </p>
+          )}
           {installation.showIOSOffer && (
             <aside
               className="ios-install-offer"

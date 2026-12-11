@@ -1,0 +1,307 @@
+name: Publish or remove Firebase preview
+
+on:
+  workflow_run:
+    workflows: [Build Firebase preview]
+    types: [completed]
+  # This event runs only cleanup logic from the base branch. It never checks out a PR.
+  pull_request_target:
+    branches: [main]
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  identify:
+    if: >-
+      vars.FIREBASE_PROJECT_ID != '' &&
+      ((github.event_name == 'pull_request_target' &&
+        github.event.pull_request.head.repo.id == github.event.repository.id) ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.id == github.event.repository.id))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      number: ${{ steps.pr.outputs.result }}
+    steps:
+      - uses: actions/github-script@v8
+        id: pr
+        with:
+          result-encoding: string
+          script: |
+            if (context.eventName === 'pull_request_target') {
+              return String(context.payload.pull_request.number);
+            }
+            const run = context.payload.workflow_run;
+            if (!run.head_branch) return '';
+            // The run's PR array can be empty. Resolve by GitHub's branch and SHA,
+            // with no PR number or deployment metadata read from the artifact.
+            const candidates = await github.paginate(github.rest.pulls.list, {
+              ...context.repo,
+              state: 'all',
+              base: 'main',
+              head: `${context.repo.owner}:${run.head_branch}`,
+              per_page: 100,
+            });
+            const matches = candidates.filter(pr =>
+              pr.head.repo?.id === context.payload.repository.id &&
+              pr.head.sha === run.head_sha
+            );
+            const pr = matches.find(pr => pr.state === 'open') ?? matches[0];
+            return pr ? String(pr.number) : '';
+
+  reconcile:
+    needs: identify
+    if: needs.identify.outputs.number != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: firebase-preview-pr-${{ needs.identify.outputs.number }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      pull-requests: write
+    env:
+      PR_NUMBER: ${{ needs.identify.outputs.number }}
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+    steps:
+      - name: Resolve the current PR state and exact build artifact
+        id: desired
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const { data: pr } = await github.rest.pulls.get({
+              ...context.repo, pull_number: Number(process.env.PR_NUMBER),
+            });
+            if (pr.head.repo?.id !== context.payload.repository.id) return;
+            if (pr.state === 'closed' || pr.base.ref !== 'main') {
+              core.setOutput('operation', 'delete');
+              return;
+            }
+            // Reconcile the latest state while holding the per-PR lock. GitHub
+            // can replace a pending job, and older builds can finish out of order.
+            const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
+              ...context.repo,
+              workflow_id: 'firebase-preview-build.yml',
+              event: 'pull_request',
+              status: 'success',
+              branch: pr.head.ref,
+              head_sha: pr.head.sha,
+              per_page: 100,
+            });
+            const run = runs.find(run =>
+              run.head_sha === pr.head.sha &&
+              run.head_repository?.id === context.payload.repository.id &&
+              (!run.pull_requests?.length ||
+                run.pull_requests.some(link => link.number === pr.number))
+            );
+            if (!run) {
+              core.notice('The current PR head has no successful preview build yet.');
+              return;
+            }
+            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+              ...context.repo, run_id: run.id, name: 'firebase-preview',
+            });
+            const artifacts = data.artifacts.filter(artifact => !artifact.expired);
+            if (artifacts.length !== 1) {
+              core.setFailed('Expected one unexpired preview artifact for the current PR head.');
+              return;
+            }
+            core.setOutput('operation', 'deploy');
+            core.setOutput('sha', pr.head.sha);
+            core.setOutput('run-id', String(run.id));
+            core.setOutput('artifact-id', String(artifacts[0].id));
+
+      - name: Download the verified build
+        if: steps.desired.outputs.operation == 'deploy'
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.desired.outputs.artifact-id }}
+          run-id: ${{ steps.desired.outputs.run-id }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/firebase-preview/dist
+
+      - name: Set up Node.js for Firebase
+        if: steps.desired.outputs.operation != ''
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Install Firebase tooling
+        if: steps.desired.outputs.operation != ''
+        run: npm install --prefix "$RUNNER_TEMP/firebase-preview-cli" --no-audit --no-fund --ignore-scripts firebase-tools@15.39.0
+
+      - name: Recheck before changing Hosting
+        id: current
+        if: steps.desired.outputs.operation != ''
+        uses: actions/github-script@v8
+        env:
+          WANTED_OPERATION: ${{ steps.desired.outputs.operation }}
+          BUILT_SHA: ${{ steps.desired.outputs.sha }}
+        with:
+          script: |
+            const { data: pr } = await github.rest.pulls.get({
+              ...context.repo, pull_number: Number(process.env.PR_NUMBER),
+            });
+            if (pr.state === 'closed' || pr.base.ref !== 'main') {
+              core.setOutput('operation', 'delete');
+            } else if (process.env.WANTED_OPERATION === 'deploy' &&
+                       pr.head.sha === process.env.BUILT_SHA) {
+              core.setOutput('operation', 'deploy');
+            }
+
+      - name: Deploy the preview channel
+        if: steps.current.outputs.operation == 'deploy'
+        id: hosting
+        shell: bash
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          BUILT_SHA: ${{ steps.desired.outputs.sha }}
+        run: |
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ && "$BUILT_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$FIREBASE_PROJECT_ID" =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]]
+          if [[ -z "$FIREBASE_SERVICE_ACCOUNT" ]]; then
+            echo "::error::Set the FIREBASE_SERVICE_ACCOUNT repository secret."
+            exit 1
+          fi
+          cd "$RUNNER_TEMP/firebase-preview"
+          test -f dist/index.html
+          test -z "$(find dist ! -type f ! -type d -print -quit)"
+          jq -n --arg sha "$BUILT_SHA" '{sha: $sha}' > dist/preview-build.json
+          jq -n --arg site "$FIREBASE_PROJECT_ID" '{
+            hosting: {
+              site: $site,
+              public: "dist",
+              headers: [{source:"**", headers: [
+                {key:"Cache-Control",value:"no-cache"},
+                {key:"X-Robots-Tag",value:"noindex, nofollow"}
+              ]}]
+            }
+          }' > firebase.json
+          channel="pr-$PR_NUMBER"
+          if ! jq -e '.type == "service_account" and (.private_key | type == "string") and (.client_email | type == "string")' \
+            <<< "$FIREBASE_SERVICE_ACCOUNT" >/dev/null 2>&1; then
+            echo "::error::FIREBASE_SERVICE_ACCOUNT must contain a service account JSON key."
+            exit 1
+          fi
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$key"
+          unset FIREBASE_SERVICE_ACCOUNT
+          GOOGLE_APPLICATION_CREDENTIALS="$key" \
+            "$RUNNER_TEMP/firebase-preview-cli/node_modules/.bin/firebase" \
+            hosting:channel:deploy "$channel" --project "$FIREBASE_PROJECT_ID" \
+            --expires 7d --no-authorized-domains --non-interactive --json > deployment.json 2> deployment-errors.log || {
+              echo "::error::Firebase preview deployment failed. Check the preview project ID, Hosting site and service account permissions."
+              exit 1
+            }
+          url="$(jq -er --arg site "$FIREBASE_PROJECT_ID" '.result[$site].url' deployment.json)"
+          [[ "$url" =~ ^https://${FIREBASE_PROJECT_ID}--${channel}-[a-z0-9]+\.web\.app/?$ ]]
+          printf 'url=%s\n' "${url%/}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish or update the PR comment
+        if: steps.hosting.outputs.url != ''
+        id: comment
+        uses: actions/github-script@v8
+        env:
+          PREVIEW_URL: ${{ steps.hosting.outputs.url }}
+          BUILT_SHA: ${{ steps.desired.outputs.sha }}
+        with:
+          script: |
+            const issue_number = Number(process.env.PR_NUMBER);
+            const { data: pr } = await github.rest.pulls.get({
+              ...context.repo, pull_number: issue_number,
+            });
+            if (pr.state === 'closed' || pr.base.ref !== 'main') {
+              core.setOutput('closed', 'true');
+              return;
+            }
+            if (pr.head.sha !== process.env.BUILT_SHA) return;
+            const marker = '<!-- sipahoy-firebase-preview -->';
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo, issue_number, per_page: 100,
+            });
+            const existing = comments.find(comment =>
+              comment.user?.login === 'github-actions[bot]' &&
+              comment.body?.startsWith(marker)
+            );
+            const body = [
+              marker,
+              '### SipAhoy PR preview',
+              `[Open the preview](${process.env.PREVIEW_URL})`,
+              '',
+              `Deployed commit: \`${process.env.BUILT_SHA}\``,
+              'The preview is public and expires after seven days without a deployment.',
+            ].join('\n');
+            const { data: latest } = await github.rest.pulls.get({
+              ...context.repo, pull_number: issue_number,
+            });
+            if (latest.state === 'closed' || latest.base.ref !== 'main') {
+              core.setOutput('closed', 'true');
+              return;
+            }
+            if (latest.head.sha !== process.env.BUILT_SHA) return;
+            if (existing) {
+              if (existing.body !== body) {
+                await github.rest.issues.updateComment({
+                  ...context.repo, comment_id: existing.id, body,
+                });
+              }
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number, body });
+            }
+
+      - name: Delete the preview channel
+        if: steps.current.outputs.operation == 'delete' || steps.comment.outputs.closed == 'true'
+        shell: bash
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [[ -z "$FIREBASE_SERVICE_ACCOUNT" ]]; then
+            echo "::error::Set the FIREBASE_SERVICE_ACCOUNT repository secret."
+            exit 1
+          fi
+          # Use the Hosting API so an already deleted or expired channel's 404
+          # succeeds, while authentication, authorization and API errors fail.
+          node <<'JS'
+          const { createRequire } = require('node:module');
+          const firebaseRequire = createRequire(
+            `${process.env.RUNNER_TEMP}/firebase-preview-cli/node_modules/firebase-tools/package.json`
+          );
+          const { GoogleAuth } = firebaseRequire('google-auth-library');
+          async function remove() {
+            const project = process.env.FIREBASE_PROJECT_ID;
+            const number = process.env.PR_NUMBER;
+            if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(project) || !/^[1-9][0-9]*$/.test(number)) {
+              throw new Error('Invalid Firebase project ID or PR number.');
+            }
+            const auth = new GoogleAuth({
+              credentials: JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT),
+              scopes: ['https://www.googleapis.com/auth/cloud-platform'],
+            });
+            const site = `https://firebasehosting.googleapis.com/v1beta1/projects/${project}/sites/${project}`;
+            const response = await auth.request({
+              method: 'DELETE',
+              url: `${site}/channels/pr-${number}`,
+              validateStatus: status => status === 404 || (status >= 200 && status < 300),
+            });
+            if (response.status === 404) {
+              // Distinguish a missing channel from a misconfigured Hosting site.
+              await auth.request({ url: site });
+              console.log('Preview channel already absent.');
+            } else {
+              console.log('Preview channel deleted.');
+            }
+          }
+          remove().catch(error => {
+            // Auth library errors can carry credential-bearing request details.
+            const status = error.response?.status;
+            console.error(status ? `Preview cleanup failed (HTTP ${status}).` : 'Preview cleanup failed. Check the Firebase service account configuration.');
+            process.exitCode = 1;
+          });
+          JS
