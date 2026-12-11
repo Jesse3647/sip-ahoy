@@ -8,7 +8,7 @@ An offline-first cruise drink journal built with React and TypeScript. Track dri
 
 In the repository's **Settings → Pages → Build and deployment**, select **GitHub Actions** as the source. After this workflow is pushed to `main`, the site will be available at <https://jesse3647.github.io/sip-ahoy/>. Later pushes to `main` deploy automatically; a manual run is also available under **Actions → Deploy GitHub Pages → Run workflow**. No personal access token or custom secret is required.
 
-The workflow builds with `npm run build -- --base=/sip-ahoy/` (using the repository name dynamically). Artwork uses Vite's base URL so it loads correctly beneath the repository path, and the PWA service worker stays scoped to that path. Local development continues to use `/`.
+The workflow builds with `npm run build -- --base=/sip-ahoy/` (using the repository name dynamically). Artwork uses Vite's base URL so it loads correctly beneath the repository path, and the PWA service worker stays scoped to that path. Local development continues to use `/`. Production shows a CalVer version in the footer as `YYYY.MM.DD.RUN`, using the New York build date and the GitHub Pages workflow run number.
 
 To preview the Pages build locally:
 
@@ -31,12 +31,12 @@ In this repository’s **Settings → Secrets and variables → Actions**, add:
 
 Same-repository PRs to `main` build the exact head commit with locked npm dependencies and Vite’s root base path. A separate workflow uses the static build artifact to reconcile the channel and maintain one PR comment. Firebase authentication is confined to the Hosting steps. Fork PRs still run the existing Pages validation. Enable both preview workflows on `main` before the first preview test.
 
-The preview URL is public and remains stable while its channel exists. Use sample data for reviews. The app shows a **PR preview** banner with the deployed SHA prefix and uses **SipAhoy Preview** for the page and optional installation name. You can check the full deployed SHA at `/preview-build.json` on the preview origin. Use a temporary Home Screen installation for testing and remove it afterward.
+The preview URL is public and remains stable while its channel exists. Use sample data for reviews. The footer shows the PR number, such as **PR #23 preview**. The page and optional installation are named **SipAhoy Preview**. You can check the full deployed SHA at `/preview-build.json` on the preview origin. Use a temporary Home Screen installation for testing and remove it afterward.
 
 ### Preview acceptance checks
 
-1. Open a same-repository test PR against `main` and follow the comment’s HTTPS link in iPhone Safari. Verify the banner and compare `/preview-build.json` with the PR head.
-2. Add the preview to the iPhone Home Screen and launch it while online. Push another commit to the same PR and check that the original URL and comment now point to the new SHA. Relaunch the installed preview online, accept **Update app** when offered, and confirm the banner shows the new SHA.
+1. Open a same-repository test PR against `main` and follow the comment’s HTTPS link in iPhone Safari. Verify the PR number in the footer and compare `/preview-build.json` with the PR head.
+2. Add the preview to the iPhone Home Screen and launch it while online. Push another commit to the same PR and check that the original URL and comment now point to the new SHA. Relaunch the installed preview online, accept **Update app** when offered, and confirm the PR number still appears in the footer.
 3. Close a test PR without merging. Check that its preview URL no longer serves SipAhoy over the network. Repeat with a merge, and verify that the usual GitHub Pages workflow still publishes the production URL. An already installed app can still serve cached files offline, so check channel deletion in a fresh browser session.
 
 The live Firebase, physical-iPhone, and GitHub Pages deployment checks require configured repository credentials and a real device. Local build checks can verify that the preview and Pages variants use their intended URL paths and app names.
