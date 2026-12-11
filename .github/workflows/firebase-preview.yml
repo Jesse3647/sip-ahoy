@@ -4,10 +4,6 @@ on:
   workflow_run:
     workflows: [Build Firebase preview]
     types: [completed]
-  # This event runs only cleanup logic from the base branch. It never checks out a PR.
-  pull_request_target:
-    branches: [main]
-    types: [closed]
 
 permissions: {}
 
@@ -15,12 +11,9 @@ jobs:
   identify:
     if: >-
       vars.FIREBASE_PROJECT_ID != '' &&
-      ((github.event_name == 'pull_request_target' &&
-        github.event.pull_request.head.repo.id == github.event.repository.id) ||
-       (github.event_name == 'workflow_run' &&
-        github.event.workflow_run.event == 'pull_request' &&
-        github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.head_repository.id == github.event.repository.id))
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.id == github.event.repository.id
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -33,26 +26,19 @@ jobs:
         with:
           result-encoding: string
           script: |
-            if (context.eventName === 'pull_request_target') {
-              return String(context.payload.pull_request.number);
-            }
             const run = context.payload.workflow_run;
-            if (!run.head_branch) return '';
-            // The run's PR array can be empty. Resolve by GitHub's branch and SHA,
-            // with no PR number or deployment metadata read from the artifact.
-            const candidates = await github.paginate(github.rest.pulls.list, {
-              ...context.repo,
-              state: 'all',
-              base: 'main',
-              head: `${context.repo.owner}:${run.head_branch}`,
-              per_page: 100,
+            const signal = /^Firebase preview (build|cleanup) for PR #([1-9][0-9]*)$/.exec(run.display_title);
+            if (!signal) return '';
+            const [, kind, number] = signal;
+            // The title selects a candidate only. Use GitHub's PR state and
+            // repository identity to authorize any operation inside the PR lock.
+            const { data: pr } = await github.rest.pulls.get({
+              ...context.repo, pull_number: Number(number),
             });
-            const matches = candidates.filter(pr =>
-              pr.head.repo?.id === context.payload.repository.id &&
-              pr.head.sha === run.head_sha
-            );
-            const pr = matches.find(pr => pr.state === 'open') ?? matches[0];
-            return pr ? String(pr.number) : '';
+            if (pr.head.repo?.id !== context.payload.repository.id) return '';
+            if (kind === 'build' &&
+                (pr.head.sha !== run.head_sha || pr.head.ref !== run.head_branch)) return '';
+            return String(pr.number);
 
   reconcile:
     needs: identify
@@ -94,6 +80,7 @@ jobs:
               per_page: 100,
             });
             const run = runs.find(run =>
+              run.display_title === `Firebase preview build for PR #${pr.number}` &&
               run.head_sha === pr.head.sha &&
               run.head_repository?.id === context.payload.repository.id &&
               (!run.pull_requests?.length ||
