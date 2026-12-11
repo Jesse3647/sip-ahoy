@@ -213,6 +213,9 @@
       #launch-mark {
         font-size: 48px;
       }
+      .launch-on-reveal #launch:not(.animating) #launch-mark {
+        visibility: hidden;
+      }
       #launch-dot {
         position: relative;
         display: inline-block;
@@ -282,6 +285,12 @@
           matchMedia("(display-mode: standalone)").matches)
       ) {
         document.documentElement.classList.add("launching");
+        if (
+          /iPhone|iPod/i.test(navigator.userAgent) &&
+          !matchMedia("(prefers-reduced-motion: reduce)").matches
+        ) {
+          document.documentElement.classList.add("launch-on-reveal");
+        }
       }
     </script>
     <title>SipAhoy · Cruise drink tracker</title>
@@ -300,6 +309,10 @@
     <script>
       if (document.documentElement.classList.contains("launching")) {
         const splash = document.getElementById("launch");
+        const mark = document.getElementById("launch-mark");
+        const dot = document.getElementById("launch-dot");
+        const pinWordmark =
+          document.documentElement.classList.contains("launch-on-reveal");
         const error = document.getElementById("launch-error");
         const showRetry = () => {
           error.hidden = false;
@@ -334,13 +347,17 @@
               events.abort();
               splash.remove();
             };
+            let ballOrigin;
             const sizeBall = () => {
               const bounds = splash.getBoundingClientRect();
-              const dot = document
-                .getElementById("launch-dot")
-                .getBoundingClientRect();
-              const x = dot.left - bounds.left + dot.width / 2;
-              const y = dot.bottom - bounds.top - dot.height * 0.18;
+              if (!pinWordmark || !ballOrigin) {
+                const period = dot.getBoundingClientRect();
+                ballOrigin = {
+                  x: period.left - bounds.left + period.width / 2,
+                  y: period.bottom - bounds.top - period.height * 0.18,
+                };
+              }
+              const { x, y } = ballOrigin;
               // Measure from the period to the farthest corner, including a pixel for antialiasing.
               const radius = Math.hypot(
                 Math.max(x, bounds.width - x),
@@ -353,13 +370,27 @@
               );
             };
             const start = () => {
-              // Give the static wordmark a paint before moving it, even on a cached launch.
+              // Let the app layout settle before revealing or moving the wordmark.
               requestAnimationFrame(() =>
                 requestAnimationFrame(() => {
-                  if (splash.isConnected && !document.hidden) {
-                    sizeBall();
-                    splash.classList.add("animating");
+                  if (
+                    !splash.isConnected ||
+                    document.hidden ||
+                    splash.classList.contains("animating")
+                  )
+                    return;
+                  if (pinWordmark) {
+                    const bounds = splash.getBoundingClientRect();
+                    const logo = mark.getBoundingClientRect();
+                    // iOS can resize the viewport during launch. Keep the
+                    // visible wordmark in place for the duration of the reveal.
+                    mark.style.left = `${logo.left - bounds.left}px`;
+                    mark.style.top = `${logo.top - bounds.top}px`;
+                    mark.style.position = "absolute";
+                    ballOrigin = undefined;
                   }
+                  sizeBall();
+                  splash.classList.add("animating");
                 }),
               );
             };

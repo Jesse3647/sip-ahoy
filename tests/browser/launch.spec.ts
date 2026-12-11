@@ -113,6 +113,63 @@ for (const [platform, device] of [
   });
 }
 
+test("keeps the iPhone wordmark hidden until it can animate without a layout jump", async ({
+  page,
+}) => {
+  const { userAgent, viewport } = devices["iPhone 13"];
+  await page.addInitScript((agent) => {
+    Object.defineProperty(navigator, "userAgent", { value: agent });
+  }, userAgent);
+  await emulateInstalledMode(page, "navigator.standalone");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize(viewport);
+  let release!: () => void;
+  const bundle = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/assets/*.js", async (route) => {
+    await bundle;
+    await route.continue();
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  const splash = page.locator("#launch");
+  const mark = page.locator("#launch-mark");
+  await expect(splash).toBeVisible();
+  await expect(mark).toBeHidden();
+
+  const height = viewport.height - 40;
+  await page.setViewportSize({ width: viewport.width, height });
+  await splash.evaluate((el) => {
+    const observer = new MutationObserver(() => {
+      if (!el.classList.contains("animating")) return;
+      observer.disconnect();
+      el.getAnimations()
+        .find(
+          (animation) =>
+            animation instanceof CSSAnimation &&
+            animation.animationName === "launch-reveal",
+        )
+        ?.pause();
+    });
+    observer.observe(el, { attributes: true, attributeFilter: ["class"] });
+  });
+  release();
+  await expect(mark).toBeVisible();
+  const position = (await mark.boundingBox())!;
+  expect(position.y + position.height / 2).toBeCloseTo(height / 2);
+  const readOrigin = () =>
+    splash.evaluate((el) => el.style.getPropertyValue("--ball-origin"));
+  const origin = await readOrigin();
+
+  await page.setViewportSize({ width: viewport.width, height: height - 30 });
+  const resizedPosition = (await mark.boundingBox())!;
+  expect(resizedPosition.x).toBeCloseTo(position.x);
+  expect(resizedPosition.y).toBeCloseTo(position.y);
+  expect(await readOrigin()).toBe(origin);
+  await page.keyboard.press("Escape");
+  await expect(splash).toHaveCount(0);
+});
+
 test.describe("cached iPhone cold launch", () => {
   test.use({
     userAgent: devices["iPhone 13"].userAgent,

@@ -116,7 +116,7 @@ This README is the project ledger. Update the milestone checkboxes and progress 
 
 ## Installed phone and Mac startup
 
-Installed phone and Mac apps open on pale lavender (`#F1EEFF`). On supported iPhone sizes, iOS shows a solid lavender screen before the app starts. The page then renders and animates the wordmark. Android Chrome uses its own splash layout with the existing manifest icon and lavender background. Other platforms that consume the shared manifest can also use this color.
+Installed phone and Mac apps open on pale lavender (`#F1EEFF`). On supported iPhone sizes, iOS shows a solid lavender screen before the app starts. On iPhone, the web splash reveals the wordmark when the handoff animation begins and holds its position through the reveal. Android Chrome uses its own splash layout with the existing manifest icon and lavender background. Other platforms that consume the shared manifest can also use this color.
 
 On Mac, Safari apps added to the Dock and installed Chrome apps show the splash from the first page render. macOS controls the initial window frame. Opening the site in a browser tab uses the usual loading view.
 
