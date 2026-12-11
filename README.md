@@ -27,7 +27,7 @@ Create a dedicated Firebase project on the **Spark** plan and provision its defa
 In this repository’s **Settings → Secrets and variables → Actions**, add:
 
 - Repository variable `FIREBASE_PROJECT_ID` with the dedicated preview project ID.
-- Repository secret `FIREBASE_SERVICE_ACCOUNT` with a JSON key for a dedicated service account on that project. Grant **Firebase Hosting Admin** (`roles/firebasehosting.admin`) on the preview project. Avoid Owner and Editor roles. Keep the key out of source control and rotate it when needed.
+- Repository secret `FIREBASE_SERVICE_ACCOUNT` with a JSON key for a dedicated service account on that project. Grant **Firebase Hosting Admin** (`roles/firebasehosting.admin`) and **API Keys Viewer** (`roles/serviceusage.apiKeysViewer`) on the preview project for CLI deployments. Avoid Owner and Editor roles. Keep the key out of source control and rotate it when needed. [Firebase service account setup](https://github.com/FirebaseExtended/action-hosting-deploy/blob/main/docs/service-account.md)
 
 Same-repository PRs to `main` build the exact head commit with locked npm dependencies and Vite’s root base path. A separate workflow uses the static build artifact to reconcile the channel and maintain one PR comment. Firebase authentication is confined to the Hosting steps. Fork PRs still run the existing Pages validation. Enable both preview workflows on `main` before the first preview test.
 
