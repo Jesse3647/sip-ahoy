@@ -4450,7 +4450,7 @@ dialog[data-closing="true"] {
 }
 .sailor-closeup {
   margin: 0;
-  width: min(50%, calc(83.333cqh - 20px));
+  width: min(50%, 58cqh);
   min-width: 0;
   position: relative;
 }
@@ -4469,14 +4469,11 @@ dialog[data-closing="true"] {
   left: -10%;
   aspect-ratio: 1;
 }
-.sailor-face > .character-portrait {
-  width: 100%;
-}
 .sailor-face .emotion-symbol {
   display: none;
 }
 .portrait-crew[data-count="1"] .sailor-closeup {
-  width: min(64%, calc(100cqh - 24px));
+  width: min(64%, 72cqh);
   max-width: 300px;
 }
 .portrait-crew[data-count="3"] .sailor-closeup {
@@ -4503,9 +4500,6 @@ dialog[data-closing="true"] {
   .sailor-blink {
     animation: sailor-eyelids var(--blink-duration) step-end infinite;
     animation-delay: var(--blink-delay);
-  }
-  .sailing-scene[data-active="false"] .sailor-blink {
-    animation-play-state: paused;
   }
   @keyframes sailor-eyelids {
     0%,
@@ -4567,7 +4561,7 @@ dialog[data-closing="true"] {
   .portrait-crew[data-count="4"] .sailor-closeup:nth-child(-n + 2),
   .portrait-crew[data-count="3"] .sailor-closeup:first-child {
     bottom: 48px;
-    width: min(36%, calc(58.333cqh - 20px));
+    width: min(36%, calc(49cqh - 20px));
     z-index: 1;
   }
   .portrait-crew[data-count="4"] .sailor-closeup:first-child {

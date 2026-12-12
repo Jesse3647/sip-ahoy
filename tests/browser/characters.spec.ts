@@ -201,7 +201,7 @@ test("live reactions update per sailor after saves and removals", async ({
   );
 });
 
-test("sailor close-ups respond to greetings, blink without body motion, and stay available offline", async ({
+test("sailor close-ups respond to greetings, blink while performing, and stay available offline", async ({
   page,
   context,
 }) => {
