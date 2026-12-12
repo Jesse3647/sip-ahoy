@@ -1,11 +1,19 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Heart, Sparkles, Waves, Sun, Music, Star } from "lucide-react";
 import { characterFor, moods, sailorReaction } from "../characters";
 import type { Scene } from "../scenes";
 import type { Entry, Traveler } from "../model";
 import { CharacterPortrait } from "./CharacterPortrait";
 import { SailorBlink } from "./SailorBlink";
 
-/** A quiet portrait on this opening's backdrop. New logs bring their sailor into focus. */
+const greetings = {
+  skipper: { Icon: Star, color: "#ffb633", interval: 6.1 },
+  sunny: { Icon: Sun, color: "#ff983e", interval: 8.2 },
+  pip: { Icon: Heart, color: "#f35078", interval: 4.9 },
+  finn: { Icon: Waves, color: "#1aaace", interval: 5.5 },
+  clawdia: { Icon: Music, color: "#e54f85", interval: 4.4 },
+  pearl: { Icon: Sparkles, color: "#9852db", interval: 7.2 },
+};
 export function SailingScene({
   scene,
   crew,
@@ -20,6 +28,15 @@ export function SailingScene({
   selectedId?: string;
 }) {
   const [active, setActive] = useState(false);
+  const [greeting, setGreeting] = useState<{
+    id: string;
+    sequence: number;
+  } | null>(null);
+  useEffect(() => {
+    if (!greeting) return;
+    const timer = window.setTimeout(() => setGreeting(null), 1600);
+    return () => window.clearTimeout(timer);
+  }, [greeting]);
   const stage = useRef<HTMLDivElement>(null);
   const selected = crew.find((sailor) => sailor.id === selectedId) ?? crew[0];
   // Always include the selected sailor; mobile uses two rows for larger crews.
@@ -60,6 +77,8 @@ export function SailingScene({
         {visibleCrew.map((sailor, index) => {
           const { mood } = sailorReaction(sailor, entries, now);
           const characterId = characterFor(sailor);
+          const { Icon, color, interval } = greetings[characterId];
+          const responding = greeting?.id === sailor.id;
           return (
             <figure
               className="sailor-closeup"
@@ -69,23 +88,45 @@ export function SailingScene({
                   ? sailor.name
                   : `${sailor.name} · ${moods[mood].label}`
               }
+              data-greeting={responding}
+              data-wink={mood !== "merry"}
               data-selected={sailor.id === selected?.id}
               style={
                 {
                   "--blink-delay": `${index * -3.7}s`,
-                  "--blink-duration": `${7.4 + index * 1.9}s`,
+                  "--blink-duration": `${interval + index * 0.4}s`,
                 } as CSSProperties
               }
             >
               <div className="sailor-crop">
-                <div className="sailor-face">
+                <button
+                  type="button"
+                  className="sailor-face"
+                  aria-label={`Say hello to ${sailor.name}`}
+                  onClick={() =>
+                    setGreeting((previous) => ({
+                      id: sailor.id,
+                      sequence: (previous?.sequence ?? 0) + 1,
+                    }))
+                  }
+                >
                   <CharacterPortrait
                     characterId={characterId}
                     mood={mood}
                     decorative
                   />
                   <SailorBlink characterId={characterId} mood={mood} />
-                </div>
+                  {responding && (
+                    <Icon
+                      key={greeting.sequence}
+                      className="sailor-hello"
+                      aria-hidden="true"
+                      color="white"
+                      fill={color}
+                      style={{ backgroundColor: color }}
+                    />
+                  )}
+                </button>
               </div>
             </figure>
           );

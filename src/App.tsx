@@ -794,6 +794,13 @@ export default function App() {
                 <>
                   <section className="hero hero-with-scene">
                     <div className="hero-copy">
+                      <span className="voyage-status">
+                        {today < sailing.start
+                          ? "Upcoming sailing"
+                          : today > sailing.end
+                            ? "Sailing complete"
+                            : `Day ${1 + (Date.parse(today) - Date.parse(sailing.start)) / 86400000} of ${days(sailing)}`}
+                      </span>
                       <h2>{sailing.name}</h2>
                       <p>
                         <Ship size={16} />
