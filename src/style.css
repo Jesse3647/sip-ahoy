@@ -921,6 +921,7 @@ button.log-row:hover .log-description h3 {
 }
 .passport-banner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 21px;
   background: #e9e5ff;
@@ -935,9 +936,33 @@ button.log-row:hover .log-description h3 {
   margin-top: 9px;
   color: var(--muted);
 }
-.passport-banner > span {
+.passport-filters {
+  display: flex;
   margin-left: auto;
-  font-size: 12px;
+  padding: 4px;
+  background: #fff;
+  border-radius: 14px;
+}
+.passport-filters button {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: #4e3a83;
+  font-weight: 600;
+}
+.passport-filters button:hover {
+  background: #f4efff;
+}
+.passport-filters button[aria-pressed="true"] {
+  background: #67449a;
+  color: white;
+}
+.no-matches {
+  text-align: center;
+  padding-bottom: 18px;
 }
 .passport-grid {
   display: grid;
@@ -2658,7 +2683,11 @@ dialog form > .button.full {
   .passport-banner h2 {
     font-size: 26px;
   }
-  .passport-banner > span {
+  .passport-filters button {
+    padding: 0 6px;
+    font-size: 13px;
+  }
+  .passport-filters {
     margin-left: 0;
     flex-basis: 100%;
   }

@@ -180,6 +180,9 @@ export default function App() {
     };
   }, [reactionNow, snapshot.data.entries]);
   const [search, setSearch] = useState("");
+  const [discovery, setDiscovery] = useState<"All" | "Tried" | "Not tried">(
+    "All",
+  );
   const [filter, setFilter] = useState("all");
   const [online, setOnline] = useState(navigator.onLine);
   const [offlineState, setOfflineState] = useState<
@@ -250,6 +253,7 @@ export default function App() {
   }, []);
   // Reset before the new page can receive input, so a delayed effect cannot erase its first search.
   useLayoutEffect(() => {
+    setDiscovery("All");
     setSearch("");
     setFilter("all");
     setMenuLimit(36);
@@ -408,7 +412,8 @@ export default function App() {
 
   const retail = entries.reduce((n, e) => n + e.priceCents, 0);
   const covered = entries.reduce((n, e) => n + e.coveredCents, 0);
-  const unique = new Set(entries.map((e) => e.drinkId)).size;
+  const discoveredIds = new Set(entries.map((e) => e.drinkId));
+  const unique = discoveredIds.size;
   const selectedEntries = entries.filter(
     (e) =>
       (filter === "all" || e.travelerId === filter) &&
@@ -418,8 +423,38 @@ export default function App() {
         .includes(search.trim().toLocaleLowerCase()),
   );
   const selectedSailor = crew.find((t) => t.id === selectedSailorId) ?? crew[0];
-  const catalogMatches = filterDrinks(drinks, search, filter);
-  const discoveredIds = new Set(entries.map((e) => e.drinkId));
+  const matches = filterDrinks(drinks, search, filter);
+  const catalogMatches =
+    page === "Drink passport" && discovery !== "All"
+      ? matches.filter(
+          (d) => discoveredIds.has(d.id) === (discovery === "Tried"),
+        )
+      : matches;
+  const triedOnMenu = drinks.filter((d) => discoveredIds.has(d.id)).length;
+
+  function renderNoMatches(message: string) {
+    return (
+      <div className="no-matches">
+        <Empty text={message} />
+        {(search || filter !== "all" || discovery !== "All") && (
+          <button
+            className="button secondary"
+            onClick={() => {
+              setSearch("");
+              setFilter("all");
+              setDiscovery("All");
+              setMenuLimit(36);
+              document
+                .querySelector<HTMLInputElement>(".toolbar input[type=search]")
+                ?.focus();
+            }}
+          >
+            Reset filters
+          </button>
+        )}
+      </div>
+    );
+  }
   /** Renders the shared search/category controls used by the menu and passport views. */
   function renderCatalogControls(label: string) {
     return (
@@ -446,7 +481,10 @@ export default function App() {
             <option key={c}>{c}</option>
           ))}
         </select>
-        <span className="muted small">{catalogMatches.length} drinks</span>
+        <span role="status" className="muted small">
+          {catalogMatches.length}{" "}
+          {catalogMatches.length === 1 ? "drink" : "drinks"}
+        </span>
       </div>
     );
   }
@@ -934,34 +972,36 @@ export default function App() {
                       {selectedEntries.length} drinks
                     </span>
                   </div>
-                  {selectedEntries.length ? (
-                    selectedEntries.map((e) => (
-                      <div className="log-with-actions" key={e.id}>
-                        <LogRow
-                          entry={e}
-                          traveler={crew.find((t) => t.id === e.travelerId)}
-                          onClick={() => openLogEditor(e)}
-                        />
-                        <button
-                          className="icon-btn danger"
-                          aria-label={`Delete ${e.name}`}
-                          disabled={busy || fatal}
-                          onClick={() => {
-                            setError("");
-                            setModal({
-                              type: "delete-log",
-                              sailingId: sailing.id,
-                              entry: e,
-                            });
-                          }}
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    ))
-                  ) : (
-                    <Empty text="No matching drink logs." />
-                  )}
+                  {selectedEntries.length
+                    ? selectedEntries.map((e) => (
+                        <div className="log-with-actions" key={e.id}>
+                          <LogRow
+                            entry={e}
+                            traveler={crew.find((t) => t.id === e.travelerId)}
+                            onClick={() => openLogEditor(e)}
+                          />
+                          <button
+                            className="icon-btn danger"
+                            aria-label={`Delete ${e.name}`}
+                            disabled={busy || fatal}
+                            onClick={() => {
+                              setError("");
+                              setModal({
+                                type: "delete-log",
+                                sailingId: sailing.id,
+                                entry: e,
+                              });
+                            }}
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      ))
+                    : renderNoMatches(
+                        entries.length
+                          ? "No matching drink logs."
+                          : "No drinks logged on this sailing yet.",
+                      )}
                 </section>
               )}
               {page === "Drink passport" && (
@@ -969,14 +1009,46 @@ export default function App() {
                   <div className="passport-banner">
                     <Compass size={38} />
                     <div>
-                      <h2>{unique} drinks tried</h2>
-                      <p>Your logged drinks and community menu references.</p>
+                      <h2>
+                        {unique} {unique === 1 ? "drink" : "drinks"} tried
+                      </h2>
+                      <p>
+                        {triedOnMenu} of {drinks.length} menu drinks logged this
+                        sailing
+                      </p>
                     </div>
-                    <span>
-                      {unique} / {drinks.length} on your menu
-                    </span>
+                    <div
+                      role="group"
+                      aria-label="Filter passport"
+                      className="passport-filters"
+                    >
+                      {(["All", "Tried", "Not tried"] as const).map(
+                        (status) => (
+                          <button
+                            key={status}
+                            aria-pressed={status === discovery}
+                            onClick={() => {
+                              setDiscovery(status);
+                              setMenuLimit(36);
+                            }}
+                          >
+                            {status}
+                          </button>
+                        ),
+                      )}
+                    </div>
                   </div>
                   {renderCatalogControls("Search drink passport")}
+                  {!catalogMatches.length &&
+                    renderNoMatches(
+                      search || filter !== "all"
+                        ? "No drinks match these filters."
+                        : discovery === "Tried"
+                          ? "No drinks from this menu logged yet."
+                          : discovery === "Not tried"
+                            ? "You’ve tried every drink on this menu."
+                            : "No drinks on this menu.",
+                    )}
                   <div className="passport-grid">
                     {[...catalogMatches]
                       .sort(
@@ -1129,9 +1201,10 @@ export default function App() {
                       Show more drinks
                     </button>
                   )}
-                  {!catalogMatches.length && (
-                    <Empty text="No matching drinks. Add a drink to your menu." />
-                  )}
+                  {!catalogMatches.length &&
+                    renderNoMatches(
+                      "No matching drinks. Try another search or add a drink to your menu.",
+                    )}
                   <section className="card venues-card">
                     <SectionTitle title="Venues" />
                     {shipVenueInfo[sailing.ship] && (

@@ -68,3 +68,38 @@ test("clear buttons reset each search, keep filters and input focus, and never s
   await navigate(page, "Drink log");
   await expect(page.locator(".log-row")).toHaveCount(18);
 });
+
+test("passport discovery combines with search and resets on navigation", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Take a look with sample data" })
+    .click();
+  await navigate(page, "Drink passport");
+  const filters = page.getByRole("group", { name: "Filter passport" });
+  await filters.getByRole("button", { name: "Tried", exact: true }).click();
+  await expect(page.locator(".passport-stamp")).toHaveCount(9);
+  await expect(page.locator(".untried")).toHaveCount(0);
+  const search = page.getByLabel("Search drink passport");
+  await search.fill("Aperol Spritz");
+  await expect(page.locator(".passport-stamp")).toHaveCount(1);
+  await filters.getByText("Not tried").click();
+  await expect(page.getByText("No drinks match these filters.")).toBeVisible();
+  await page.getByRole("button", { name: "Reset filters" }).click();
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("");
+  await expect(filters.getByText("All")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await filters.getByText("Not tried").click();
+  await expect(page.locator(".passport-stamp.untried")).toHaveCount(36);
+  await navigate(page, "Drink log");
+  await navigate(page, "Drink passport");
+  await expect(filters.getByText("All")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
