@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Check, Clock3, Plus } from "lucide-react";
 import { categories, money, type Drink, type Entry } from "./model";
 import { drinkPrice, filterDrinks, recentDrinks } from "./catalog";
@@ -44,6 +44,7 @@ export function DrinkPicker({
   onAllShips,
   hasShipMenu,
 }: DrinkPickerProps) {
+  const selection = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [atVenue, setAtVenue] = useState(false);
@@ -59,6 +60,8 @@ export function DrinkPicker({
   /** Accepts an explicit choice, then resets browsing without preselecting another item. */
   function pick(d: Drink) {
     onSelect(d);
+    // Bring the selection back into view after a long results list collapses.
+    requestAnimationFrame(() => selection.current?.focus());
     setBrowsing(false);
     setQuery("");
     setCategory("all");
@@ -70,7 +73,41 @@ export function DrinkPicker({
   };
   return (
     <section className="drink-picker" aria-label="Choose a drink">
-      {recent.length > 0 && (
+      {selected && (
+        <div className="selected-drink" ref={selection} tabIndex={-1}>
+          <div>
+            <small>SELECTED DRINK</small>
+            <strong>{selected.name}</strong>
+            <DrinkDescription drink={selected} />
+            <span>
+              {selected.category} · {price(selected)}
+            </span>
+          </div>
+          <Check size={18} />
+        </div>
+      )}
+      <SearchField
+        className="picker-search"
+        label="Search drinks"
+        placeholder="Search drinks, brands, or bars…"
+        value={query}
+        onFocus={() => setBrowsing(true)}
+        onChange={(value) => {
+          setQuery(value);
+          setLimit(12);
+          setBrowsing(true);
+        }}
+      >
+        <button
+          type="button"
+          className="plain"
+          aria-expanded={browsing}
+          onClick={() => setBrowsing(!browsing)}
+        >
+          {browsing ? "Close" : "Browse"}
+        </button>
+      </SearchField>
+      {!browsing && recent.length > 0 && (
         <div className="recent-drinks">
           <div className="picker-label">
             <Clock3 size={14} />
@@ -95,44 +132,6 @@ export function DrinkPicker({
           </div>
         </div>
       )}
-      {selected ? (
-        <div className="selected-drink">
-          <div>
-            <small>SELECTED DRINK</small>
-            <strong>{selected.name}</strong>
-            <DrinkDescription drink={selected} />
-            <span>
-              {selected.category} · {price(selected)}
-            </span>
-          </div>
-          <Check size={18} />
-        </div>
-      ) : (
-        <p className="drink-selection-prompt">
-          Select a drink from your recents or search the menu.
-        </p>
-      )}
-      <SearchField
-        className="picker-search"
-        label="Search drinks"
-        placeholder="Search drinks, brands, or bars…"
-        value={query}
-        onFocus={() => setBrowsing(true)}
-        onChange={(value) => {
-          setQuery(value);
-          setLimit(30);
-          setBrowsing(true);
-        }}
-      >
-        <button
-          type="button"
-          className="plain"
-          aria-expanded={browsing}
-          onClick={() => setBrowsing(!browsing)}
-        >
-          {browsing ? "Close" : "Browse"}
-        </button>
-      </SearchField>
       {browsing && (
         <div className="drink-browser">
           <div className="picker-filters">
@@ -143,7 +142,7 @@ export function DrinkPicker({
                 value={category}
                 onChange={(e) => {
                   setCategory(e.target.value);
-                  setLimit(30);
+                  setLimit(12);
                 }}
               >
                 <option value="all">All categories</option>
@@ -207,7 +206,7 @@ export function DrinkPicker({
             <button
               type="button"
               className="plain show-more"
-              onClick={() => setLimit(limit + 30)}
+              onClick={() => setLimit(limit + 12)}
             >
               Show more ({results.length} matches)
             </button>

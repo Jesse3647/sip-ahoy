@@ -1,0 +1,104 @@
+import { test, expect } from "@playwright/test";
+
+test.beforeEach(async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Take a look with sample data" })
+    .click();
+});
+
+test("drink choices wrap and only the fields scroll, including during search", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "Log a drink" }).click();
+  const dialog = page.getByRole("dialog", { name: "Log a drink" });
+  const fields = dialog.locator(".log-fields");
+  const save = dialog.getByRole("button", { name: "Save drink" });
+  const header = dialog.getByRole("heading");
+  await expect(fields).toHaveCSS("overscroll-behavior-y", "none");
+  await expect(dialog.locator(".recent-chips button")).toHaveCount(6);
+  for (const [width, height] of [
+    [390, 844],
+    [320, 568],
+    [667, 375],
+    [1280, 800],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const top = (await header.boundingBox())!.y;
+    const bottom = (await save.boundingBox())!.y;
+    for (const selector of [".recent-chips", ".picker-results"]) {
+      if (selector === ".picker-results")
+        await dialog.getByRole("button", { name: "Browse" }).click();
+      const list = dialog.locator(selector);
+      expect(
+        await list.evaluate(
+          (el) =>
+            el.scrollWidth <= el.clientWidth &&
+            el.scrollHeight <= el.clientHeight,
+        ),
+      ).toBe(true);
+      expect(
+        await fields.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+    }
+    await fields.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    expect(await fields.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect((await header.boundingBox())!.y).toBe(top);
+    expect((await save.boundingBox())!.y).toBe(bottom);
+    await expect(save).toBeInViewport();
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  }
+  await dialog.getByRole("button", { name: "Browse" }).click();
+  await dialog.locator(".picker-results button").last().click();
+  await expect(dialog.locator(".selected-drink")).toBeInViewport();
+});
+
+test("a waiting service worker respects an open draft and can be deferred and applied", async ({
+  page,
+}) => {
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await page.reload();
+  await page.getByRole("button", { name: "Log a drink" }).click();
+  const price = page.getByLabel("Menu price · USD", { exact: true });
+  await price.fill("7.50");
+  // Changing the script URL installs the same build as a waiting update.
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.register("/sw.js?update-test");
+  });
+  const reopen = page.getByRole("button", {
+    name: "Update",
+    exact: true,
+    includeHidden: true,
+  });
+  await expect(reopen).toBeAttached();
+  const prompt = page.getByRole("dialog", { name: "Update ready!" });
+  await expect(prompt).toHaveCount(0);
+  await expect(price).toHaveValue("7.50");
+  await page.keyboard.press("Escape");
+  await expect(prompt).toBeVisible();
+  await expect(prompt.locator(".update-buoy")).toHaveCSS(
+    "animation-name",
+    "buoy-bob",
+  );
+  await prompt.getByRole("button", { name: "Later" }).click();
+  await expect(prompt).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await reopen.click();
+  await expect(prompt.locator(".update-buoy")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  const reload = page.waitForEvent(
+    "framenavigated",
+    (frame) => frame === page.mainFrame(),
+  );
+  await prompt.getByRole("button", { name: "Update app" }).click();
+  await reload;
+  await expect(page.locator(".stat").first().locator("strong")).toHaveText(
+    "18",
+  );
+});
