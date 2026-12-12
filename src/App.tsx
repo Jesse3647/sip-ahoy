@@ -45,6 +45,7 @@ import {
 import { read, write, type Snapshot } from "./storage";
 import { UpdatePrompt } from "./components/UpdatePrompt";
 import { CrewList } from "./components/CrewList";
+import { warmCrew } from "./artwork";
 import { SailingPicker } from "./components/SailingPicker";
 import { SailingForm } from "./forms/SailingForm";
 import { TravelerForm } from "./forms/TravelerForm";
@@ -207,6 +208,9 @@ export default function App() {
         controlled,
       );
   }, []);
+  useEffect(() => {
+    if (loaded && offlineState === "ready") warmCrew();
+  }, [loaded, offlineState]);
   const [allShips, setAllShips] = useState(false);
   const [menuLimit, setMenuLimit] = useState(36);
   /** Notifies other local tabs to reload; persistence remains in IndexedDB. */

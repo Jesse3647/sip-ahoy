@@ -1,3 +1,4 @@
+import { characterUrl } from "../artwork";
 import { useId, type CSSProperties } from "react";
 import type { CharacterId, CharacterMood } from "../characters";
 
@@ -195,7 +196,7 @@ export function SailorRig({
       <defs>
         <image
           id={id}
-          href={import.meta.env.BASE_URL + "characters/" + characterId + ".png"}
+          href={characterUrl(characterId)}
           width="768"
           height="768"
         />

@@ -1,3 +1,4 @@
+import { prepareCharacter } from "../artwork";
 import { useEffect, useRef, useState } from "react";
 import {
   characters,
@@ -21,11 +22,32 @@ export function Skipper({
   cycleCharacters?: boolean;
 }) {
   const [cycleIndex, setCycleIndex] = useState(0);
+  const nextReady = useRef<number | null>(null);
   const [fading, setFading] = useState(false);
   const [greeting, setGreeting] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const displayedId = cycleCharacters ? characterIds[cycleIndex] : characterId;
   const character = characters[displayedId];
+  useEffect(() => {
+    if (!cycleCharacters) return;
+    nextReady.current = null;
+    let current = true;
+    async function prepareNext() {
+      for (let offset = 1; offset < characterIds.length; offset++) {
+        const next = (cycleIndex + offset) % characterIds.length;
+        const ready = await prepareCharacter(characterIds[next]);
+        if (!current) return;
+        if (ready) {
+          nextReady.current = next;
+          return;
+        }
+      }
+    }
+    void prepareNext();
+    return () => {
+      current = false;
+    };
+  }, [cycleCharacters, cycleIndex]);
   useEffect(() => {
     if (!greeting) return;
     const timer = window.setTimeout(() => setGreeting(false), 2600);
@@ -43,9 +65,11 @@ export function Skipper({
       setFading(false);
       if (!inView || document.hidden || motion.matches) return;
       interval = window.setInterval(() => {
+        const next = nextReady.current;
+        if (next === null) return;
         setFading(true);
         swap = window.setTimeout(() => {
-          setCycleIndex((index) => (index + 1) % characterIds.length);
+          setCycleIndex(next);
           setGreeting(false);
           setFading(false);
         }, 250);

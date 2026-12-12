@@ -1,3 +1,4 @@
+import { characterUrl } from "../artwork";
 import { deckShows } from "./DeckShows";
 import type { CharacterId } from "../characters";
 import type { Activity } from "./program";
@@ -231,11 +232,7 @@ function Photo({ character }: { character: CharacterId }) {
           viewBox="384 0 384 384"
           overflow="hidden"
         >
-          <image
-            href={import.meta.env.BASE_URL + "characters/" + character + ".png"}
-            width="768"
-            height="768"
-          />
+          <image href={characterUrl(character)} width="768" height="768" />
         </svg>
         <path fill={coral} d="M0 39C-6 32 -14 41 0 50C14 41 6 32 0 39" />
       </g>
