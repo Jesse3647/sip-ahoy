@@ -4,6 +4,8 @@ import { characterFor, moods, sailorReaction } from "../characters";
 import type { Scene } from "../scenes";
 import type { Entry, Traveler } from "../model";
 import { CharacterPortrait } from "./CharacterPortrait";
+import { Scenery } from "../scene/Scenery";
+import { CruiseShow } from "../scene/CruiseShow";
 import { SailorBlink } from "./SailorBlink";
 
 const greetings = {
@@ -20,12 +22,18 @@ export function SailingScene({
   entries,
   now,
   selectedId,
+  paused,
+  reducedMotion,
+  onPause,
 }: {
   scene: Scene;
   crew: Traveler[];
   entries: Entry[];
   now: number;
   selectedId?: string;
+  paused: boolean;
+  reducedMotion: boolean;
+  onPause: (paused: boolean) => void;
 }) {
   const [active, setActive] = useState(false);
   const [greeting, setGreeting] = useState<{
@@ -46,6 +54,17 @@ export function SailingScene({
         4,
       )
     : [];
+  const animated =
+    !reducedMotion &&
+    visibleCrew.length > 0 &&
+    typeof Element.prototype.animate === "function" &&
+    typeof ResizeObserver !== "undefined";
+  const playing = active && !paused && animated;
+  const cast = visibleCrew.map((sailor) => ({
+    sailor,
+    characterId: characterFor(sailor),
+    mood: sailorReaction(sailor, entries, now).mood,
+  }));
   useEffect(() => {
     let inView = false;
     const update = () => setActive(inView && !document.hidden);
@@ -64,7 +83,7 @@ export function SailingScene({
     <div
       className="sailing-scene"
       ref={stage}
-      data-active={active}
+      data-active={playing}
       aria-label={`Sailing scene · ${scene.label}`}
       data-scene={scene.id}
     >
@@ -73,10 +92,9 @@ export function SailingScene({
         src={`${import.meta.env.BASE_URL}scenes/${scene.id}.jpg`}
         alt=""
       />
+      {animated && <Scenery venue={scene.id} />}
       <div className="portrait-crew" data-count={visibleCrew.length}>
-        {visibleCrew.map((sailor, index) => {
-          const { mood } = sailorReaction(sailor, entries, now);
-          const characterId = characterFor(sailor);
+        {cast.map(({ sailor, mood, characterId }, index) => {
           const { Icon, color, interval } = greetings[characterId];
           const responding = greeting?.id === sailor.id;
           return (
@@ -110,12 +128,14 @@ export function SailingScene({
                     }))
                   }
                 >
-                  <CharacterPortrait
-                    characterId={characterId}
-                    mood={mood}
-                    decorative
-                  />
-                  <SailorBlink characterId={characterId} mood={mood} />
+                  <span className="sailor-actor">
+                    <CharacterPortrait
+                      characterId={characterId}
+                      mood={mood}
+                      decorative
+                    />
+                    <SailorBlink characterId={characterId} mood={mood} />
+                  </span>
                   {responding && (
                     <Icon
                       key={greeting.sequence}
@@ -132,6 +152,23 @@ export function SailingScene({
           );
         })}
       </div>
+      {animated && (
+        <CruiseShow
+          key={JSON.stringify([
+            scene.id,
+            ...cast.map(({ sailor, mood, characterId }) => [
+              sailor.id,
+              mood,
+              characterId,
+            ]),
+          ])}
+          venue={scene.id}
+          cast={cast.map(({ characterId }) => characterId)}
+          playing={playing}
+          paused={paused}
+          onPause={onPause}
+        />
+      )}
     </div>
   );
 }

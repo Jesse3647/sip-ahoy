@@ -47,6 +47,12 @@ Each sailing is a saved session on this device, with its own travelers, packages
 
 Choose **Your sailings** in the menu (or tap the current sailing picker) to reopen any previous trip or plan another one. Each saved trip has a **Delete sailing** action with confirmation. Deletion removes that trip's travelers and logs; other sailings stay intact, including shared ship menus. Deleting the active trip opens another saved trip, and deleting the final trip returns to onboarding. Export a JSON backup before deleting anything you may want to recover.
 
+## Life on deck
+
+The Overview crew take turns leading short activities at six cruise venues. Tap a sailor to say hello, use **Next activity** for another surprise at the same venue, or choose **Pause scene** to stop the action for this session. Your device’s reduced motion setting keeps the scene still. The activities are decorative and never change the journal.
+
+The cast, backdrop, and props work offline. Each venue’s lineup lives in `src/scene/program.ts`. The Web Animations API coordinates the props and sailor poses on a shared timeline. The scene pauses outside the viewport and when the tab is hidden.
+
 ## License and image credits
 
 SipAhoy's original software is available under the [MIT License](LICENSE), also linked from **Menu → Licenses & Credits**. Third-party dependencies retain their own licenses.

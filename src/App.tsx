@@ -151,6 +151,7 @@ export default function App() {
     travelerName: string;
   } | null>(null);
   const dismissCelebration = useCallback(() => setCelebration(null), []);
+  const [scenePaused, setScenePaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
@@ -835,6 +836,9 @@ export default function App() {
                     </div>
                     <SailingScene
                       scene={openingScene}
+                      paused={scenePaused}
+                      reducedMotion={reducedMotion}
+                      onPause={setScenePaused}
                       key={sailing.id}
                       crew={crew}
                       entries={entries}
