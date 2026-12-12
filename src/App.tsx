@@ -35,7 +35,6 @@ import {
   emptyData,
   money,
   shipCatalog,
-  travelerStats,
   uid,
   type Data,
   type Drink,
@@ -44,6 +43,8 @@ import {
   type Traveler,
 } from "./model";
 import { read, write, type Snapshot } from "./storage";
+import { UpdatePrompt } from "./components/UpdatePrompt";
+import { CrewList } from "./components/CrewList";
 import { SailingPicker } from "./components/SailingPicker";
 import { SailingForm } from "./forms/SailingForm";
 import { TravelerForm } from "./forms/TravelerForm";
@@ -74,7 +75,6 @@ import { SaveCelebration } from "./components/SaveCelebration";
 import {
   characterFor,
   characterIds,
-  moods,
   sailorReaction,
   reactionWindowMs,
   type CharacterId,
@@ -142,6 +142,7 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [sailingPickerOpen, setSailingPickerOpen] = useState(false);
   const [modal, setModal] = useState<Modal>(null);
+  const [updateDeferred, setUpdateDeferred] = useState(false);
   const [notice, setNotice] = useState("");
   const [celebration, setCelebration] = useState<{
     id: string;
@@ -605,6 +606,15 @@ export default function App() {
             >
               <Menu size={23} />
             </button>
+            {needRefresh && (
+              <button
+                className="button secondary update-trigger"
+                aria-haspopup="dialog"
+                onClick={() => setUpdateDeferred(false)}
+              >
+                <ArrowDownToLine size={16} /> Update
+              </button>
+            )}
           </div>
           <div className="top-actions">
             {!online && (
@@ -665,14 +675,6 @@ export default function App() {
               {error} <button onClick={() => location.reload()}>Reload</button>
             </div>
           )}
-          {needRefresh && (
-            <div className="banner">
-              A new version is ready. Save any open form before updating.{" "}
-              <button onClick={() => updateServiceWorker(true)}>
-                Update app
-              </button>
-            </div>
-          )}
           <div className="page-heading">
             <div>
               <h1>{sailing ? page : "Welcome aboard"}</h1>
@@ -686,7 +688,7 @@ export default function App() {
                         ? "See which drinks you’ve tried."
                         : page === "Menus & prices"
                           ? "Search community menus and update your prices."
-                          : "Manage sailings, sailors, and drink packages."}
+                          : "Choose a sailing to see its crew and drink packages."}
                 </p>
               )}
             </div>
@@ -1286,84 +1288,18 @@ export default function App() {
                 </>
               )}
               {page === "Sailing & crew" && (
-                <>
-                  <div className="section-heading">
-                    <div>
-                      <h2>Sailors</h2>
-                      {canChangeCrew && (
-                        <p className="muted">
-                          Manage each sailor’s drink package and costs.
-                        </p>
-                      )}
-                    </div>
-                    {canChangeCrew && (
-                      <button
-                        className="button secondary"
-                        onClick={() => openSailingEditor({ type: "traveler" })}
-                      >
-                        <Plus size={16} /> Add sailor
-                      </button>
-                    )}
-                  </div>
-                  <div className="crew-grid">
-                    {crew.map((t) => {
-                      const stats = travelerStats(t, sailing, entries);
-                      const { mood } = sailorReaction(t, entries, reactionNow);
-                      return (
-                        <SailingCard
-                          className="card crew-card"
-                          key={t.id}
-                          onClick={
-                            canChangeCrew
-                              ? () =>
-                                  openSailingEditor({
-                                    type: "traveler",
-                                    traveler: t,
-                                  })
-                              : undefined
-                          }
-                        >
-                          <CharacterPortrait
-                            characterId={characterFor(t)}
-                            mood={mood}
-                            decorative
-                          />
-                          {mood !== "ready" && (
-                            <span className="crew-mood-label">
-                              {moods[mood].label}
-                            </span>
-                          )}
-                          <h3>{t.name}</h3>
-                          <p>
-                            {t.hasPackage
-                              ? "Drink package"
-                              : "No drink package"}
-                            {t.hasPackage && stats.cost !== null
-                              ? ` · ${money(stats.cost)} drink-only cost${stats.pricing?.estimated ? " (estimate)" : ""}`
-                              : ""}
-                          </p>
-                          <div>
-                            <span>{stats.count} drinks logged</span>
-                            <strong>{money(stats.retail)} menu value</strong>
-                          </div>
-                          {canChangeCrew && (
-                            <small>
-                              Edit sailor & package <ArrowRight size={12} />
-                            </small>
-                          )}
-                        </SailingCard>
-                      );
-                    })}
-                  </div>
-                  <section className="card">
-                    <SectionTitle title="Package comparisons" />
-                    <PackageCards
-                      crew={crew}
-                      sailing={sailing}
-                      entries={entries}
-                    />
-                  </section>
-                </>
+                <CrewList
+                  crew={crew}
+                  sailing={sailing}
+                  entries={entries}
+                  now={reactionNow}
+                  onEdit={
+                    canChangeCrew
+                      ? (traveler) =>
+                          openSailingEditor({ type: "traveler", traveler })
+                      : undefined
+                  }
+                />
               )}
             </>
           )}
@@ -1379,6 +1315,18 @@ export default function App() {
           )}
         </div>
       </main>
+      {needRefresh &&
+        !updateDeferred &&
+        !busy &&
+        !modal &&
+        !sailingPickerOpen &&
+        !menuOpen &&
+        !celebration && (
+          <UpdatePrompt
+            onLater={() => setUpdateDeferred(true)}
+            onUpdate={() => updateServiceWorker(true)}
+          />
+        )}
       {celebration && !modal && (
         <SaveCelebration
           key={celebration.id}
@@ -1544,6 +1492,9 @@ export default function App() {
       )}
       {modal && editorMatchesSailing && (
         <ModalShell
+          className={
+            modal.type === "log" && !logConfirmation ? "log-dialog" : undefined
+          }
           mobileSheet={modal.type === "install"}
           sheetLabel="installation guide"
           title={
@@ -1686,7 +1637,9 @@ export default function App() {
             />
           )}
           {modal.type === "log" && sailing && (
-            <div hidden={logConfirmation}>{renderLogForm(modal)}</div>
+            <div className="log-editor" hidden={logConfirmation}>
+              {renderLogForm(modal)}
+            </div>
           )}
           {logConfirmation && (
             <>

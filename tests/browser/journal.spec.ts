@@ -409,9 +409,11 @@ test("daily and trip bundles show separate paid and drink-only totals, including
   await page.screenshot({ path: "test-results/package-pricing.png" });
   await page.getByRole("button", { name: "Save sailor", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await navigate(page, "Overview");
   await expect(page.locator(".package-numbers").first()).toContainText(
     "$378.40 to break even (estimate)",
   );
+  await navigate(page, "Sailing & crew");
   await page
     .getByRole("button")
     .filter({ has: page.getByRole("heading", { name: "Alex", exact: true }) })
@@ -424,8 +426,11 @@ test("daily and trip bundles show separate paid and drink-only totals, including
   await page.getByRole("button", { name: "Save sailor", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.reload();
-  await navigate(page, "Sailing & crew");
   await expect(page.locator(".package-numbers").first()).toContainText(
+    "$510.00 drink-only cost",
+  );
+  await navigate(page, "Sailing & crew");
+  await expect(page.locator(".crew-card").first()).toContainText(
     "$510.00 drink-only cost",
   );
   await page
@@ -435,6 +440,7 @@ test("daily and trip bundles show separate paid and drink-only totals, including
   await page.getByLabel("Extra 1 non-drink value").fill("");
   await page.getByRole("button", { name: "Save sailor", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await navigate(page, "Overview");
   await expect(page.locator(".package-numbers").first()).toContainText(
     "Bundled extra value not entered",
   );

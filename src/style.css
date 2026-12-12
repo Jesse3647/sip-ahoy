@@ -1098,52 +1098,79 @@ button.menu-item:hover {
   flex: 1;
   min-width: 0;
 }
+.crew-heading {
+  margin: 24px 0 14px;
+}
 .crew-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
-  margin-bottom: 25px;
+  grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
+  gap: 16px;
 }
-.crew-card {
+.crew-empty {
+  text-align: center;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.crew-empty h3 {
+  margin: 8px 0;
+  color: var(--teal);
+}
+.crew-grid .crew-card {
+  display: flex;
+  flex-direction: column;
   text-align: left;
+  padding: 18px;
+  gap: 16px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
 }
 button.crew-card:hover {
-  background: #eef1ff;
-}
-.crew-card .avatar {
-  width: 40px;
-  height: 40px;
-  margin-bottom: 19px;
-  font-size: 15px;
-}
-.crew-card h3 {
-  font-family: var(--display);
-  font-weight: 400;
-  font-size: 23px;
-}
-.crew-card > p {
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 9px;
+  border-color: #aabaff;
 }
 .crew-card > div {
-  display: grid;
-  gap: 6px;
-  font-size: 12px;
-  margin: 24px 0 18px;
+  width: 100%;
 }
-.crew-card > div span {
-  color: var(--muted);
-}
-.crew-card > div strong {
-  font-weight: 500;
-}
-.crew-card > small {
+.crew-identity,
+.crew-edit,
+.crew-package,
+.crew-totals {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  color: var(--muted);
+  gap: 12px;
+}
+.crew-portrait {
+  width: 76px;
+  flex-shrink: 0;
+  border-radius: 24px;
+}
+.crew-identity h3 {
+  color: var(--teal);
+  font: 700 22px var(--display);
+  margin-bottom: 4px;
+}
+.crew-edit {
+  color: var(--cobalt);
+  font-weight: 600;
+  gap: 6px;
+  margin-left: auto;
+  align-self: flex-start;
+  padding: 8px 0 8px 6px;
+}
+.crew-package,
+.crew-totals {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  line-height: 1.45;
+}
+.crew-card strong {
+  color: var(--teal);
+}
+.crew-totals {
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
 }
 dialog {
   width: min(540px, calc(100% - 30px));
@@ -1438,9 +1465,6 @@ textarea::placeholder {
   .hero-bottom button {
     margin-left: 3px;
   }
-  .crew-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 @media (max-width: 960px) {
   .sidebar {
@@ -1627,14 +1651,12 @@ textarea::placeholder {
   margin-bottom: 11px;
 }
 .recent-chips {
-  display: flex;
-  overflow-x: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
   gap: 8px;
-  padding: 0 0 12px;
-  margin-bottom: 9px;
 }
 .recent-chips button {
-  flex: 0 0 auto;
+  overflow-wrap: anywhere;
   border: 1px solid #dfe5f5;
   background: #edf1ff;
   border-radius: 7px;
@@ -1728,8 +1750,6 @@ textarea::placeholder {
   margin: 12px 0 15px;
 }
 .picker-results {
-  max-height: 260px;
-  overflow-y: auto;
   border: 1px solid #dfe5f5;
   border-radius: 6px;
 }
@@ -1823,9 +1843,7 @@ textarea::placeholder {
   .picker-filters {
     gap: 10px;
   }
-  .picker-results {
-    max-height: 220px;
-  }
+
   .picker-checkbox {
     font-size: 12px;
   }
@@ -1839,16 +1857,6 @@ textarea::placeholder {
     font-size: 15px;
     white-space: nowrap;
   }
-}
-
-.drink-selection-prompt {
-  padding: 13px 15px;
-  margin: 0 0 12px;
-  border: 1px dashed #cfdbff;
-  border-radius: 7px;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
 }
 
 .venue-source {
@@ -2234,7 +2242,6 @@ textarea::placeholder {
 }
 .picker-results {
   border-radius: 12px;
-  overscroll-behavior-y: contain;
 }
 .picker-results button {
   padding: 16px 13px;
@@ -2258,12 +2265,8 @@ textarea::placeholder {
 .picker-search .plain {
   font-size: 12px;
 }
-.recent-chips {
-  scroll-snap-type: x proximity;
-}
 .recent-chips button {
   border-radius: 12px;
-  scroll-snap-align: start;
 }
 .recent-chips button span {
   font-size: 13px;
@@ -2277,14 +2280,7 @@ textarea::placeholder {
 .selected-drink .plain {
   flex-shrink: 0;
 }
-.drink-selection-prompt {
-  font-size: 14px;
-}
-.crew-card > p,
-.crew-card > div,
-.crew-card > small {
-  font-size: 13px;
-}
+
 .banner button {
   min-height: 44px;
   white-space: normal;
@@ -2743,9 +2739,6 @@ dialog form > .button.full {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
-  .crew-card {
-    padding: 22px;
-  }
   dialog {
     --gutter: 20px;
     inset: auto 0 0;
@@ -2767,9 +2760,7 @@ dialog form > .button.full {
   .form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .picker-results {
-    max-height: 32dvh;
-  }
+
   .picker-filters {
     gap: 8px;
   }
@@ -3172,8 +3163,7 @@ h2 {
 .stamp-label {
   color: #67449a;
 }
-.passport-stamp h3,
-.crew-card h3 {
+.passport-stamp h3 {
   font-weight: 700;
 }
 .menu-item > strong {
@@ -3675,19 +3665,6 @@ a:focus-visible {
 }
 .avatar-stack .sailor-avatar .character-portrait {
   width: 30px;
-}
-.crew-card > .character-portrait {
-  width: 110px;
-  margin-bottom: 8px;
-}
-.crew-card .crew-mood-label {
-  display: inline-block;
-  padding: 5px 9px;
-  border-radius: 20px;
-  background: #edf1ff;
-  color: #3156cf;
-  font-size: 11px;
-  margin-bottom: 12px;
 }
 .crew-day-control {
   display: flex;
@@ -4761,5 +4738,123 @@ button.sailor-face {
     7% {
       opacity: 1;
     }
+  }
+}
+
+@media (max-width: 700px) {
+  .sailing-switch[data-manage] {
+    flex-wrap: wrap;
+  }
+  .sailing-switch[data-manage] .sailing-picker-trigger {
+    flex-basis: 100%;
+  }
+  .sailing-switch[data-manage] .sailing-picker-copy > strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 15px;
+  }
+  .sailing-switch[data-manage] .sailing-add {
+    flex: 1;
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .sailing-switch[data-manage] .sailing-add span {
+    display: inline;
+  }
+  .crew-grid .crew-card {
+    padding: 14px;
+    gap: 12px;
+  }
+}
+
+.crew-portrait .character-portrait {
+  width: 100%;
+}
+
+/* Only the fields scroll. Keep the heading and submit button out of that viewport. */
+.log-dialog[open],
+.log-dialog .log-editor,
+.log-dialog form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.log-dialog .log-editor,
+.log-dialog form,
+.log-fields {
+  flex: 1;
+}
+.log-dialog {
+  height: min(780px, 92dvh);
+  overflow: hidden;
+  overscroll-behavior: none;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+}
+.log-dialog .modal-head {
+  margin: 0;
+  flex: none;
+}
+.log-dialog form > .button.full {
+  position: static;
+  flex: none;
+  margin-top: 12px;
+  box-shadow: none;
+}
+.log-fields {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+  overflow-wrap: anywhere;
+  scroll-padding-block: 12px;
+  margin-inline: -6px;
+  padding: 18px 6px 8px;
+}
+.log-fields :is(input, select, textarea, .selected-drink > div) {
+  min-width: 0;
+  max-width: 100%;
+}
+.log-fields .recent-drinks {
+  margin-top: 16px;
+}
+.log-fields .picker-label {
+  margin-bottom: 8px;
+}
+.log-fields .recent-chips button {
+  padding: 8px 10px;
+}
+.log-fields .form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 10px;
+}
+/* The native iOS date picker can be wider than half a phone dialog. */
+.log-fields .log-price-date {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+}
+@media (max-width: 359px) {
+  .log-fields .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-height: 480px) {
+  .log-dialog .modal-head {
+    padding-block: 6px;
+  }
+  .log-dialog form > .button.full {
+    min-height: 44px;
+    margin-top: 6px;
+  }
+}
+.header-start .update-trigger {
+  font-size: 13px;
+  gap: 5px;
+  padding: 0 10px;
+  color: var(--cobalt);
+}
+@media (max-width: 400px) {
+  .header-start:has(.update-trigger) {
+    gap: 6px;
+  }
+  .header-start .update-trigger svg {
+    display: none;
   }
 }

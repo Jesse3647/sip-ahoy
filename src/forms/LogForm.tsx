@@ -172,173 +172,179 @@ export function LogForm({
           {errorMessage}
         </p>
       )}
-      <DrinkPicker
-        drinks={drinks}
-        entries={history}
-        travelerId={travelerId}
-        venueId={venueId}
-        venueName={venues.find((v) => v.id === venueId)?.name ?? ""}
-        selected={drink}
-        allShips={allShips}
-        onAllShips={onAllShips}
-        hasShipMenu={hasShipMenu}
-        onSelect={(d) => {
-          setCustom(null);
-          setChosenDrink(d);
-          setDrinkId(d.id);
-          const p = drinkPrice(d, venueId);
-          setPrice(p === null ? "" : (p / 100).toFixed(2));
-          setManual(false);
-        }}
-        onAddCustom={(name) => {
-          setCustom({
-            id: uid(),
-            shipId: sailing.shipId,
-            name: name.slice(0, 100),
-            category: "Cocktail",
-            priceCents: null,
-            eligible: true,
-            venuePrices: {},
-            priceSource: "user",
-          });
-          setPrice("");
-          setManual(false);
-        }}
-      />
-      {custom && (
-        <div className="custom-drink">
-          <Field label="New drink name">
-            <input
-              required
-              maxLength={100}
-              value={custom.name}
-              onChange={(e) => setCustom({ ...custom, name: e.target.value })}
-            />
-          </Field>
-          <Field label="New drink category">
+      <div className="log-fields">
+        <div className="form-grid">
+          <Field label="For whom?">
             <select
-              value={custom.category}
-              onChange={(e) =>
-                setCustom({
-                  ...custom,
-                  category: e.target.value as Drink["category"],
-                })
-              }
+              value={travelerId}
+              onChange={(e) => {
+                setTravelerId(e.target.value);
+                setManual(false);
+              }}
             >
-              {categories.map((c) => (
-                <option key={c}>{c}</option>
+              {crew.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
               ))}
             </select>
           </Field>
-          <p className="footnote">
-            Saved to this ship’s menu when you log the drink.
-          </p>
+          <Field label="Where?">
+            <select
+              value={venueId}
+              onChange={(e) => {
+                setVenueId(e.target.value);
+                updatePrice(drinkId, e.target.value);
+              }}
+            >
+              {venues.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                </option>
+              ))}
+            </select>
+          </Field>
         </div>
-      )}
-      {drink?.community && (
-        <p className="footnote selected-source">
-          {drink.priceSource === "user"
-            ? "Your edited price."
-            : "Community reference price."}{" "}
-          Retrieved {dateLabel(drink.community.retrievedAt)}.{" "}
-          <a href={drink.community.sourceUrl} target="_blank" rel="noreferrer">
-            View menu source
-          </a>
-          {!drink.community.reportedForShip
-            ? " · Not confirmed for this ship."
-            : ""}
-        </p>
-      )}
-      <div className="form-grid">
-        <Field label="For whom?">
-          <select
-            value={travelerId}
-            onChange={(e) => {
-              setTravelerId(e.target.value);
-              setManual(false);
-            }}
-          >
-            {crew.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Where?">
-          <select
-            value={venueId}
-            onChange={(e) => {
-              setVenueId(e.target.value);
-              updatePrice(drinkId, e.target.value);
-            }}
-          >
-            {venues.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </div>
-      <div className="form-grid">
-        <Field label="Menu price · USD">
-          <input
-            inputMode="decimal"
-            value={priceText}
-            onChange={(e) => {
-              setPrice(e.target.value);
-              setManual(false);
-            }}
-            required
-          />
-        </Field>
-        <Field label="Date">
-          <input
-            name="date"
-            type="date"
-            required
-            min={sailing.start}
-            max={sailing.end}
-            defaultValue={defaultDate}
-          />
-        </Field>
-      </div>
-      <p className="footnote">
-        Time is recorded automatically when you save. Change the date for an
-        earlier day.
-      </p>
-      <details className="log-extras" open={!!entry}>
-        <summary>Coverage & notes (optional)</summary>
-        <Field label="Covered by package · USD">
-          <input
-            inputMode="decimal"
-            value={
-              hasManualCoverage
-                ? coverageText
-                : (proposedCoverageCents / 100).toFixed(2)
-            }
-            onChange={(e) => {
-              setManual(true);
-              setCoverage(e.target.value);
-            }}
-            required
-          />
-        </Field>
+        <DrinkPicker
+          drinks={drinks}
+          entries={history}
+          travelerId={travelerId}
+          venueId={venueId}
+          venueName={venues.find((v) => v.id === venueId)?.name ?? ""}
+          selected={drink}
+          allShips={allShips}
+          onAllShips={onAllShips}
+          hasShipMenu={hasShipMenu}
+          onSelect={(d) => {
+            setCustom(null);
+            setChosenDrink(d);
+            setDrinkId(d.id);
+            const p = drinkPrice(d, venueId);
+            setPrice(p === null ? "" : (p / 100).toFixed(2));
+            setManual(false);
+          }}
+          onAddCustom={(name) => {
+            setCustom({
+              id: uid(),
+              shipId: sailing.shipId,
+              name: name.slice(0, 100),
+              category: "Cocktail",
+              priceCents: null,
+              eligible: true,
+              venuePrices: {},
+              priceSource: "user",
+            });
+            setPrice("");
+            setManual(false);
+          }}
+        />
+        {custom && (
+          <div className="custom-drink">
+            <Field label="New drink name">
+              <input
+                required
+                maxLength={100}
+                value={custom.name}
+                onChange={(e) => setCustom({ ...custom, name: e.target.value })}
+              />
+            </Field>
+            <Field label="New drink category">
+              <select
+                value={custom.category}
+                onChange={(e) =>
+                  setCustom({
+                    ...custom,
+                    category: e.target.value as Drink["category"],
+                  })
+                }
+              >
+                {categories.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </Field>
+            <p className="footnote">
+              Saved to this ship’s menu when you log the drink.
+            </p>
+          </div>
+        )}
+        {drink?.community && (
+          <p className="footnote selected-source">
+            {drink.priceSource === "user"
+              ? "Your edited price."
+              : "Community reference price."}{" "}
+            Retrieved {dateLabel(drink.community.retrievedAt)}.{" "}
+            <a
+              href={drink.community.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              View menu source
+            </a>
+            {!drink.community.reportedForShip
+              ? " · Not confirmed for this ship."
+              : ""}
+          </p>
+        )}
+        <div className="form-grid log-price-date">
+          <Field label="Menu price · USD">
+            <input
+              inputMode="decimal"
+              value={priceText}
+              onChange={(e) => {
+                setPrice(e.target.value);
+                setManual(false);
+              }}
+              required
+            />
+          </Field>
+          <Field label="Date">
+            <input
+              name="date"
+              type="date"
+              required
+              min={sailing.start}
+              max={sailing.end}
+              defaultValue={defaultDate}
+            />
+          </Field>
+        </div>
         <p className="footnote">
-          Calculated from package eligibility and cap. You can adjust coverage
-          for exclusions.
+          Time is recorded automatically when you save. Change the date for an
+          earlier day.
         </p>
-        <Field label="Notes (optional)">
-          <textarea
-            name="notes"
-            placeholder="Sunset on the pool deck…"
-            rows={2}
-            maxLength={500}
-            defaultValue={entry?.notes ?? ""}
-          />
-        </Field>
-      </details>
+        <details className="log-extras" open={!!entry}>
+          <summary>Coverage & notes (optional)</summary>
+          <Field label="Covered by package · USD">
+            <input
+              inputMode="decimal"
+              value={
+                hasManualCoverage
+                  ? coverageText
+                  : (proposedCoverageCents / 100).toFixed(2)
+              }
+              onChange={(e) => {
+                setManual(true);
+                setCoverage(e.target.value);
+              }}
+              required
+            />
+          </Field>
+          <p className="footnote">
+            Calculated from package eligibility and cap. You can adjust coverage
+            for exclusions.
+          </p>
+          <Field label="Notes (optional)">
+            <textarea
+              name="notes"
+              placeholder="Sunset on the pool deck…"
+              rows={2}
+              maxLength={500}
+              defaultValue={entry?.notes ?? ""}
+            />
+          </Field>
+        </details>
+      </div>
       <button className="button primary full" disabled={busy || !drink}>
         {busy ? "Saving…" : entry ? "Save changes" : "Save drink"}
         <Check size={17} />

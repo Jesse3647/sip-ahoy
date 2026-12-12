@@ -45,7 +45,7 @@ export function SailingPicker({
 }) {
   return (
     <>
-      <div className="sailing-switch">
+      <div className="sailing-switch" data-manage={showDates || undefined}>
         <button
           className="sailing-picker-trigger"
           aria-label={`Change sailing: ${sailing.name}`}
