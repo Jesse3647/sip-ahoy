@@ -1,3 +1,4 @@
+import { deckShows } from "./DeckShows";
 import type { CharacterId } from "../characters";
 import type { Activity } from "./program";
 
@@ -162,6 +163,8 @@ function Music() {
   return (
     <>
       <g data-prop="mic" stroke="#1a254d" strokeWidth="3">
+        <path d="M0 40V114" strokeWidth="10" />
+        <ellipse cy="115" rx="38" ry="8" fill="#364780" />
         <path d="M-15 0H15L9 52Q0 58 -9 52Z" fill="#364780" />
         <rect x="-5" y="15" width="10" height="16" rx="4" fill={coral} />
         <rect x="-27" y="-50" width="54" height="58" rx="22" fill="#f6c462" />
@@ -376,5 +379,9 @@ export function StageArtwork({
       return <Fireworks />;
     case "photo":
       return <Photo character={character} />;
+    default: {
+      const { Artwork } = deckShows[activity];
+      return <Artwork />;
+    }
   }
 }

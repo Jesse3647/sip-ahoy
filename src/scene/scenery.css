@@ -16,7 +16,14 @@
 .sailing-scene .portrait-crew {
   z-index: 1;
 }
-.cruise-show:is([data-activity="fireworks"], [data-activity="balloons"]) {
+.cruise-show:is(
+  [data-activity="splash"],
+  [data-activity="fireworks"],
+  [data-activity="balloons"],
+  [data-activity="dolphins"],
+  [data-activity="stars"],
+  [data-activity="wave"]
+) {
   z-index: 0;
 }
 .sailing-scene[data-active="false"] .sailor-hello {
@@ -218,5 +225,45 @@
   12% {
     opacity: 0.95;
     transform: scale(1.2);
+  }
+}
+svg.character-portrait {
+  overflow: visible;
+}
+.sailor-actor [data-arm] {
+  transform: rotate(var(--rest));
+  animation: fin-drift var(--blink-duration) ease-in-out infinite;
+  animation-delay: var(--blink-delay);
+}
+.sailor-actor [data-arm="right"] {
+  animation-delay: calc(var(--blink-delay) - 1.1s);
+}
+@keyframes fin-drift {
+  0%,
+  47%,
+  100% {
+    transform: rotate(var(--rest));
+  }
+  24%,
+  76% {
+    transform: rotate(var(--drift));
+  }
+}
+[data-greeting="true"] [data-arm="right"] {
+  animation: sailor-wave 1.4s ease-in-out;
+}
+@keyframes sailor-wave {
+  0%,
+  100% {
+    transform: rotate(var(--rest));
+  }
+  22%,
+  55%,
+  82% {
+    transform: rotate(var(--raised));
+  }
+  40%,
+  70% {
+    transform: rotate(var(--half));
   }
 }

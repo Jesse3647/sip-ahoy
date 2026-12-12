@@ -20,7 +20,7 @@ export function CruiseShow({
   onPause: (pause: boolean) => void;
 }) {
   const [cue, setCue] = useState(() => ({
-    activity: nextActivity(venue),
+    ...nextActivity(venue),
     lead: 0,
   }));
   const { activity, lead } = cue;
@@ -29,7 +29,7 @@ export function CruiseShow({
   const advance = useCallback(() => {
     const draw = Math.random();
     setCue((current) => ({
-      activity: nextActivity(venue, current.activity, draw),
+      ...nextActivity(venue, current, draw),
       lead: (current.lead + 1) % cast.length,
     }));
   }, [cast.length, venue]);

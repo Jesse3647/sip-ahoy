@@ -1,4 +1,4 @@
-import { moods } from "../characters";
+import { deckShows } from "./DeckShows";
 import type { Activity } from "./program";
 
 // Coordinates are CSS pixels in the stage. Props are drawn around (0,0) at 100px.
@@ -27,7 +27,13 @@ function measure(stage: SVGSVGElement) {
         y: rect.top - bounds.top,
         size: rect.width,
         actor: button.querySelector<HTMLElement>(".sailor-actor")!,
-        portrait: button.querySelector<HTMLElement>(".character-portrait")!,
+        arms: {
+          left: button.querySelector<SVGGElement>('[data-arm="left"]'),
+          right: button.querySelector<SVGGElement>('[data-arm="right"]'),
+        },
+        portrait: button.querySelector<SVGSVGElement | HTMLElement>(
+          ".character-portrait",
+        )!,
         blink: button.querySelector<SVGElement>(".sailor-blink")!,
       };
     },
@@ -37,18 +43,24 @@ function measure(stage: SVGSVGElement) {
 
 type Sailor = ReturnType<typeof measure>["cast"][number];
 
-export function choreograph(
+function makeTimeline(
   stage: SVGSVGElement,
   activity: Activity,
   leadIndex: number,
 ) {
   const { cast, width, height } = measure(stage);
   const lead = cast[leadIndex];
-  const { x, y, size } = lead;
-  const side = x <= width / 2 ? 1 : -1;
+  const side = lead.x <= width / 2 ? 1 : -1;
   const unit = Math.min(height, width);
   // Keep the rally physics and bubble drift intact. Give the shorter acts more time.
   const tempo = {
+    wave: 1,
+    magic: 1,
+    bingo: 1,
+    dolphins: 1,
+    stars: 1,
+    splash: 1,
+    castle: 1,
     volley: 1,
     bubbles: 1,
     duck: 1,
@@ -76,16 +88,44 @@ export function choreograph(
       }),
     );
   }
+  // Use a fraction of this limb's own range, never a shared screen angle.
+  function gesture(
+    sailor: Sailor,
+    arm: "left" | "right",
+    at: number,
+    duration: number,
+    heights: number[],
+  ) {
+    const limb = sailor.arms[arm];
+    if (!limb) return; // Both hands stay on the water bottle.
+    const { rest, raised } = limb.dataset;
+    play(
+      limb,
+      at,
+      duration,
+      heights.map((height) => ({
+        transform: `rotate(${Number(rest) + (Number(raised) - Number(rest)) * height}deg)`,
+        easing: "ease-in-out",
+      })),
+    );
+  }
+
   function cheer(sailor: Sailor, at: number, duration: number) {
-    // Use the raised-arm sprite briefly. Never replace a water-break or winking pose.
+    gesture(sailor, "left", at - 145, duration + 265, [0, 0.74, 1, 0.84, 0]);
+    gesture(sailor, "right", at - 75, duration + 265, [0, 0.58, 0.94, 1, 0]);
     if (sailor.portrait.dataset.mood !== "ready") return;
-    const frame = { backgroundPosition: moods.cheerful.position };
-    play(sailor.portrait, at, duration, [frame, frame]);
+    for (const pose of sailor.portrait.querySelectorAll<SVGGElement>(
+      "[data-pose]",
+    )) {
+      const opacity = pose.dataset.pose === "ready" ? 0 : 1;
+      play(pose, at, duration, [{ opacity }, { opacity }]);
+    }
     play(sailor.blink, at, duration, [
       { visibility: "hidden" },
       { visibility: "hidden" },
     ]);
   }
+
   function jump(sailor: Sailor, apex: number, tilt: number, lift = 0.075) {
     const dy = sailor.size * lift;
     play(sailor.actor, apex - 340, 730, [
@@ -106,7 +146,49 @@ export function choreograph(
     cheer(sailor, apex - 195, 455);
   }
 
+  return {
+    cast,
+    width,
+    height,
+    lead,
+    side,
+    unit,
+    tracks,
+    pose,
+    props,
+    play,
+    gesture,
+    cheer,
+    jump,
+  };
+}
+export type Choreography = ReturnType<typeof makeTimeline>;
+
+export function choreograph(
+  stage: SVGSVGElement,
+  activity: Activity,
+  leadIndex: number,
+) {
+  const timeline = makeTimeline(stage, activity, leadIndex);
+  const {
+    cast,
+    width,
+    height,
+    lead,
+    side,
+    unit,
+    tracks,
+    props,
+    play,
+    gesture,
+    cheer,
+    jump,
+  } = timeline;
+  const { x, y, size } = lead;
   switch (activity) {
+    default:
+      deckShows[activity].perform(timeline);
+      break;
     case "stowaway": {
       const d = unit * 0.245;
       const deck = height - d * 0.42;
@@ -153,8 +235,16 @@ export function choreograph(
         })),
       );
       cast.forEach((sailor, i) => {
-        if (sailor === lead) jump(sailor, 2940, side * 6);
-        else jump(sailor, 3860 + i * 380, i % 2 ? 4 : -4);
+        if (sailor === lead) {
+          gesture(
+            sailor,
+            side === 1 ? "right" : "left",
+            1050,
+            1360,
+            [0, 0.9, 0.52, 1, 0.4, 0],
+          );
+          jump(sailor, 2940, side * 6);
+        } else jump(sailor, 3860 + i * 380, i % 2 ? 4 : -4);
       });
       break;
     }
@@ -208,6 +298,20 @@ export function choreograph(
       break;
     }
     case "bubbles": {
+      gesture(
+        lead,
+        side === 1 ? "right" : "left",
+        100,
+        7600,
+        [0, 0.39, 0.42, 0.39, 0.44, 0.4, 0.43, 0.4, 0.43, 0.38, 0],
+      );
+      gesture(
+        lead,
+        side === 1 ? "left" : "right",
+        1850,
+        3550,
+        [0, 0.38, 0.92, 0.72, 0.97, 0.6, 0],
+      );
       const wandX = x + side * size * 0.29,
         wandY = y + size * 0.46;
       const wand = pose(wandX, wandY, size * 0.24, side * 23);
@@ -294,6 +398,15 @@ export function choreograph(
           "ease-in-out",
         );
         cast.forEach((sailor) =>
+          gesture(
+            sailor,
+            edge === 1 ? "right" : "left",
+            start + 410,
+            1800,
+            [0, 0.56, 0.4, 0.53, 0],
+          ),
+        );
+        cast.forEach((sailor) =>
           play(
             sailor.actor,
             start + 350,
@@ -337,23 +450,16 @@ export function choreograph(
         for (let j = i % 2; j < 5; j += 2)
           cheer(sailor, beat * (j * 2 + 0.4), beat * 1.4);
       });
-      props("mic").forEach((prop) => {
-        play(
-          prop,
-          0,
-          beat * 10,
-          sway.map((n, j) => {
-            const swing = n * (leadIndex % 2 ? -1 : 1);
-            const px = x + size * (side * 0.15 + swing * 0.04);
-            const py = y + size * 0.63;
-            const scale = j === 0 || j === 10 ? 0 : 1;
-            return {
-              ...pose(px, py, scale * size * 0.31, side * -24 + swing * 16),
-              easing: "ease-in-out",
-            };
-          }),
-        );
-      });
+      // A fixed floor stand lets the singer move freely on either side.
+      const micX = x + side * size * 0.18;
+      const stand = pose(micX, y + size * 0.64, size * 0.29);
+      const offstage = pose(micX, height + size * 0.2, size * 0.29);
+      play(props("mic")[0], 0, beat * 10, [
+        offstage,
+        { ...stand, offset: 0.12 },
+        { ...stand, offset: 0.88 },
+        offstage,
+      ]);
       props("note").forEach((note, i) => {
         const dir = i % 2 ? -1 : 1;
         const d = unit * (i % 3 ? 0.085 : 0.11);

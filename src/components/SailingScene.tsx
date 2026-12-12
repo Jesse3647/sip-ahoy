@@ -1,3 +1,4 @@
+import { SailorRig } from "../scene/SailorRig";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Heart, Sparkles, Waves, Sun, Music, Star } from "lucide-react";
 import { characterFor, moods, sailorReaction } from "../characters";
@@ -129,11 +130,15 @@ export function SailingScene({
                   }
                 >
                   <span className="sailor-actor">
-                    <CharacterPortrait
-                      characterId={characterId}
-                      mood={mood}
-                      decorative
-                    />
+                    {animated && mood !== "water" ? (
+                      <SailorRig characterId={characterId} mood={mood} />
+                    ) : (
+                      <CharacterPortrait
+                        characterId={characterId}
+                        mood={mood}
+                        decorative
+                      />
+                    )}
                     <SailorBlink characterId={characterId} mood={mood} />
                   </span>
                   {responding && (

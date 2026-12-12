@@ -9,28 +9,43 @@ export const activities = {
   duck: "Cruise duck hunt",
   fireworks: "Fireworks at sea",
   photo: "Souvenir photo",
+  wave: "Sail-away wave",
+  splash: "Poolside fountain show",
+  castle: "Building a sandcastle",
+  dolphins: "Dolphin spotting",
+  stars: "An anchor in the stars",
+  bingo: "Shipboard bingo",
+  magic: "The captain’s magic show",
 };
 
 export type Activity = keyof typeof activities;
 
 // The first option is the venue's signature act. Keep a few shared surprises.
 export const programs = {
-  "pool-deck": ["volley", "bubbles", "balloons"],
-  "piano-lounge": ["song", "balloons", "photo"],
-  "sunset-deck": ["duck", "photo", "fireworks"],
-  "island-beach": ["volley", "duck", "bubbles"],
-  "ship-promenade": ["photo", "bubbles", "balloons"],
-  "moonlit-deck": ["fireworks", "song", "photo"],
+  "pool-deck": ["volley", "bubbles", "splash", "wave", "balloons"],
+  "piano-lounge": ["song", "balloons", "photo", "magic", "bingo"],
+  "sunset-deck": ["duck", "photo", "fireworks", "dolphins", "wave"],
+  "island-beach": ["volley", "duck", "bubbles", "castle", "dolphins"],
+  "ship-promenade": ["photo", "bubbles", "balloons", "magic", "wave"],
+  "moonlit-deck": ["fireworks", "song", "photo", "stars", "wave"],
 } as const satisfies Record<Scene["id"], readonly Activity[]>;
+
+type Lineup = { activity: Activity; played: Activity[] };
 
 export function nextActivity(
   scene: Scene["id"],
-  previous?: Activity,
+  current?: Lineup,
   draw = Math.random(),
-): Activity {
-  // Reserve one in twelve draws for a visitor from elsewhere on the ship.
-  const regular = previous === "stowaway" ? 1 : 11 / 12;
-  if (draw >= regular) return "stowaway";
-  const options = programs[scene].filter((item) => item !== previous);
-  return options[Math.floor((draw / regular) * options.length)];
+): Lineup {
+  const program = programs[scene];
+  const played = current?.played ?? [];
+  // A visitor can interrupt the show without consuming a regular slot.
+  const regular = current?.activity === "stowaway" ? 1 : 11 / 12;
+  if (draw >= regular) return { activity: "stowaway", played };
+  const seen = played.length === program.length ? [] : played;
+  const choices = program.filter(
+    (item) => item !== current?.activity && !seen.includes(item),
+  );
+  const activity = choices[Math.floor((draw / regular) * choices.length)];
+  return { activity, played: [...seen, activity] };
 }

@@ -6,6 +6,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     Math.random = () => 0;
   });
+  await page.clock.setFixedTime(new Date("2026-12-12T03:00:00Z"));
   await page.goto("/");
   await page
     .getByRole("button", { name: "Take a look with sample data" })
@@ -53,10 +54,19 @@ test("rally, pause, resume, automatic and manual changes share the scene clock",
   await expect(ball).toHaveCSS("opacity", "1");
   const actor = stage.locator(".sailor-actor").first();
   await expect(actor).not.toHaveCSS("transform", "none");
-  await expect(actor.locator(".character-portrait")).toHaveCSS(
-    "background-position",
-    "100% 0%",
+  await expect(actor.locator('[data-pose="cheerful"]')).toHaveCSS(
+    "opacity",
+    "1",
   );
+  const angles = await actor.locator("[data-arm]").evaluateAll((arms) =>
+    arms.map((arm) => {
+      const m = new DOMMatrix(getComputedStyle(arm).transform);
+      return (Math.atan2(m.b, m.a) * 180) / Math.PI;
+    }),
+  );
+  expect(angles).toHaveLength(2);
+  expect(angles[0]).toBeGreaterThan(-10);
+  expect(angles[1]).toBeLessThan(25);
   await page.setViewportSize({ width: 320, height: 760 });
   await expect
     .poll(async () => {
@@ -114,4 +124,48 @@ test("offscreen scenes stop, manual pause survives navigation and reduced motion
   const greet = stage.getByRole("button", { name: /Say hello to/ }).first();
   await greet.click();
   await expect(greet.locator(".sailor-hello")).toBeVisible();
+});
+
+test("crew wave one arm at a time and keep their expressions while offline", async ({
+  page,
+  context,
+}) => {
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  const scene = page.locator(".sailing-scene");
+  await page.evaluate(() => {
+    Math.random = () => 0.53;
+  });
+  await scene.getByRole("button", { name: "Next activity" }).click();
+  await expect(scene.locator(".cruise-show")).toHaveAttribute(
+    "data-activity",
+    "wave",
+  );
+  await scene.getByRole("button", { name: "Pause scene" }).click();
+  const actor = scene.locator(".sailor-actor").first();
+  const rotations = (time: number) =>
+    actor.evaluate((el, time) => {
+      el.getAnimations({ subtree: true }).forEach((track) => {
+        track.currentTime = time;
+      });
+      return Array.from(
+        el.querySelectorAll<SVGGElement>("[data-arm]"),
+        (limb) => {
+          const matrix = new DOMMatrix(getComputedStyle(limb).transform);
+          const angle = (Math.atan2(matrix.b, matrix.a) * 180) / Math.PI;
+          return Math.abs(angle - Number(limb.dataset.rest));
+        },
+      );
+    }, time);
+  const [firstLeft, firstRight] = await rotations(1480);
+  expect(firstLeft).toBeGreaterThan(45);
+  expect(firstRight).toBeLessThan(10);
+  const [secondLeft, secondRight] = await rotations(3900);
+  expect(secondRight).toBeGreaterThan(45);
+  expect(secondLeft).toBeLessThan(10);
+  await expect(actor.locator(".character-portrait")).toHaveAttribute(
+    "data-mood",
+    "ready",
+  );
 });

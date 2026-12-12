@@ -49,9 +49,9 @@ Choose **Your sailings** in the menu (or tap the current sailing picker) to reop
 
 ## Life on deck
 
-The Overview crew take turns leading short activities at six cruise venues. Tap a sailor to say hello, use **Next activity** for another surprise at the same venue, or choose **Pause scene** to stop the action for this session. Your device’s reduced motion setting keeps the scene still. The activities are decorative and never change the journal.
+The Overview crew take turns leading short activities at six cruise venues. During a visit, each venue cycles through five activities in random order, with occasional surprise visits. Tap a sailor to say hello, use **Next activity** for another surprise at the same venue, or choose **Pause scene** to stop the action for this session. Your device’s reduced motion setting keeps the scene still. The activities are decorative and never change the journal.
 
-The cast, backdrop, and props work offline. Each venue’s lineup lives in `src/scene/program.ts`. The Web Animations API coordinates the props and sailor poses on a shared timeline. The scene pauses outside the viewport and when the tab is hidden.
+The cast, backdrop, and props work offline. Each venue’s lineup lives in `src/scene/program.ts`. The Web Animations API coordinates props, expressions, and individual limb gestures on a shared timeline. `src/scene/SailorRig.tsx` uses SVG masks and shoulder pivots measured in the original 384 px expression cells. Water breaks keep the two-handed bottle pose. The scene pauses outside the viewport and when the tab is hidden.
 
 ## License and image credits
 

@@ -88,7 +88,9 @@ test("new drinks celebrate after saving; edits do not", async ({
       .locator('.sailor-closeup[data-selected="true"] .character-portrait')
       .evaluate(async (el) => {
         const image = new Image();
-        image.src = getComputedStyle(el).backgroundImage.slice(5, -2);
+        image.src =
+          el.querySelector("image")?.href.baseVal ??
+          getComputedStyle(el).backgroundImage.slice(5, -2);
         await image.decode();
         return image.naturalWidth === 768;
       }),
