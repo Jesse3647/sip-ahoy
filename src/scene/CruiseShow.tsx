@@ -36,6 +36,7 @@ export function CruiseShow({
 
   useLayoutEffect(() => {
     const svg = stage.current!;
+    const rest = 8000 + Math.random() * 14000;
     let clock: Animation | undefined;
     let width = 0,
       height = 0;
@@ -53,7 +54,12 @@ export function CruiseShow({
       clear();
       tracks.current = choreograph(svg, activity, lead);
       // The silent beat at the end lets the crew settle before the next act.
-      clock = svg.animate([{}, {}], 9200);
+      const end = Math.max(
+        ...tracks.current.map(
+          (track) => track.effect!.getComputedTiming().endTime as number,
+        ),
+      );
+      clock = svg.animate([{}, {}], end + rest);
       clock.onfinish = advance;
       tracks.current.push(clock);
       for (const track of tracks.current) {

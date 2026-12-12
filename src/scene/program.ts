@@ -5,8 +5,8 @@ export const activities = {
   volley: "Beach ball rally",
   bubbles: "Blowing bubbles",
   song: "Karaoke night",
-  dance: "Sail-away dance",
-  kite: "Flying a kite",
+  balloons: "Sail-away balloon drop",
+  duck: "Cruise duck hunt",
   fireworks: "Fireworks at sea",
   photo: "Souvenir photo",
 };
@@ -15,11 +15,11 @@ export type Activity = keyof typeof activities;
 
 // The first option is the venue's signature act. Keep a few shared surprises.
 export const programs = {
-  "pool-deck": ["volley", "bubbles", "dance"],
-  "piano-lounge": ["song", "dance", "photo"],
-  "sunset-deck": ["kite", "photo", "fireworks"],
-  "island-beach": ["volley", "kite", "bubbles"],
-  "ship-promenade": ["photo", "bubbles", "dance"],
+  "pool-deck": ["volley", "bubbles", "balloons"],
+  "piano-lounge": ["song", "balloons", "photo"],
+  "sunset-deck": ["duck", "photo", "fireworks"],
+  "island-beach": ["volley", "duck", "bubbles"],
+  "ship-promenade": ["photo", "bubbles", "balloons"],
   "moonlit-deck": ["fireworks", "song", "photo"],
 } as const satisfies Record<Scene["id"], readonly Activity[]>;
 

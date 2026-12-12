@@ -16,7 +16,7 @@
 .sailing-scene .portrait-crew {
   z-index: 1;
 }
-.cruise-show:is([data-activity="fireworks"], [data-activity="kite"]) {
+.cruise-show:is([data-activity="fireworks"], [data-activity="balloons"]) {
   z-index: 0;
 }
 .sailing-scene[data-active="false"] .sailor-hello {

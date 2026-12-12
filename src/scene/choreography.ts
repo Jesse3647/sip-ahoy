@@ -47,6 +47,17 @@ export function choreograph(
   const { x, y, size } = lead;
   const side = x <= width / 2 ? 1 : -1;
   const unit = Math.min(height, width);
+  // Keep the rally physics and bubble drift intact. Give the shorter acts more time.
+  const tempo = {
+    volley: 1,
+    bubbles: 1,
+    duck: 1,
+    balloons: 1,
+    song: 1.4,
+    photo: 1.45,
+    fireworks: 1.55,
+    stowaway: 1.35,
+  }[activity];
   const tracks: Animation[] = [];
   const props = (name: string) =>
     Array.from(stage.querySelectorAll<SVGGElement>(`[data-prop="${name}"]`));
@@ -57,7 +68,13 @@ export function choreograph(
     frames: Keyframe[],
     easing = "linear",
   ) {
-    tracks.push(node.animate(frames, { delay, duration, easing }));
+    tracks.push(
+      node.animate(frames, {
+        delay: delay * tempo,
+        duration: duration * tempo,
+        easing,
+      }),
+    );
   }
   function cheer(sailor: Sailor, at: number, duration: number) {
     // Use the raised-arm sprite briefly. Never replace a water-break or winking pose.
@@ -144,7 +161,7 @@ export function choreograph(
     case "volley": {
       const diameter = unit * 0.19;
       const hits = Array.from(
-        { length: 4 },
+        { length: 9 },
         (_, i) => cast[(leadIndex + i) % cast.length],
       );
       const stops = [
@@ -157,7 +174,7 @@ export function choreograph(
           };
         }),
         {
-          x: hits[3].x < width / 2 ? width + diameter : -diameter,
+          x: hits[hits.length - 1].x < width / 2 ? width + diameter : -diameter,
           y: height * 0.48,
         },
       ];
@@ -170,7 +187,7 @@ export function choreograph(
         for (let n = 0; n < 24; n++) {
           const t = n / 24;
           const drift =
-            cast.length === 1 && i > 0 && i < 4
+            cast.length === 1 && i > 0 && i < hits.length
               ? Math.sin(Math.PI * t) * width * 0.12 * (i % 2 ? 1 : -1)
               : 0;
           frames.push(
@@ -184,25 +201,29 @@ export function choreograph(
         }
       }
       const exit = stops[stops.length - 1];
-      frames.push(pose(exit.x, exit.y, diameter, 5 * 185 * side));
-      play(props("ball")[0], 0, 4500, frames);
+      frames.push(
+        pose(exit.x, exit.y, diameter, (hits.length + 1) * 185 * side),
+      );
+      play(props("ball")[0], 0, (hits.length + 1) * 900, frames);
       break;
     }
     case "bubbles": {
       const wandX = x + side * size * 0.29,
         wandY = y + size * 0.46;
       const wand = pose(wandX, wandY, size * 0.24, side * 23);
-      play(props("wand")[0], 100, 4010, [
+      play(props("wand")[0], 100, 7600, [
         { ...pose(x, y + size * 0.72, 0), offset: 0 },
-        { ...wand, offset: 0.12 },
-        { ...wand, offset: 0.88 },
+        { ...wand, offset: 0.06 },
+        { ...wand, offset: 0.94 },
         pose(x, y + size * 0.72, 0),
       ]);
       play(
         lead.actor,
         0,
-        4100,
-        [0, 6, 2, 5, 0].map((a) => ({ transform: `rotate(${side * a}deg)` })),
+        7700,
+        [0, 6, 2, 5, 1, 6, 2, 5, 0].map((a) => ({
+          transform: `rotate(${side * a}deg)`,
+        })),
         "ease-in-out",
       );
       props("bubble").forEach((bubble, i) => {
@@ -221,54 +242,85 @@ export function choreograph(
         ]);
       });
       cast.forEach((sailor, i) =>
-        jump(sailor, sailor === lead ? 4900 : 2100 + i * 530, -side * 5),
+        jump(sailor, sailor === lead ? 8350 : 3200 + i * 530, -side * 5),
       );
       break;
     }
-    case "kite": {
-      const hand = { x: x + side * 0.18 * size, y: y + 0.68 * size };
-      const flight: Keyframe[] = [],
-        line: Keyframe[] = [];
-      for (let i = 0; i <= 90; i++) {
-        const t = i / 90;
-        const reach = Math.sin((Math.PI / 2) * Math.min(1, t * 4, (1 - t) * 5));
-        const kx = Math.min(
-          width - 116,
-          width *
-            ((side === 1 ? 0.66 : 0.27) + 0.105 * Math.sin(4 * Math.PI * t)),
-        );
-        const ky = height * (0.19 + 0.055 * Math.cos(6 * Math.PI * t));
-        const dx = (kx - hand.x) * reach,
-          dy = (ky - hand.y) * reach;
-        const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-        line.push(pose(hand.x, hand.y, Math.hypot(dx, dy), angle, reach));
-        flight.push(
-          pose(
-            hand.x + dx,
-            hand.y + dy,
-            unit * 0.195 * reach,
-            side * 18 + 19 * Math.sin(5 * Math.PI * t),
-          ),
-        );
-      }
-      play(props("kite")[0], 100, 5700, flight);
-      play(props("line")[0], 100, 5700, line);
-      play(
-        lead.actor,
-        100,
-        5700,
-        [0, -5, -2, -6, -2, -5, 0].map((a) => ({
-          transform: `rotate(${a * side}deg)`,
-        })),
-      );
+    case "balloons": {
+      props("balloon").forEach((balloon, i) => {
+        const px = width * (0.07 + (0.86 * ((i * 7) % 20)) / 19);
+        const diameter = unit * (0.14 + 0.025 * (i % 4));
+        const drift = diameter * (i % 2 ? 1 : -1) * 0.46;
+        play(balloon, i * 320, 3100 + (i % 3) * 430, [
+          pose(px, -diameter, diameter, -14),
+          pose(px + drift, height * 0.32, diameter, 12),
+          {
+            ...pose(px, height - diameter * 0.42, diameter, -8),
+            offset: 0.72,
+            easing: "ease-out",
+          },
+          {
+            ...pose(px - drift, height - diameter * 0.95, diameter, 15),
+            offset: 0.86,
+            easing: "ease-in",
+          },
+          pose(px - drift * 2, height + diameter, diameter),
+        ]);
+      });
       cast.forEach((sailor, i) => {
-        if (sailor !== lead) jump(sailor, 1200 + i * 720, side * 4);
+        jump(sailor, 1550 + i * 490, 5);
+        jump(sailor, 6020 + i * 460, -6);
       });
       break;
     }
-    case "song":
-    case "dance": {
-      const solo = activity === "song";
+    case "duck": {
+      const d = unit * 0.235;
+      // Peek in from the edges, then pop up between the sailors.
+      const duck = props("duck")[0];
+      const deck = height - d * 0.42;
+      for (const [start, edge] of [
+        [0, -1],
+        [2750, 1],
+      ]) {
+        const outside = width / 2 + edge * (width / 2 + d);
+        const inside = width / 2 + edge * (width / 2 - d * 0.55);
+        const peek = pose(inside, deck, d, -edge * 14);
+        const hidden = pose(outside, deck, d);
+        play(
+          duck,
+          start,
+          2400,
+          [hidden, peek, pose(inside, deck, d, edge * 6), peek, hidden],
+          "ease-in-out",
+        );
+        cast.forEach((sailor) =>
+          play(
+            sailor.actor,
+            start + 350,
+            2070,
+            [0, 6, 6, 0].map((a) => ({ transform: `rotate(${edge * a}deg)` })),
+            "ease-in-out",
+          ),
+        );
+      }
+      const center = width / 2;
+      play(duck, 5350, 3850, [
+        pose(center, height + d, d),
+        {
+          ...pose(center, deck - d * 0.6, d, -8),
+          offset: 0.15,
+          easing: "ease-in",
+        },
+        { ...pose(center, deck, d, 8), offset: 0.28 },
+        pose(center, deck, d, -7),
+        pose(center, deck, d, 5),
+        { ...pose(center, deck, d), offset: 0.84 },
+        pose(center, height + d, d),
+      ]);
+      cast.forEach((sailor, i) => jump(sailor, 6200 + i * 350, 5));
+      break;
+    }
+    case "song": {
       const beat = 480;
       const sway = [0, 1, -1, 1, -1, 1, -1, 1, -1, 1, 0];
       cast.forEach((sailor, i) => {
@@ -285,24 +337,18 @@ export function choreograph(
         for (let j = i % 2; j < 5; j += 2)
           cheer(sailor, beat * (j * 2 + 0.4), beat * 1.4);
       });
-      props(solo ? "mic" : "maraca").forEach((prop, i) => {
-        const hand = solo ? side : i === 0 ? -1 : 1;
+      props("mic").forEach((prop) => {
         play(
           prop,
           0,
           beat * 10,
           sway.map((n, j) => {
             const swing = n * (leadIndex % 2 ? -1 : 1);
-            const px = x + size * (hand * (solo ? 0.15 : 0.335) + swing * 0.04);
-            const py = y + size * (solo ? 0.63 : 0.57 + hand * swing * 0.112);
+            const px = x + size * (side * 0.15 + swing * 0.04);
+            const py = y + size * 0.63;
             const scale = j === 0 || j === 10 ? 0 : 1;
             return {
-              ...pose(
-                px,
-                py,
-                scale * size * (solo ? 0.31 : 0.34),
-                hand * (solo ? -24 : 29) + swing * 16,
-              ),
+              ...pose(px, py, scale * size * 0.31, side * -24 + swing * 16),
               easing: "ease-in-out",
             };
           }),

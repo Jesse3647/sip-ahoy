@@ -66,7 +66,7 @@ function Bubbles() {
           fill="none"
         />
       </g>
-      {Array.from({ length: 11 }, (_, i) => (
+      {Array.from({ length: 22 }, (_, i) => (
         <g key={i} data-prop="bubble">
           <circle r="48" fill="url(#soap)" stroke="white" strokeWidth="2" />
           <path
@@ -90,102 +90,94 @@ function Bubbles() {
   );
 }
 
-function Kite() {
+function BalloonDrop() {
   return (
     <>
-      <g data-prop="line">
-        <path
-          d="M0 0 Q50 4 100 0"
-          stroke="white"
-          strokeWidth="1.6"
-          fill="none"
-          vectorEffect="non-scaling-stroke"
-        />
-      </g>
-      <g data-prop="kite" strokeLinejoin="round">
-        <path
-          d="M0 51 Q-9 73 8 77 T6 111"
-          stroke="#ffeed1"
-          strokeWidth="2"
-          fill="none"
-        />
-        <path d="M-12 64L7 73L10 63L-10 73Z" fill={coral} />
-        <path d="M7 90L27 97L24 87L8 99Z" fill={gold} />
-        <path d="M-10 105L13 116L16 104L-8 116Z" fill={aqua} />
-        <path
-          d="M0 -48 L-45 -10L0 54L45 -10Z"
-          fill="#ff525c"
-          stroke="#fffbe4"
-          strokeWidth="5"
-        />
-        <path d="M0 -48L45 -10H0Z" fill="#fff083" />
-        <path d="M-45 -10H0V54Z" fill="#21ced6" />
-        <path d="M0 -10H45L0 54Z" fill="#f69223" />
-        <path d="M0 -48V54 M-45 -10H45" stroke="white" strokeWidth="2" />
-        <circle cy="-10" r="5" fill="white" />
-      </g>
+      <defs>
+        <radialGradient id="balloon-shine" cx=".32" cy=".24" r=".8">
+          <stop stopColor="white" stopOpacity=".62" />
+          <stop offset=".56" stopColor="white" stopOpacity="0" />
+          <stop offset="1" stopColor="#122052" stopOpacity=".38" />
+        </radialGradient>
+      </defs>
+      {Array.from({ length: 20 }, (_, i) => (
+        <g data-prop="balloon" key={i} fill={palette[i % 5]}>
+          <path d="M0 38L-6 48H6Z" />
+          <ellipse rx="36" ry="41" />
+          <ellipse rx="36" ry="41" fill="url(#balloon-shine)" />
+          <path
+            d="M-24 -12Q-22 -23 -12 -27"
+            fill="none"
+            stroke="white"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+        </g>
+      ))}
     </>
   );
 }
 
-function Music({ solo }: { solo: boolean }) {
+function CruiseDuck() {
+  return (
+    <g data-prop="duck">
+      <ellipse cy="32" rx="39" ry="6" fill="#47280c55" />
+      <path
+        d="M-40 -9Q-23 2 -14 -6C6 -26 46 -5 35 16C23 41 -49 43 -40 -9Z"
+        fill="#ffcf21"
+        stroke="#ce7817"
+        strokeWidth="2"
+      />
+      <circle
+        cx="13"
+        cy="-14"
+        r="24"
+        fill="#ffdf37"
+        stroke="#dc8d14"
+        strokeWidth="2"
+      />
+      <path d="M-27 4Q-2 -6 6 9Q-13 26 -27 4" fill="#ffb20d" />
+      <path
+        d="M30 -12Q40 -7 48 -11Q48 4 31 0Z"
+        fill="#ff7129"
+        stroke="#d45020"
+        strokeWidth="2"
+      />
+      <circle cx="20" cy="-17" r="5" fill="#192745" />
+      <circle cx="22" cy="-19" r="1.8" fill="white" />
+      <g transform="rotate(-13 8 -34)">
+        <path
+          d="M-9 -32L-15 -46Q7 -40 29 -46L24 -32Z"
+          fill="white"
+          stroke="#274268"
+          strokeWidth="2"
+        />
+        <rect x="-10" y="-35" width="35" height="6" rx="3" fill="#284993" />
+      </g>
+    </g>
+  );
+}
+
+function Music() {
   return (
     <>
-      {solo ? (
-        <g data-prop="mic" stroke="#1a254d" strokeWidth="3">
-          <path d="M-15 0H15L9 52Q0 58 -9 52Z" fill="#364780" />
-          <rect x="-5" y="15" width="10" height="16" rx="4" fill={coral} />
-          <rect x="-27" y="-50" width="54" height="58" rx="22" fill="#f6c462" />
-          <path
-            d="M-16 -35H16M-19 -24H19M-19 -13H19M-15 -2H15"
-            strokeWidth="5"
-            strokeLinecap="round"
-          />
-          <path
-            d="M-23 -28Q-21 -44 -8 -45"
-            stroke="#fff7cc"
-            fill="none"
-            strokeWidth="4"
-            strokeLinecap="round"
-          />
-        </g>
-      ) : (
-        [-1, 1].map((side) => (
-          <g key={side} data-prop="maraca">
-            <rect
-              x="-7"
-              y="-8"
-              width="14"
-              height="65"
-              rx="7"
-              fill="#c9763c"
-              stroke="#77351f"
-              strokeWidth="2"
-            />
-            <ellipse
-              cy="-18"
-              rx="28"
-              ry="35"
-              fill={side === 1 ? "#f24e5a" : "#16beca"}
-              stroke="#fff6c7"
-              strokeWidth="2"
-            />
-            <path
-              d="M-27 -13L-14 -23L0 -13L14 -23L27 -13"
-              stroke={gold}
-              strokeWidth="8"
-              fill="none"
-            />
-            <path
-              d="M-18 -32Q-16 -39 -10 -40"
-              stroke="#fff"
-              strokeWidth="5"
-              strokeLinecap="round"
-              fill="none"
-            />
-          </g>
-        ))
-      )}
+      <g data-prop="mic" stroke="#1a254d" strokeWidth="3">
+        <path d="M-15 0H15L9 52Q0 58 -9 52Z" fill="#364780" />
+        <rect x="-5" y="15" width="10" height="16" rx="4" fill={coral} />
+        <rect x="-27" y="-50" width="54" height="58" rx="22" fill="#f6c462" />
+        <path
+          d="M-16 -35H16M-19 -24H19M-19 -13H19M-15 -2H15"
+          strokeWidth="5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M-23 -28Q-21 -44 -8 -45"
+          stroke="#fff7cc"
+          fill="none"
+          strokeWidth="4"
+          strokeLinecap="round"
+        />
+      </g>
       {Array.from({ length: 10 }, (_, i) => (
         <g key={i} data-prop="note">
           <path
@@ -374,11 +366,12 @@ export function StageArtwork({
       return <BeachBall />;
     case "bubbles":
       return <Bubbles />;
-    case "kite":
-      return <Kite />;
-    case "dance":
+    case "duck":
+      return <CruiseDuck />;
+    case "balloons":
+      return <BalloonDrop />;
     case "song":
-      return <Music solo={activity === "song"} />;
+      return <Music />;
     case "fireworks":
       return <Fireworks />;
     case "photo":

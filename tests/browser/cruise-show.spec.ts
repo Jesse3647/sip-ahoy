@@ -17,9 +17,21 @@ test("rally, pause, resume, automatic and manual changes share the scene clock",
 }) => {
   const stage = page.locator(".sailing-scene");
   const show = stage.locator(".cruise-show");
+  const timing = () =>
+    show.evaluate((svg) => {
+      const end = (a: Animation) =>
+        Number(a.effect!.getComputedTiming().endTime);
+      const action = Math.max(
+        ...Array.from(svg.children).flatMap((el) =>
+          el.getAnimations().map(end),
+        ),
+      );
+      return { action, rest: end(svg.getAnimations()[0]) - action };
+    });
   const next = stage.getByRole("button", { name: "Next activity" });
   await expect(show).toHaveAttribute("data-activity", "volley");
   await expect(stage).toHaveAttribute("data-active", "true");
+  expect(await timing()).toEqual({ action: 9000, rest: 8000 });
   // Inspect an actual contact, including the raised-arm pose and the ball above the sailor.
   await stage.getByRole("button", { name: "Pause scene" }).click();
   await expect(next).toBeDisabled();
@@ -57,6 +69,7 @@ test("rally, pause, resume, automatic and manual changes share the scene clock",
   await expect(next).toBeEnabled();
   await show.evaluate((svg) => svg.getAnimations()[0].finish());
   await expect(show).toHaveAttribute("data-activity", "bubbles");
+  expect((await timing()).action).toBeGreaterThan(8000);
   await page.evaluate(() => {
     Math.random = () => 0.99;
   });
@@ -64,8 +77,9 @@ test("rally, pause, resume, automatic and manual changes share the scene clock",
   await expect(show).toHaveAttribute("data-activity", "stowaway");
   await expect(show.locator('[data-prop="porter"]')).toHaveCSS("opacity", "1");
   await next.click();
-  await expect(show).toHaveAttribute("data-activity", "dance");
-  await expect(show.locator('[data-prop="maraca"]')).toHaveCount(2);
+  await expect(show).toHaveAttribute("data-activity", "balloons");
+  expect((await timing()).rest).toBeCloseTo(21860);
+  await expect(show.locator('[data-prop="balloon"]')).toHaveCount(20);
 });
 
 test("offscreen scenes stop, manual pause survives navigation and reduced motion removes the show", async ({
