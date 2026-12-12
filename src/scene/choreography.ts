@@ -57,9 +57,8 @@ function makeTimeline(
     wave: 1,
     magic: 1,
     bingo: 1,
-    dolphins: 1,
     stars: 1,
-    splash: 1,
+    confetti: 1,
     castle: 1,
     volley: 1,
     bubbles: 1,
@@ -298,56 +297,46 @@ export function choreograph(
       break;
     }
     case "bubbles": {
-      gesture(
-        lead,
-        side === 1 ? "right" : "left",
-        100,
-        7600,
-        [0, 0.39, 0.42, 0.39, 0.44, 0.4, 0.43, 0.4, 0.43, 0.38, 0],
-      );
-      gesture(
-        lead,
-        side === 1 ? "left" : "right",
-        1850,
-        3550,
-        [0, 0.38, 0.92, 0.72, 0.97, 0.6, 0],
-      );
-      const wandX = x + side * size * 0.29,
-        wandY = y + size * 0.46;
-      const wand = pose(wandX, wandY, size * 0.24, side * 23);
-      play(props("wand")[0], 100, 7600, [
-        { ...pose(x, y + size * 0.72, 0), offset: 0 },
-        { ...wand, offset: 0.06 },
-        { ...wand, offset: 0.94 },
-        pose(x, y + size * 0.72, 0),
-      ]);
-      play(
-        lead.actor,
-        0,
-        7700,
-        [0, 6, 2, 5, 1, 6, 2, 5, 0].map((a) => ({
-          transform: `rotate(${side * a}deg)`,
-        })),
-        "ease-in-out",
-      );
       props("bubble").forEach((bubble, i) => {
-        const d = unit * (0.064 + ((i * 7) % 5) * 0.027);
-        const endX = wandX + side * width * (0.05 + 0.055 * ((i * 5) % 7));
-        const endY = height * (0.09 + 0.045 * (i % 5));
-        play(bubble, 570 + i * 280, 1650 + (i % 3) * 340, [
-          pose(wandX, wandY, 2),
-          {
-            ...pose(wandX + side * d * 0.45, wandY - d * 0.85, d),
-            offset: 0.22,
-          },
-          pose((wandX + endX) / 2, (wandY + endY) / 2, d),
-          { ...pose(endX, endY, d * 1.1), offset: 0.93 },
-          pose(endX, endY, d * 1.45, 0, 0),
-        ]);
+        const d = unit * (0.068 + ((i * 7) % 5) * 0.027);
+        const overhead = i % 3 === 1;
+        const fromLeft = i % 2 === 0;
+        const startX = overhead
+          ? width * (0.12 + 0.125 * (i % 7))
+          : fromLeft
+            ? -d
+            : width + d;
+        const startY = overhead ? -d : height * (0.24 + ((i * 3) % 7) * 0.08);
+        const drift =
+          width *
+          (fromLeft ? 1 : -1) *
+          (overhead ? 0.15 : 0.52 + 0.075 * (i % 5));
+        // A breeze carries each bubble into view. Those coming from above
+        // dip down before rising again and popping.
+        const frames = Array.from({ length: 17 }, (_, n) => {
+          const t = n / 16;
+          const bob = unit * 0.045 * Math.sin(t * Math.PI * 2 + i);
+          const px = startX + drift * t + (overhead ? bob : 0);
+          const py = overhead
+            ? startY + height * (0.4 + (i % 4) * 0.095) * Math.sin(t * 2.2)
+            : startY * (1 - 0.62 * t) + bob;
+          return pose(px, py, d * (n === 16 ? 1.36 : 1), 0, n === 16 ? 0 : 1);
+        });
+        play(bubble, i * 275, 3000 + (i % 4) * 310, frames);
       });
-      cast.forEach((sailor, i) =>
-        jump(sailor, sailor === lead ? 8350 : 3200 + i * 530, -side * 5),
-      );
+      cast.forEach((sailor, i) => {
+        const near = sailor.x < width / 2 ? "left" : "right";
+        gesture(sailor, near, 450 + i * 530, 2200, [0, 0.48, 0.97, 0.64, 0]);
+        jump(sailor, 3450 + i * 530, near === "left" ? -5 : 5);
+        gesture(
+          sailor,
+          near === "left" ? "right" : "left",
+          4850 + i * 380,
+          2250,
+          [0, 0.72, 0.54, 0.98, 0],
+        );
+      });
+      jump(lead, 8330, -side * 5);
       break;
     }
     case "balloons": {

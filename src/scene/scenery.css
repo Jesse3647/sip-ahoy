@@ -17,10 +17,10 @@
   z-index: 1;
 }
 .cruise-show:is(
-  [data-activity="splash"],
+  [data-activity="bubbles"],
+  [data-activity="confetti"],
   [data-activity="fireworks"],
   [data-activity="balloons"],
-  [data-activity="dolphins"],
   [data-activity="stars"],
   [data-activity="wave"]
 ) {

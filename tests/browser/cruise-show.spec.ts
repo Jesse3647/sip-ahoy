@@ -94,6 +94,53 @@ test("rally, pause, resume, automatic and manual changes share the scene clock",
   await expect(show.locator('[data-prop="balloon"]')).toHaveCount(20);
 });
 
+test("bubbles drift in from the edges and confetti falls from above", async ({
+  page,
+}) => {
+  const stage = page.locator(".sailing-scene");
+  const show = stage.locator(".cruise-show");
+  const next = stage.getByRole("button", { name: "Next activity" });
+  const paths = () =>
+    show.evaluate((svg) =>
+      Array.from(svg.querySelectorAll("[data-prop]"), (piece) => {
+        const effect = piece.getAnimations()[0].effect as KeyframeEffect;
+        const frames = effect.getKeyframes();
+        const start = new DOMMatrix(String(frames[0].transform));
+        const end = new DOMMatrix(String(frames[frames.length - 1].transform));
+        return {
+          prop: piece.getAttribute("data-prop"),
+          fromLeft: start.e < 0,
+          fromRight: start.e > svg.clientWidth,
+          fromAbove: start.f < 0,
+          throughBottom: end.f > svg.clientHeight,
+        };
+      }),
+    );
+
+  await next.click();
+  await expect(show).toHaveAttribute("data-activity", "bubbles");
+  const bubbles = await paths();
+  for (const bubble of bubbles) {
+    expect(bubble.prop).toBe("bubble");
+    expect(bubble.fromLeft || bubble.fromRight || bubble.fromAbove).toBe(true);
+  }
+  expect(bubbles.some((b) => b.fromAbove)).toBe(true);
+  expect(bubbles.some((b) => b.fromLeft)).toBe(true);
+  expect(bubbles.some((b) => b.fromRight)).toBe(true);
+
+  await next.click();
+  await expect(show).toHaveAttribute("data-activity", "confetti");
+  const pieces = await paths();
+  expect(pieces.length).toBeGreaterThan(0);
+  for (const piece of pieces) {
+    expect(piece).toMatchObject({
+      prop: "confetti",
+      fromAbove: true,
+      throughBottom: true,
+    });
+  }
+});
+
 test("offscreen scenes stop, manual pause survives navigation and reduced motion removes the show", async ({
   page,
 }) => {

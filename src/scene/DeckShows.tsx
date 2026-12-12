@@ -73,163 +73,56 @@ function Flags() {
   ));
 }
 
-function fountain({
+function confettiShower({
+  cast,
   props,
   play,
-  cast,
-  jump,
-  gesture,
   width,
   height,
   unit,
   pose,
+  cheer,
+  jump,
 }: Choreography) {
-  for (let round = 0; round < 4; round++) {
-    const start = round * 2120;
-    props("spray").forEach((jet, i) => {
-      const reverse = i % 2,
-        line = jet.firstElementChild!;
-      const tall = (Math.floor(i / 2) + round) % 3;
-      const w = width * (0.32 + 0.08 * tall),
-        h = height * (0.4 + tall * 0.114);
-      const x = reverse ? width * 0.96 : width * 0.04;
-      const transform = `translate(${x}px,${height * 0.79}px) scale(${((reverse ? -1 : 1) * w) / 100},${h / 100})`;
-      const at = start + i * 80;
-      play(jet, at, 1590, [
-        { transform, opacity: 1 },
-        { transform, opacity: 1 },
-      ]);
-      play(line, at, 1590, [
-        { strokeDashoffset: "100" },
-        { strokeDashoffset: "0" },
-        { strokeDashoffset: "-100" },
-      ]);
-      const drop = jet.lastElementChild!;
-      play(
-        drop,
-        at + 300,
-        1060,
-        Array.from({ length: 17 }, (_, n) => {
-          const t = n / 16;
-          return pose(
-            100 * t,
-            -420 * t * (1 - t),
-            unit * 0.06,
-            0,
-            Math.sin(t * Math.PI),
-          );
-        }),
-      );
+  const pieces = props("confetti");
+  pieces.forEach((piece, i) => {
+    const x = (width * (((i * 29) % pieces.length) + 0.5)) / pieces.length;
+    const size = unit * (0.032 + (i % 4) * 0.006);
+    const turns = (i % 2 ? 1 : -1) * (1 + (i % 3) / 2);
+    const frames = Array.from({ length: 25 }, (_, n) => {
+      const t = n / 24;
+      const angle = i + turns * 2 * Math.PI * t;
+      const px = x + unit * 0.065 * Math.sin(angle);
+      const py = -size + (height + 2 * size) * t;
+      // Turn the paper edge-on as it tumbles through the air.
+      const frame = pose(px, py, size, i * 47 + turns * 360 * t);
+      frame.transform += ` scaleX(${0.16 + 0.84 * Math.abs(Math.cos(angle))})`;
+      return frame;
     });
-    cast.forEach((sailor, i) => {
-      if (round === 3) jump(sailor, start + 820 + i * 160, -4);
-      else
-        gesture(
-          sailor,
-          (round + i) % 2 ? "left" : "right",
-          start + 130 + i * 105,
-          1450,
-          [0, 0.42, 0.98, 0.42, 0],
-        );
-    });
-  }
+    play(piece, i * 85, 3200 + (i % 5) * 270, frames);
+  });
+  cast.forEach((sailor, i) => {
+    jump(sailor, 1400 + i * 480, -5);
+    cheer(sailor, 3250 + i * 490, 1800);
+    jump(sailor, 7600 - i * 470, 6);
+  });
 }
-function Jets() {
-  return Array.from({ length: 6 }, (_, i) => (
-    <g key={i} data-prop="spray">
-      <g strokeDasharray="100 100" fill="none" strokeLinecap="round">
-        <path
-          pathLength="100"
-          d="M0 0Q50 -200 100 0"
-          stroke="#19cbf3"
-          strokeWidth="6"
-        />
-        <path
-          pathLength="100"
-          d="M0 0Q50 -200 100 0"
-          stroke="#eaffff"
-          strokeWidth="2"
-        />
-      </g>
-      <g fill="#eaffff">
-        <circle r="23" />
-        <circle cx="50" cy="-38" r="13" />
-        <circle cx="-45" cy="-24" r="11" />
-      </g>
+function Confetti() {
+  return Array.from({ length: 67 }, (_, i) => (
+    <g key={i} data-prop="confetti">
+      <rect
+        x="-24"
+        y="-50"
+        width="48"
+        height="100"
+        rx="7"
+        fill={i % 6 === 0 ? "#ffe04c" : colors[i % colors.length]}
+        stroke="#fff"
+        strokeOpacity=".5"
+        strokeWidth="4"
+      />
     </g>
   ));
-}
-
-function spotDolphins({
-  play,
-  props,
-  pose,
-  width,
-  height,
-  unit,
-  cast,
-  gesture,
-  jump,
-}: Choreography) {
-  const sea = height * 0.37;
-  props("dolphin").forEach((animal, i) => {
-    const x = width * (0.07 + i * 0.16),
-      at = 450 + 1740 * i;
-    const arc = height * (i % 2 ? 0.21 : 0.15);
-    play(
-      animal,
-      at,
-      1390,
-      Array.from({ length: 21 }, (_, n) => {
-        const t = n / 20;
-        return pose(
-          x + t * width * 0.26,
-          sea - 4 * t * (1 - t) * arc,
-          unit * (i % 2 ? 0.17 : 0.13),
-          -60 + 120 * t,
-          Math.min(1, 10 * t, 10 * (1 - t)),
-        );
-      }),
-    );
-    props("foam")
-      .slice(2 * i, 2 * i + 2)
-      .forEach((foam, k) => {
-        const px = x + k * width * 0.26;
-        play(foam, at + 1230 * k, 690, [
-          pose(px, sea, 0),
-          pose(px, sea, unit * 0.17),
-          pose(px, sea, unit * 0.22, 0, 0),
-        ]);
-      });
-    const watcher = cast[i % cast.length];
-    gesture(watcher, i < 2 ? "left" : "right", at, 1340, [0, 1, 0.62, 1, 0]);
-  });
-  cast.forEach((sailor, i) => jump(sailor, 7740 + i * 135, 4));
-}
-function Dolphins() {
-  return (
-    <>
-      {Array.from({ length: 4 }, (_, i) => (
-        <g key={i} data-prop="dolphin">
-          <path
-            fill="#4ba5d2"
-            stroke="#103f72"
-            strokeWidth="2"
-            d="M-38 9Q-30 -14 -13 -18L-20 -32Q-7 -31 1 -20Q25 -24 34 -9L49 -6Q54 0 34 3Q19 13 1 6L-6 17L-15 4Q-24 4 -32 14L-34 27L-41 17L-55 18Z"
-          />
-          <path fill="#ddfbff" d="M-7 0Q15 6 37 -1Q23 11 1 5Z" />
-          <circle cx="24" cy="-8" r="3" fill="#122955" />
-        </g>
-      ))}
-      {Array.from({ length: 8 }, (_, i) => (
-        <g key={i} data-prop="foam" fill="#d4faff">
-          <ellipse rx="42" ry="6" />
-          <path d="M-14 0L-37 -28L-9 -12L-6 -40L5 -10L36 -26L14 0Z" />
-          <circle cx="23" cy="-35" r="5" />
-        </g>
-      ))}
-    </>
-  );
 }
 
 function buildCastle({
@@ -542,9 +435,8 @@ function NightSky() {
 
 export const deckShows = {
   wave: { Artwork: Flags, perform: wave },
-  splash: { Artwork: Jets, perform: fountain },
+  confetti: { Artwork: Confetti, perform: confettiShower },
   magic: { Artwork: TopHat, perform: magic },
-  dolphins: { Artwork: Dolphins, perform: spotDolphins },
   castle: { Artwork: Castle, perform: buildCastle },
   bingo: { Artwork: BingoBalls, perform: bingo },
   stars: { Artwork: NightSky, perform: constellation },

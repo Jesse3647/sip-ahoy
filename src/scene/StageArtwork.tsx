@@ -56,17 +56,6 @@ function Bubbles() {
           <stop offset="1" stopColor="#afffff" stopOpacity=".9" />
         </radialGradient>
       </defs>
-      <g data-prop="wand" strokeLinecap="round">
-        <path stroke="#dc3e71" strokeWidth="11" d="M0 28V91" />
-        <path stroke="#ff96ac" strokeWidth="5" d="M-2 30V87" />
-        <circle r="30" stroke="#ffe45d" strokeWidth="8" fill="url(#soap)" />
-        <path
-          stroke="#fffbd3"
-          strokeWidth="3"
-          d="M-27 0Q-25 -25 0 -27"
-          fill="none"
-        />
-      </g>
       {Array.from({ length: 22 }, (_, i) => (
         <g key={i} data-prop="bubble">
           <circle r="48" fill="url(#soap)" stroke="white" strokeWidth="2" />
