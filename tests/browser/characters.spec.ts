@@ -201,7 +201,7 @@ test("live reactions update per sailor after saves and removals", async ({
   );
 });
 
-test("sailor close-ups are passive, blink without body motion, and stay available offline", async ({
+test("sailor close-ups respond to greetings, blink without body motion, and stay available offline", async ({
   page,
   context,
 }) => {
@@ -241,9 +241,11 @@ test("sailor close-ups are passive, blink without body motion, and stay availabl
   await restore(page, fixture);
   const scene = page.locator(".sailing-scene");
   await scene.scrollIntoViewIfNeeded();
-  await expect(
-    page.locator(".hero button, .hero a, .hero [tabindex]"),
-  ).toHaveCount(0);
+  const greetings = scene.getByRole("button", { name: /Say hello to/ });
+  await expect(greetings).toHaveCount(4);
+  await greetings.first().press("Enter");
+  await expect(greetings.first().locator(".sailor-hello")).toBeVisible();
+  await expect(scene.locator(".sailor-hello")).toHaveCount(0);
   await expect(scene.locator(".sailor-closeup")).toHaveCount(4);
   await expect(scene.locator(".sailor-blink").first()).toHaveCSS(
     "animation-name",
@@ -321,6 +323,10 @@ test("sailor close-ups are passive, blink without body motion, and stay availabl
   await scene.screenshot({ path: "test-results/quiet-sailors-blink.png" });
   await page.reload();
   await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const greeting of await greetings.all()) {
+    await greeting.click({ timeout: 4000 });
+    await expect(greeting.locator(".sailor-hello")).toBeVisible();
+  }
   expect(
     await scene
       .locator("*")

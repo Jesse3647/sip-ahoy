@@ -921,6 +921,7 @@ button.log-row:hover .log-description h3 {
 }
 .passport-banner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 21px;
   background: #e9e5ff;
@@ -935,9 +936,33 @@ button.log-row:hover .log-description h3 {
   margin-top: 9px;
   color: var(--muted);
 }
-.passport-banner > span {
+.passport-filters {
+  display: flex;
   margin-left: auto;
-  font-size: 12px;
+  padding: 4px;
+  background: #fff;
+  border-radius: 14px;
+}
+.passport-filters button {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: #4e3a83;
+  font-weight: 600;
+}
+.passport-filters button:hover {
+  background: #f4efff;
+}
+.passport-filters button[aria-pressed="true"] {
+  background: #67449a;
+  color: white;
+}
+.no-matches {
+  text-align: center;
+  padding-bottom: 18px;
 }
 .passport-grid {
   display: grid;
@@ -2658,7 +2683,11 @@ dialog form > .button.full {
   .passport-banner h2 {
     font-size: 26px;
   }
-  .passport-banner > span {
+  .passport-filters button {
+    padding: 0 6px;
+    font-size: 13px;
+  }
+  .passport-filters {
     margin-left: 0;
     flex-basis: 100%;
   }
@@ -4595,4 +4624,148 @@ dialog form > .button.delete-sailor {
 }
 .licenses-credits h3 {
   margin-top: 24px;
+}
+
+/* Sailing dashboard */
+.hero.hero-with-scene {
+  box-shadow: 0 12px 26px -14px #0b365880;
+}
+.hero-with-scene .hero-copy {
+  background: radial-gradient(
+    ellipse farthest-side at 0 0,
+    #096075,
+    transparent
+  );
+}
+.voyage-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #c3fff4;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+}
+.voyage-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #76f3db;
+  box-shadow: 0 0 0 4px #76f3db20;
+}
+.hero-with-scene h2 {
+  text-wrap: balance;
+  margin-top: 12px;
+}
+.hero-with-scene .hero-copy > p,
+.hero-with-scene .hero-bottom {
+  color: #edfaff;
+}
+.stat-grid .stat {
+  background: linear-gradient(155deg, white 40%, var(--wash));
+  border-color: #dae4ef;
+  box-shadow: 0 5px 14px -7px #17375824;
+  --wash: #e2efff;
+  --ink: #2755ad;
+}
+.stat-grid .stat:nth-child(2) {
+  --wash: #fff0d4;
+  --ink: #965209;
+}
+.stat-grid .stat:nth-child(3) {
+  --wash: #cff7f2;
+  --ink: #007369;
+}
+.stat-grid .stat:nth-child(4) {
+  --wash: #eee4ff;
+  --ink: #7044a9;
+}
+.stat-grid .stat-icon {
+  padding: 6px;
+  line-height: 0;
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--wash);
+}
+.stat-grid .eyebrow {
+  color: var(--ink);
+}
+button.sailor-face {
+  pointer-events: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: 45%;
+  line-height: 0;
+}
+/* Transparent corners of overlapping portraits must not intercept a crewmate's greeting. */
+.sailor-face::after {
+  content: "";
+  position: absolute;
+  inset: 8% 10%;
+  border-radius: 50%;
+  pointer-events: auto;
+}
+.sailor-face:focus-visible {
+  outline: 3px solid white;
+  outline-offset: -5px;
+}
+.sailor-hello {
+  position: absolute;
+  top: 12%;
+  right: 6%;
+  width: 21%;
+  height: 21%;
+  padding: 3%;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 3px 8px #16274440;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .sailor-face:hover .character-portrait {
+    filter: drop-shadow(0 0 5px #ffffffad);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sailor-hello {
+    animation: hello-pop 1.6s ease-out both;
+  }
+  @keyframes hello-pop {
+    0% {
+      transform: translateY(40%) scale(0.5);
+      opacity: 0;
+    }
+    18% {
+      transform: translateY(-8%) scale(1.12);
+      opacity: 1;
+    }
+    32%,
+    75% {
+      transform: none;
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(-40%);
+      opacity: 0;
+    }
+  }
+  /* Keep one eye open during a greeting. Merry portraits already wink. */
+  [data-greeting="true"][data-wink="true"] .sailor-blink {
+    animation: sailor-wink 1.6s step-end;
+  }
+  [data-greeting="true"][data-wink="true"] .sailor-blink g:last-child {
+    visibility: hidden;
+  }
+  @keyframes sailor-wink {
+    0%,
+    30% {
+      opacity: 0;
+    }
+    7% {
+      opacity: 1;
+    }
+  }
 }
