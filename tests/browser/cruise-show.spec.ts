@@ -47,7 +47,9 @@ test("rally, pause, resume, automatic and manual changes share the scene clock",
     .toBe(true);
   await stage.evaluate((el) =>
     el.getAnimations({ subtree: true }).forEach((a) => {
-      a.currentTime = 900;
+      // Finished tracks drop out of getAnimations(). Seek forward to the ninth
+      // contact so a slow browser can still inspect every layer of the jump.
+      a.currentTime = 8100;
     }),
   );
   const ball = show.locator('[data-prop="ball"]');
