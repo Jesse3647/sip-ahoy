@@ -4826,6 +4826,10 @@ button.sailor-face {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 10px;
 }
+/* The native iOS date picker can be wider than half a phone dialog. */
+.log-fields .log-price-date {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+}
 @media (max-width: 359px) {
   .log-fields .form-grid {
     grid-template-columns: minmax(0, 1fr);

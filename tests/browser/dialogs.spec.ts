@@ -57,6 +57,33 @@ test("drink choices wrap and only the fields scroll, including during search", a
   await expect(dialog.locator(".selected-drink")).toBeInViewport();
 });
 
+test("the native date field has a full row on phones and fits beside price on desktop", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "Log a drink" }).click();
+  const dialog = page.getByRole("dialog", { name: "Log a drink" });
+  const date = dialog.getByLabel("Date", { exact: true });
+  const price = dialog.getByLabel("Menu price · USD", { exact: true });
+  const save = dialog.getByRole("button", { name: "Save drink" });
+  for (const width of [320, 375, 390, 393, 430, 1280]) {
+    await page.setViewportSize({ width, height: 700 });
+    await date.scrollIntoViewIfNeeded();
+    const d = (await date.boundingBox())!;
+    const p = (await price.boundingBox())!;
+    const s = (await save.boundingBox())!;
+    expect(d.x + d.width).toBeCloseTo(s.x + s.width, 0);
+    expect(d.y + d.height).toBeLessThanOrEqual(s.y);
+    if (width <= 430) {
+      expect(d.x).toBeCloseTo(s.x, 0);
+      expect(d.y).toBeGreaterThan(p.y + p.height);
+    } else {
+      expect(d.y).toBe(p.y);
+      expect(d.x).toBeGreaterThan(p.x + p.width);
+    }
+  }
+});
+
 test("a waiting service worker respects an open draft and can be deferred and applied", async ({
   page,
 }) => {

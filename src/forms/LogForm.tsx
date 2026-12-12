@@ -286,7 +286,7 @@ export function LogForm({
               : ""}
           </p>
         )}
-        <div className="form-grid">
+        <div className="form-grid log-price-date">
           <Field label="Menu price · USD">
             <input
               inputMode="decimal"
