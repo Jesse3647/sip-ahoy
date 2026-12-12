@@ -30,6 +30,8 @@ test("sailor wording, deletion cancellation, persistence, and replacing the fina
     }),
   ).toHaveCount(0);
   await expect(page.locator(".content")).not.toContainText(/\btravelers?\b/i);
+  await expect(page.locator(".package-numbers")).toHaveCount(0);
+  await expect(page.locator(".crew-card").last()).toBeInViewport();
   await edit(page, "Alex");
   page.once("dialog", (dialog) => dialog.dismiss());
   await page
@@ -61,6 +63,7 @@ test("sailor wording, deletion cancellation, persistence, and replacing the fina
     .getByRole("button", { name: "Delete sailor", exact: true })
     .click();
   await expect(page.locator(".crew-card")).toHaveCount(0);
+  await expect(page.getByText("No sailors yet")).toBeVisible();
   await page.getByRole("button", { name: "Add sailor", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Delete sailor", exact: true }),

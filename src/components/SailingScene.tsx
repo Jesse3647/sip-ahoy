@@ -1,3 +1,4 @@
+import { prepareCharacter } from "../artwork";
 import { SailorRig } from "../scene/SailorRig";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Heart, Sparkles, Waves, Sun, Music, Star } from "lucide-react";
@@ -60,12 +61,40 @@ export function SailingScene({
     visibleCrew.length > 0 &&
     typeof Element.prototype.animate === "function" &&
     typeof ResizeObserver !== "undefined";
-  const playing = active && !paused && animated;
+
   const cast = visibleCrew.map((sailor) => ({
     sailor,
     characterId: characterFor(sailor),
     mood: sailorReaction(sailor, entries, now).mood,
   }));
+  const backdrop = useRef<HTMLImageElement>(null);
+  const [prepared, setPrepared] = useState("");
+  // Mood and lead changes reuse the same sheets and must not hide the scene.
+  const sheets = [
+    ...new Set(cast.map(({ characterId }) => characterId)),
+  ].sort();
+  const artwork = scene.id + ":" + sheets.join(",");
+  const ready = prepared === artwork;
+  const playing = ready && active && !paused && animated;
+  useEffect(() => {
+    let cancelled = false;
+    const reveal = () => {
+      if (!cancelled) setPrepared(artwork);
+    };
+    // Only gate the artwork. A slow or missing file must never block the journal.
+    const timeout = window.setTimeout(reveal, 1500);
+    void Promise.allSettled([
+      backdrop.current!.decode(),
+      ...sheets.map(prepareCharacter),
+    ]).then(() => {
+      window.clearTimeout(timeout);
+      reveal();
+    });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
+    };
+  }, [artwork]);
   useEffect(() => {
     let inView = false;
     const update = () => setActive(inView && !document.hidden);
@@ -84,11 +113,14 @@ export function SailingScene({
     <div
       className="sailing-scene"
       ref={stage}
+      style={{ visibility: ready ? "visible" : "hidden" }}
       data-active={playing}
       aria-label={`Sailing scene · ${scene.label}`}
       data-scene={scene.id}
     >
       <img
+        ref={backdrop}
+        fetchPriority="high"
         className="scene-backdrop"
         src={`${import.meta.env.BASE_URL}scenes/${scene.id}.jpg`}
         alt=""

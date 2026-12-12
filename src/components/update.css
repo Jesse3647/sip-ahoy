@@ -1,0 +1,114 @@
+dialog.update-prompt[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  inset: 0;
+  margin: auto;
+  width: min(400px, calc(100% - 32px));
+  max-height: 90dvh;
+  padding: 0 24px 12px;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+  border: 0;
+  border-radius: 26px;
+  text-align: center;
+}
+.update-prompt > * {
+  flex: none;
+}
+.update-prompt .modal-head {
+  position: static;
+  padding: 4px 0 10px;
+  margin: 0;
+  border: 0;
+}
+.update-prompt .modal-head .icon-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  margin: 0;
+  border-radius: 50%;
+  background: #ffffffd9;
+}
+.update-prompt p {
+  margin: 0 0 18px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.update-prompt .plain {
+  margin-top: 4px;
+}
+.update-art {
+  order: -1;
+  position: relative;
+  width: calc(100% + 48px);
+  aspect-ratio: 400/176;
+  background: linear-gradient(#92dcff, #e1faff 65%);
+  overflow: hidden;
+}
+.update-art > svg {
+  display: block;
+  width: 100%;
+}
+.update-art .update-foam {
+  position: absolute;
+  bottom: -2%;
+  left: -5%;
+  width: 110%;
+  height: 20%;
+}
+.update-buoy {
+  position: absolute;
+  left: 34%;
+  top: 15%;
+  width: 32%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 20deg,
+    #fff 0deg 50deg,
+    #fb604f 50deg 90deg
+  );
+  box-shadow:
+    inset 0 -6px 0 #6e204522,
+    0 6px 8px #17479f55;
+}
+.update-buoy::before {
+  content: "";
+  position: absolute;
+  inset: 13%;
+  border-radius: 50%;
+  background: #226db9;
+  box-shadow: inset 0 5px 0 #0f357338;
+}
+.update-buoy .character-portrait {
+  width: 92%;
+  margin: -11% auto 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .update-buoy {
+    animation: buoy-bob 2.3s ease-in-out 2;
+  }
+  .update-foam {
+    animation: foam-drift 2.3s ease-in-out 2;
+  }
+  @keyframes buoy-bob {
+    25% {
+      transform: translateY(-5%) rotate(5deg);
+    }
+    70% {
+      transform: translateY(4%) rotate(-6deg);
+    }
+  }
+  @keyframes foam-drift {
+    50% {
+      transform: translate(4%, 8%);
+    }
+  }
+}
+@media (max-height: 480px) {
+  .update-art {
+    width: 180px;
+    border-radius: 0 0 22px 22px;
+  }
+}

@@ -1,3 +1,4 @@
+import { characterUrl } from "../artwork";
 import {
   characters,
   moods,
@@ -27,7 +28,7 @@ export function CharacterPortrait({
         decorative ? undefined : `${character.name} · ${moods[mood].label}`
       }
       style={{
-        backgroundImage: `url(${import.meta.env.BASE_URL}characters/${characterId}.png)`,
+        backgroundImage: `url(${characterUrl(characterId)})`,
         backgroundPosition: moods[mood].position,
       }}
     >

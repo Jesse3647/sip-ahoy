@@ -177,3 +177,52 @@ test("an old persisted background cannot pin the scene on a new launch", async (
     "pool-deck",
   );
 });
+
+test("the journal is usable while the backdrop decodes and the crew appear with it", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const decode = HTMLImageElement.prototype.decode;
+    const waiting = new Promise<void>((resolve) =>
+      window.addEventListener("release-backdrop", () => resolve(), {
+        once: true,
+      }),
+    );
+    HTMLImageElement.prototype.decode = async function () {
+      await decode.call(this);
+      if (this.classList.contains("scene-backdrop")) await waiting;
+    };
+  });
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Take a look with sample data" })
+    .click();
+  const scene = page.locator(".sailing-scene");
+  await expect(scene).toHaveCSS("visibility", "hidden");
+  await expect(scene).toHaveAttribute("data-active", "false");
+  await expect(page.getByRole("button", { name: "Log a drink" })).toBeEnabled();
+  await page.evaluate(() =>
+    window.dispatchEvent(new Event("release-backdrop")),
+  );
+  await expect(scene).toBeVisible();
+  await expect(scene.locator(".sailor-face").first()).toBeVisible();
+});
+
+test("welcome rotation skips a character that cannot decode", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const decode = HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode = function () {
+      return this.src.endsWith("/characters/sunny.png")
+        ? Promise.reject(new DOMException("Failed to decode", "EncodingError"))
+        : decode.call(this);
+    };
+  });
+  await page.goto("/");
+  const portrait = page.locator(".skipper > .character-portrait");
+  await expect(portrait).toHaveAttribute("data-character", "skipper");
+  await expect(portrait).toHaveAttribute("data-character", "pip", {
+    timeout: 9000,
+  });
+});
