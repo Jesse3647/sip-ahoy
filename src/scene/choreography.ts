@@ -27,14 +27,7 @@ function measure(stage: SVGSVGElement) {
         y: rect.top - bounds.top,
         size: rect.width,
         actor: button.querySelector<HTMLElement>(".sailor-actor")!,
-        arms: {
-          left: button.querySelector<SVGGElement>('[data-arm="left"]'),
-          right: button.querySelector<SVGGElement>('[data-arm="right"]'),
-        },
-        portrait: button.querySelector<SVGSVGElement | HTMLElement>(
-          ".character-portrait",
-        )!,
-        blink: button.querySelector<SVGElement>(".sailor-blink")!,
+        rig: button.querySelector("canvas.sailor-rig"),
       };
     },
   );
@@ -87,42 +80,25 @@ function makeTimeline(
       }),
     );
   }
-  // Use a fraction of this limb's own range, never a shared screen angle.
+  // The canvas samples these clocks alongside the moving props.
   function gesture(
     sailor: Sailor,
-    arm: "left" | "right",
+    action: "left" | "right" | "cheer",
     at: number,
     duration: number,
-    heights: number[],
   ) {
-    const limb = sailor.arms[arm];
-    if (!limb) return; // Both hands stay on the water bottle.
-    const { rest, raised } = limb.dataset;
-    play(
-      limb,
-      at,
-      duration,
-      heights.map((height) => ({
-        transform: `rotate(${Number(rest) + (Number(raised) - Number(rest)) * height}deg)`,
-        easing: "ease-in-out",
-      })),
+    if (!sailor.rig) return; // Keep both hands on the water bottle.
+    tracks.push(
+      sailor.rig.animate([{}, {}], {
+        id: action,
+        delay: at * tempo,
+        duration: duration * tempo,
+      }),
     );
   }
 
   function cheer(sailor: Sailor, at: number, duration: number) {
-    gesture(sailor, "left", at - 145, duration + 265, [0, 0.74, 1, 0.84, 0]);
-    gesture(sailor, "right", at - 75, duration + 265, [0, 0.58, 0.94, 1, 0]);
-    if (sailor.portrait.dataset.mood !== "ready") return;
-    for (const pose of sailor.portrait.querySelectorAll<SVGGElement>(
-      "[data-pose]",
-    )) {
-      const opacity = pose.dataset.pose === "ready" ? 0 : 1;
-      play(pose, at, duration, [{ opacity }, { opacity }]);
-    }
-    play(sailor.blink, at, duration, [
-      { visibility: "hidden" },
-      { visibility: "hidden" },
-    ]);
+    gesture(sailor, "cheer", at - 145, duration + 265);
   }
 
   function jump(sailor: Sailor, apex: number, tilt: number, lift = 0.075) {
@@ -235,13 +211,7 @@ export function choreograph(
       );
       cast.forEach((sailor, i) => {
         if (sailor === lead) {
-          gesture(
-            sailor,
-            side === 1 ? "right" : "left",
-            1050,
-            1360,
-            [0, 0.9, 0.52, 1, 0.4, 0],
-          );
+          gesture(sailor, side === 1 ? "right" : "left", 1050, 1360);
           jump(sailor, 2940, side * 6);
         } else jump(sailor, 3860 + i * 380, i % 2 ? 4 : -4);
       });
@@ -326,14 +296,13 @@ export function choreograph(
       });
       cast.forEach((sailor, i) => {
         const near = sailor.x < width / 2 ? "left" : "right";
-        gesture(sailor, near, 450 + i * 530, 2200, [0, 0.48, 0.97, 0.64, 0]);
+        gesture(sailor, near, 450 + i * 530, 2200);
         jump(sailor, 3450 + i * 530, near === "left" ? -5 : 5);
         gesture(
           sailor,
           near === "left" ? "right" : "left",
           4850 + i * 380,
           2250,
-          [0, 0.72, 0.54, 0.98, 0],
         );
       });
       jump(lead, 8330, -side * 5);
@@ -387,13 +356,7 @@ export function choreograph(
           "ease-in-out",
         );
         cast.forEach((sailor) =>
-          gesture(
-            sailor,
-            edge === 1 ? "right" : "left",
-            start + 410,
-            1800,
-            [0, 0.56, 0.4, 0.53, 0],
-          ),
+          gesture(sailor, edge === 1 ? "right" : "left", start + 410, 1800),
         );
         cast.forEach((sailor) =>
           play(

@@ -227,43 +227,34 @@
     transform: scale(1.2);
   }
 }
-svg.character-portrait {
-  overflow: visible;
-}
-.sailor-actor [data-arm] {
-  transform: rotate(var(--rest));
-  animation: fin-drift var(--blink-duration) ease-in-out infinite;
-  animation-delay: var(--blink-delay);
-}
-.sailor-actor [data-arm="right"] {
-  animation-delay: calc(var(--blink-delay) - 1.1s);
-}
-@keyframes fin-drift {
-  0%,
-  47%,
-  100% {
-    transform: rotate(var(--rest));
+@media (prefers-reduced-motion: no-preference) {
+  .sailing-scene .sailor-actor {
+    animation: sailor-breathe var(--blink-duration) ease-in-out infinite;
+    animation-delay: var(--blink-delay);
   }
-  24%,
-  76% {
-    transform: rotate(var(--drift));
+  @keyframes sailor-breathe {
+    0%,
+    48%,
+    100% {
+      scale: 1;
+    }
+    22%,
+    76% {
+      scale: 0.993 1.014;
+    }
   }
 }
-[data-greeting="true"] [data-arm="right"] {
-  animation: sailor-wave 1.4s ease-in-out;
+.sailor-rig,
+.sailor-eyes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
-@keyframes sailor-wave {
-  0%,
-  100% {
-    transform: rotate(var(--rest));
-  }
-  22%,
-  55%,
-  82% {
-    transform: rotate(var(--raised));
-  }
-  40%,
-  70% {
-    transform: rotate(var(--half));
-  }
+/* Keep the original portrait visible until the canvas has a complete pose. */
+.sailor-rig:not([data-painted]) {
+  visibility: hidden;
+}
+.sailor-rig[data-painted] + .character-portrait {
+  opacity: 0;
 }
