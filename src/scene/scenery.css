@@ -43,7 +43,7 @@
   transform-origin: 50% 92%;
   position: relative;
 }
-.sailor-rest > .character-portrait {
+.sailor-actor > .character-portrait {
   width: 100%;
 }
 .sailor-face::before {
@@ -227,28 +227,6 @@
     transform: scale(1.2);
   }
 }
-/* Only swap the complete portrait (including eyelids) once the sheet loads. */
-.sailor-actor[data-loaded="true"] {
-  --motion-opacity: var(--performing, 0);
-}
-.sailor-rest {
-  display: block;
-  opacity: calc(1 - var(--motion-opacity, 0));
-}
-.sailor-motion {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  opacity: var(--motion-opacity, 0);
-}
-.sailor-motion img {
-  display: block;
-  width: 400%;
-  max-width: none;
-  height: 300%;
-  transform: var(--frame, none);
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .sailing-scene .sailor-actor {
     animation: sailor-breathe var(--blink-duration) ease-in-out infinite;
@@ -265,49 +243,18 @@
       scale: 0.993 1.014;
     }
   }
-  /* A tap takes precedence over the current pose, leaving the show clock alone. */
-  [data-active="true"]
-    [data-greeting="true"]
-    .sailor-actor[data-loaded="true"] {
-    --motion-opacity: 1;
-  }
-  [data-active="true"] [data-greeting="true"] .sailor-motion img {
-    animation: sailor-wave 1.6s step-end both;
-  }
-  @keyframes sailor-wave {
-    0%,
-    92%,
-    100% {
-      transform: translate(0, -33.333333%);
-    }
-    8%,
-    84% {
-      transform: translate(-25%, -33.333333%);
-    }
-    16%,
-    38%,
-    61%,
-    76% {
-      transform: translate(-50%, -33.333333%);
-    }
-    24%,
-    49%,
-    69% {
-      transform: translate(-75%, -33.333333%);
-    }
-  }
 }
-.sailor-actor > .character-portrait {
-  width: 100%;
-}
-.skipper-rig,
-.skipper-eyes {
+.sailor-rig,
+.sailor-eyes {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  transform-origin: 50% 64%;
 }
-.skipper-rig[data-painted] + .character-portrait {
+/* Keep the original portrait visible until the canvas has a complete pose. */
+.sailor-rig:not([data-painted]) {
+  visibility: hidden;
+}
+.sailor-rig[data-painted] + .character-portrait {
   opacity: 0;
 }

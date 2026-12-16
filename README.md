@@ -53,14 +53,11 @@ The Overview crew take turns leading short activities at six cruise venues. Duri
 
 The cast, backdrop, and props work offline. Each venue’s lineup lives in `src/scene/program.ts`. The Web Animations API coordinates each sailor’s poses, jumps, and props on a shared timeline. The scene pauses outside the viewport and when the tab is hidden.
 
-Skipper is the first sailor with a 2D skeleton. In `src/scene/skipperRig.ts`, each tentacle has seven linked segments. Rotations travel from the shoulder to the tip, and a curved surface follows the joints. The head tilts independently of the feet and the smile opens during a gesture. `Skipper.tsx` draws the result on a canvas using the same clock as the show. Tap Skipper to see a wave, or use the sample sailing to compare Skipper and Pip side by side.
+All six sailors use 2D skeletons. Tap a sailor to see a wave. The shoulders lead and the smaller joints follow. Pip bends his wings, Sunny and Finn flex their flippers, Pearl fans her fins, Clawdia opens and closes her pincers, and Skipper curls seven linked segments in each waving tentacle.
 
-The crew artwork lives in `public/characters/`.
+`src/scene/SailorActor.tsx` samples the show clock on each animation frame. The rigs share joint timing and head movement in `src/scene/rig.ts`. Each rig draws its own limbs on a 384 px canvas, using the existing portrait for the face and body. The eyelids turn with the head.
 
-- `<id>.webp` holds the four 384 px mood portraits. Skipper reuses this artwork for the head and body. The original PNGs live in `artwork/characters/` outside the shipped app.
-- The other five sailors use `<id>-motion.webp` for three rows of four 320 px full-body frames. The rows show a left wave, a right wave, and a cheer. Each gesture in `src/scene/choreography.ts` lists the columns to play in order, starting at zero.
-
-A portrait remains visible while the animation loads. Water breaks keep the two-handed bottle pose, and reduced motion uses still portraits.
+Each `public/characters/<id>.webp` contains four mood portraits. The original PNGs live in `artwork/characters/` outside the shipped app. The portrait stays visible until the first frame is ready and serves as a fallback if canvas drawing is unavailable. Water breaks keep the two-handed bottle pose, and reduced motion uses still portraits.
 
 ## License and image credits
 

@@ -1,20 +1,5 @@
-import { test, expect, type Locator } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { navigate } from "./navigation";
-
-async function expectFrame(actor: Locator, column: number, row: number) {
-  await expect(actor.locator(".sailor-motion")).toHaveCSS("opacity", "1");
-  await expect(actor.locator(".sailor-rest")).toHaveCSS("opacity", "0");
-  const frame = await actor.locator(".sailor-motion img").evaluate((image) => {
-    const style = getComputedStyle(image);
-    const matrix = new DOMMatrix(style.transform);
-    return [
-      (-4 * matrix.e) / parseFloat(style.width),
-      (-3 * matrix.f) / parseFloat(style.height),
-    ];
-  });
-  expect(frame[0]).toBeCloseTo(column);
-  expect(frame[1]).toBeCloseTo(row);
-}
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
@@ -72,7 +57,7 @@ test("rally, pause, resume, automatic and manual changes share the scene clock",
   const actor = stage.locator(".sailor-actor").first();
   await expect(actor).not.toHaveCSS("transform", "none");
   const cheerProgress = () =>
-    actor.locator(".skipper-rig").evaluate(
+    actor.locator("canvas.sailor-rig").evaluate(
       (canvas) =>
         canvas
           .getAnimations()
@@ -179,9 +164,7 @@ test("offscreen scenes stop, manual pause survives navigation and reduced motion
   await expect(stage.getByRole("button", { name: "Play scene" })).toBeVisible();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(
-    stage.locator(
-      ".cruise-show, .scenery, .scene-controls, .sailor-motion, .skipper-rig",
-    ),
+    stage.locator(".cruise-show, .scenery, .scene-controls, canvas.sailor-rig"),
   ).toHaveCount(0);
   await expect
     .poll(() =>
@@ -193,61 +176,11 @@ test("offscreen scenes stop, manual pause survives navigation and reduced motion
   await expect(greet.locator(".sailor-hello")).toBeVisible();
 });
 
-test("offline waves step through both rows and return to the current mood", async ({
-  page,
-  context,
-}) => {
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
-  await context.setOffline(true);
-  await page.reload();
-  const scene = page.locator(".sailing-scene");
-  await expect(scene.locator(".cruise-show")).toHaveAttribute(
-    "data-activity",
-    "volley",
-  );
-  await page.evaluate(() => {
-    Math.random = () => 0.53;
-  });
-  await scene.getByRole("button", { name: "Next activity" }).click();
-  await expect(scene.locator(".cruise-show")).toHaveAttribute(
-    "data-activity",
-    "wave",
-  );
-  await scene.getByRole("button", { name: "Pause scene" }).click();
-  await expect(scene.locator(".skipper-rig")).toHaveAttribute(
-    "data-painted",
-    "true",
-  );
-  const actor = scene.locator(".sailor-actor").nth(1);
-  const seek = (time: number) =>
-    actor.evaluate((el, time) => {
-      el.getAnimations({ subtree: true }).forEach((track) => {
-        track.currentTime = time + 360; // Pip follows Skipper by one beat.
-      });
-    }, time);
-  await seek(590);
-  await expectFrame(actor, 1, 0);
-  await seek(1550);
-  await expectFrame(actor, 3, 0);
-  await seek(2650);
-  await expect(actor.locator(".sailor-rest")).toHaveCSS("opacity", "1");
-  await seek(3970);
-  await expectFrame(actor, 3, 1);
-  await seek(5100);
-  await expect(actor.locator(".sailor-motion")).toHaveCSS("opacity", "0");
-  await expect(actor.locator(".sailor-rest")).toHaveCSS("opacity", "1");
-  await expect(actor.locator(".character-portrait")).toHaveAttribute(
-    "data-mood",
-    "ready",
-  );
-});
-
 test("Skipper bends continuously between poses and freezes on pause", async ({
   page,
 }) => {
   const stage = page.locator(".sailing-scene");
-  const canvas = stage.locator(".skipper-rig");
+  const canvas = stage.locator("canvas.sailor-rig").first();
   await expect(canvas).toHaveAttribute("data-painted", "true");
   // Seek late in the rally to avoid a race with the first contact. Sample
   // the upper left tentacle, away from the breathing head and blinking eyes.
@@ -281,7 +214,7 @@ test("pausing a greeting keeps the same wave when the show resumes", async ({
   page,
 }) => {
   const stage = page.locator(".sailing-scene");
-  const rig = stage.locator(".skipper-rig");
+  const rig = stage.locator("canvas.sailor-rig").first();
   await expect(rig).toHaveAttribute("data-painted", "true");
   await stage.getByRole("button", { name: "Say hello to Alex" }).press("Enter");
   const wave = await rig.evaluateHandle((canvas) =>

@@ -39,13 +39,7 @@ function wave({
     for (const side of ["left", "right"] as const) {
       const start = (side === "left" ? 380 : 2800) + delay;
       const tilt = side === "left" ? 1 : -1;
-      gesture(
-        sailor,
-        side,
-        start,
-        2200,
-        [0, 1, 2, 3, 3, 2, 2, 3, 3, 2, 2, 3, 3, 2, 1, 0],
-      );
+      gesture(sailor, side, start, 2200);
       // Shift weight away from the waving side, settling between strokes.
       play(
         sailor.actor,
@@ -156,13 +150,7 @@ function buildCastle({
       { ...stand, offset: 0.9 },
       pose(x, height + size * 1.6, size),
     ]);
-    gesture(
-      cast[i % cast.length],
-      i % 2 ? "right" : "left",
-      delay + 210,
-      1320,
-      [0, 1, 2, 3, 2, 1, 1, 2, 1, 0],
-    );
+    gesture(cast[i % cast.length], i % 2 ? "right" : "left", delay + 210, 1320);
   });
   cast.forEach((sailor, i) => jump(sailor, 6450 + 270 * i, 4));
 }
@@ -237,13 +225,7 @@ function magic({
       ],
       "ease-in-out",
     );
-    gesture(
-      lead,
-      at === 1600 ? "left" : "right",
-      at - 640,
-      1390,
-      [0, 1, 1, 2, 3, 3, 2, 1, 0],
-    );
+    gesture(lead, at === 1600 ? "left" : "right", at - 640, 1390);
     props("spark").forEach((star, i) => {
       const angle = Math.PI * (0.08 + (0.84 * i) / 6);
       play(star, at + 150, 1180, [
@@ -395,7 +377,6 @@ function constellation({
       sailor.x > width / 2 ? "left" : "right",
       650 + i * 270,
       4030,
-      [0, 1, 2, 2, 3, 2, 2, 3, 3, 2, 2, 1, 0],
     );
     cheer(sailor, 6160 + i * 220, 920);
   });

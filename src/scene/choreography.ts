@@ -27,8 +27,7 @@ function measure(stage: SVGSVGElement) {
         y: rect.top - bounds.top,
         size: rect.width,
         actor: button.querySelector<HTMLElement>(".sailor-actor")!,
-        rig: button.querySelector(".skipper-rig"),
-        motion: button.querySelector(".sailor-motion"),
+        rig: button.querySelector("canvas.sailor-rig"),
       };
     },
   );
@@ -81,49 +80,25 @@ function makeTimeline(
       }),
     );
   }
-  // Each sheet has four columns, progressing from anticipation to full
-  // extension. Hold a pose for an extra beat by repeating its column.
+  // The canvas samples these clocks alongside the moving props.
   function gesture(
     sailor: Sailor,
     action: "left" | "right" | "cheer",
     at: number,
     duration: number,
-    columns: (0 | 1 | 2 | 3)[],
   ) {
-    if (sailor.rig) {
-      // The skeleton samples continuous time, independent of sprite columns.
-      tracks.push(
-        sailor.rig.animate([{}, {}], {
-          id: action,
-          delay: at * tempo,
-          duration: duration * tempo,
-        }),
-      );
-      return;
-    }
-    if (!sailor.motion) return; // Keep both hands on the water bottle.
-    const row = { left: 0, right: 1, cheer: 2 }[action];
-    play(
-      sailor.actor,
-      at,
-      duration,
-      columns.map((column, i) => ({
-        "--performing": "1",
-        "--frame": `translate(${-25 * column}%, ${(-100 * row) / 3}%)`,
-        offset: i / columns.length,
-        easing: "step-end",
-      })),
+    if (!sailor.rig) return; // Keep both hands on the water bottle.
+    tracks.push(
+      sailor.rig.animate([{}, {}], {
+        id: action,
+        delay: at * tempo,
+        duration: duration * tempo,
+      }),
     );
   }
 
   function cheer(sailor: Sailor, at: number, duration: number) {
-    gesture(
-      sailor,
-      "cheer",
-      at - 145,
-      duration + 265,
-      [0, 1, 2, 2, 3, 3, 2, 2, 1],
-    );
+    gesture(sailor, "cheer", at - 145, duration + 265);
   }
 
   function jump(sailor: Sailor, apex: number, tilt: number, lift = 0.075) {
@@ -236,13 +211,7 @@ export function choreograph(
       );
       cast.forEach((sailor, i) => {
         if (sailor === lead) {
-          gesture(
-            sailor,
-            side === 1 ? "right" : "left",
-            1050,
-            1360,
-            [0, 1, 2, 3, 3, 2, 3, 3, 2, 1, 0],
-          );
+          gesture(sailor, side === 1 ? "right" : "left", 1050, 1360);
           jump(sailor, 2940, side * 6);
         } else jump(sailor, 3860 + i * 380, i % 2 ? 4 : -4);
       });
@@ -327,20 +296,13 @@ export function choreograph(
       });
       cast.forEach((sailor, i) => {
         const near = sailor.x < width / 2 ? "left" : "right";
-        gesture(
-          sailor,
-          near,
-          450 + i * 530,
-          2200,
-          [0, 1, 1, 2, 2, 3, 3, 2, 1, 0],
-        );
+        gesture(sailor, near, 450 + i * 530, 2200);
         jump(sailor, 3450 + i * 530, near === "left" ? -5 : 5);
         gesture(
           sailor,
           near === "left" ? "right" : "left",
           4850 + i * 380,
           2250,
-          [0, 1, 2, 3, 2, 2, 3, 3, 2, 1, 0],
         );
       });
       jump(lead, 8330, -side * 5);
@@ -394,13 +356,7 @@ export function choreograph(
           "ease-in-out",
         );
         cast.forEach((sailor) =>
-          gesture(
-            sailor,
-            edge === 1 ? "right" : "left",
-            start + 410,
-            1800,
-            [0, 1, 2, 2, 1, 2, 2, 1, 0],
-          ),
+          gesture(sailor, edge === 1 ? "right" : "left", start + 410, 1800),
         );
         cast.forEach((sailor) =>
           play(

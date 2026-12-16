@@ -1,5 +1,6 @@
 import { navigate, openLog, openBackups } from "./navigation";
 import { test, expect, type Page } from "@playwright/test";
+import { characterIds } from "../../src/characters";
 import { backup, demoData, type Data } from "../../src/model";
 
 function crewCard(page: Page, name: string) {
@@ -243,17 +244,15 @@ test("sailor close-ups respond to greetings, blink while performing, and stay av
   await scene.scrollIntoViewIfNeeded();
   const greetings = scene.getByRole("button", { name: /Say hello to/ });
   await expect(greetings).toHaveCount(4);
-  await expect(greetings.nth(3).locator(".sailor-motion")).toHaveCount(0);
-  await expect(scene.locator(".sailor-motion img")).toHaveCount(2);
-  await expect(greetings.first().locator(".skipper-rig")).toHaveAttribute(
-    "data-painted",
-    "true",
-  );
+  await expect(greetings.nth(3).locator("canvas.sailor-rig")).toHaveCount(0);
+  await expect(
+    scene.locator('canvas.sailor-rig[data-painted="true"]'),
+  ).toHaveCount(3);
   await greetings.first().press("Enter");
   expect(
     await greetings
       .first()
-      .locator(".skipper-rig")
+      .locator("canvas.sailor-rig")
       .evaluate((canvas) =>
         canvas.getAnimations().some((track) => track.id === "hello"),
       ),
@@ -281,6 +280,10 @@ test("sailor close-ups respond to greetings, blink while performing, and stay av
       fixture.travelers[index].characterId!,
     );
     await expect(portraits.nth(index)).toHaveAttribute("data-mood", mood);
+    await expect(portraits.nth(index)).toHaveCSS(
+      "opacity",
+      mood === "water" ? "1" : "0",
+    );
   }
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
@@ -476,30 +479,104 @@ test("three sailors keep the rear sailor exactly centered between the foreground
   }
 });
 
-test.describe("motion sheet fallback", () => {
-  // The precache would otherwise serve the sheet without hitting the route.
-  test.use({ serviceWorkers: "block" });
-
-  test("a missing motion sheet keeps the sailor visible during a greeting", async ({
-    page,
-  }) => {
-    await page.route("**/characters/pip-motion.webp", (route) => route.abort());
-    await page.goto("/");
-    await page
-      .getByRole("button", { name: "Take a look with sample data" })
-      .click();
-    const greeting = page.getByRole("button", { name: "Say hello to Sam" });
-    await expect(greeting.locator(".sailor-motion img")).toHaveJSProperty(
-      "complete",
-      true,
-    );
-    await expect(greeting.locator(".sailor-motion img")).toHaveJSProperty(
-      "naturalWidth",
-      0,
-    );
-    await greeting.press("Enter");
-    await expect(greeting.locator(".sailor-hello")).toBeVisible();
-    await expect(greeting.locator(".sailor-rest")).toHaveCSS("opacity", "1");
-    await expect(greeting.locator(".sailor-motion")).toHaveCSS("opacity", "0");
+test("all six sailors wave on both sides and return to rest offline", async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0;
   });
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  const fixture = demoData();
+  fixture.entries = [];
+  const scene = page.locator(".sailing-scene");
+  for (const group of [characterIds.slice(0, 3), characterIds.slice(3)]) {
+    fixture.travelers = group.map((characterId) => ({
+      ...fixture.travelers[0],
+      id: characterId,
+      name: characterId,
+      characterId,
+    }));
+    await restore(page, fixture);
+    await page.reload();
+    const rigs = scene.locator('canvas.sailor-rig[data-painted="true"]');
+    await expect(rigs).toHaveCount(group.length);
+    await page.evaluate(() => {
+      Math.random = () => 0.53;
+    });
+    await scene.getByRole("button", { name: "Next activity" }).click();
+    await expect(scene.locator(".cruise-show")).toHaveAttribute(
+      "data-activity",
+      "wave",
+    );
+    const samples = await rigs.evaluateAll(
+      async (canvases: HTMLCanvasElement[]) => {
+        // Hold breathing still and advance just the gesture clocks. Compare
+        // silhouettes in each half of the canvas without hardcoding limb shapes.
+        const tracks = canvases.map((canvas) => {
+          canvas.parentElement!.getAnimations().forEach((a) => a.pause());
+          const animations = canvas.getAnimations();
+          for (const track of animations) {
+            track.pause();
+            track.currentTime = 0;
+          }
+          return animations;
+        });
+        const samples = [];
+        for (const side of ["left", "right"]) {
+          const waves = tracks.map((list) => list.find((a) => a.id === side)!);
+          const frames = canvases.map(() => [] as number[]);
+          for (const progress of [0, 0.06, 0.12, 0.18, 0.24, 0.3, 1]) {
+            for (const wave of waves) {
+              const timing = wave.effect!.getComputedTiming();
+              wave.currentTime =
+                timing.delay + progress * Number(timing.duration);
+            }
+            await new Promise(requestAnimationFrame);
+            await new Promise(requestAnimationFrame);
+            canvases.forEach((canvas, index) => {
+              const pixels = canvas
+                .getContext("2d")!
+                .getImageData(side === "left" ? 0 : 192, 110, 192, 200).data;
+              let alpha = 0;
+              for (let i = 3; i < pixels.length; i += 4) alpha += pixels[i];
+              frames[index].push(alpha / 255);
+            });
+          }
+          samples.push({ side, frames });
+        }
+        return samples;
+      },
+    );
+    for (const { side, frames } of samples) {
+      frames.forEach((areas, i) => {
+        const label = `${group[i]} waving ${side}`;
+        expect(new Set(areas.map(Math.round)).size, label).toBeGreaterThan(4);
+        expect(Math.abs(areas.at(-1)! - areas[0]), label).toBeLessThan(20);
+      });
+    }
+  }
+});
+
+test("a greeting keeps the static portrait visible when canvas is unavailable", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Take a look with sample data" })
+    .click();
+  const greeting = page.getByRole("button", { name: "Say hello to Sam" });
+  await greeting.press("Enter");
+  await expect(greeting.locator(".sailor-hello")).toBeVisible();
+  await expect(greeting.locator(".character-portrait")).toHaveCSS(
+    "opacity",
+    "1",
+  );
+  await expect(greeting.locator('canvas[data-painted="true"]')).toHaveCount(0);
 });
