@@ -214,7 +214,7 @@ test("welcome rotation skips a character that cannot decode", async ({
   await page.addInitScript(() => {
     const decode = HTMLImageElement.prototype.decode;
     HTMLImageElement.prototype.decode = function () {
-      return this.src.endsWith("/characters/sunny.png")
+      return this.src.endsWith("/characters/sunny.webp")
         ? Promise.reject(new DOMException("Failed to decode", "EncodingError"))
         : decode.call(this);
     };

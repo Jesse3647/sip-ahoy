@@ -243,7 +243,13 @@ test("sailor close-ups respond to greetings, blink while performing, and stay av
   await scene.scrollIntoViewIfNeeded();
   const greetings = scene.getByRole("button", { name: /Say hello to/ });
   await expect(greetings).toHaveCount(4);
+  await expect(greetings.nth(3).locator(".sailor-motion")).toHaveCount(0);
+  await expect(scene.locator(".sailor-motion img")).toHaveCount(3);
   await greetings.first().press("Enter");
+  await expect(greetings.first().locator(".sailor-motion img")).toHaveCSS(
+    "animation-name",
+    "sailor-wave",
+  );
   await expect(greetings.first().locator(".sailor-hello")).toBeVisible();
   await expect(scene.locator(".sailor-hello")).toHaveCount(0);
   await expect(scene.locator(".sailor-closeup")).toHaveCount(4);
@@ -460,4 +466,34 @@ test("three sailors keep the rear sailor exactly centered between the foreground
         animations: "disabled",
       });
   }
+});
+
+test.describe("motion sheet fallback", () => {
+  // The precache would otherwise serve the sheet without hitting the route.
+  test.use({ serviceWorkers: "block" });
+
+  test("a missing motion sheet keeps the sailor visible during a greeting", async ({
+    page,
+  }) => {
+    await page.route("**/characters/skipper-motion.webp", (route) =>
+      route.abort(),
+    );
+    await page.goto("/");
+    await page
+      .getByRole("button", { name: "Take a look with sample data" })
+      .click();
+    const greeting = page.getByRole("button", { name: "Say hello to Alex" });
+    await expect(greeting.locator(".sailor-motion img")).toHaveJSProperty(
+      "complete",
+      true,
+    );
+    await expect(greeting.locator(".sailor-motion img")).toHaveJSProperty(
+      "naturalWidth",
+      0,
+    );
+    await greeting.press("Enter");
+    await expect(greeting.locator(".sailor-hello")).toBeVisible();
+    await expect(greeting.locator(".sailor-rest")).toHaveCSS("opacity", "1");
+    await expect(greeting.locator(".sailor-motion")).toHaveCSS("opacity", "0");
+  });
 });

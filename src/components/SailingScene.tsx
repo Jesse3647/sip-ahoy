@@ -1,14 +1,12 @@
 import { prepareCharacter } from "../artwork";
-import { SailorRig } from "../scene/SailorRig";
+import { SailorActor } from "../scene/SailorActor";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Heart, Sparkles, Waves, Sun, Music, Star } from "lucide-react";
 import { characterFor, moods, sailorReaction } from "../characters";
 import type { Scene } from "../scenes";
 import type { Entry, Traveler } from "../model";
-import { CharacterPortrait } from "./CharacterPortrait";
 import { Scenery } from "../scene/Scenery";
 import { CruiseShow } from "../scene/CruiseShow";
-import { SailorBlink } from "./SailorBlink";
 
 const greetings = {
   skipper: { Icon: Star, color: "#ffb633", interval: 6.1 },
@@ -129,6 +127,7 @@ export function SailingScene({
       <div className="portrait-crew" data-count={visibleCrew.length}>
         {cast.map(({ sailor, mood, characterId }, index) => {
           const { Icon, color, interval } = greetings[characterId];
+          const perform = animated && mood !== "water";
           const responding = greeting?.id === sailor.id;
           return (
             <figure
@@ -161,18 +160,12 @@ export function SailingScene({
                     }))
                   }
                 >
-                  <span className="sailor-actor">
-                    {animated && mood !== "water" ? (
-                      <SailorRig characterId={characterId} mood={mood} />
-                    ) : (
-                      <CharacterPortrait
-                        characterId={characterId}
-                        mood={mood}
-                        decorative
-                      />
-                    )}
-                    <SailorBlink characterId={characterId} mood={mood} />
-                  </span>
+                  <SailorActor
+                    key={`${characterId}:${perform}`}
+                    characterId={characterId}
+                    mood={mood}
+                    perform={perform}
+                  />
                   {responding && (
                     <Icon
                       key={greeting.sequence}

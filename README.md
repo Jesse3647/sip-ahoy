@@ -51,7 +51,14 @@ Choose **Your sailings** in the menu (or tap the current sailing picker) to reop
 
 The Overview crew take turns leading short activities at six cruise venues. During a visit, each venue cycles through five activities in random order, with occasional surprise visits. Tap a sailor to say hello, use **Next activity** for another surprise at the same venue, or choose **Pause scene** to stop the action for this session. Your device’s reduced motion setting keeps the scene still. The activities are decorative and never change the journal.
 
-The cast, backdrop, and props work offline. Each venue’s lineup lives in `src/scene/program.ts`. The Web Animations API coordinates props, expressions, and individual limb gestures on a shared timeline. `src/scene/SailorRig.tsx` uses SVG masks and shoulder pivots measured in the original 384 px expression cells. Water breaks keep the two-handed bottle pose. The scene pauses outside the viewport and when the tab is hidden.
+The cast, backdrop, and props work offline. Each venue’s lineup lives in `src/scene/program.ts`. The Web Animations API coordinates each sailor’s poses, jumps, and props on a shared timeline. The scene pauses outside the viewport and when the tab is hidden.
+
+Each sailor has two WebP sheets in `public/characters/`.
+
+- `<id>.webp` holds the four 384 px mood portraits. The original PNGs live in `artwork/characters/` outside the shipped app.
+- `<id>-motion.webp` holds three rows of four 320 px full-body frames. The rows show a left wave, a right wave, and a cheer. In `src/scene/choreography.ts`, each gesture lists the columns to play in order, starting at zero. Repeating a column holds the pose for another beat.
+
+The Overview only displays a motion sheet once it loads. The usual portrait and blinks return between gestures. Water breaks keep the two-handed bottle pose, and reduced motion uses the still portraits.
 
 ## License and image credits
 

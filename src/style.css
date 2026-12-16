@@ -4696,7 +4696,7 @@ button.sailor-face {
   pointer-events: none;
 }
 @media (hover: hover) {
-  .sailor-face:hover .character-portrait {
+  .sailor-face:hover .sailor-actor {
     filter: drop-shadow(0 0 5px #ffffffad);
   }
 }

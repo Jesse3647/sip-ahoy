@@ -1,10 +1,10 @@
 import { characterIds, type CharacterId } from "./characters";
 
 export function characterUrl(id: CharacterId) {
-  return `${import.meta.env.BASE_URL}characters/${id}.png`;
+  return `${import.meta.env.BASE_URL}characters/${id}.webp`;
 }
 
-// Share the six small sprite sheets across the CSS portraits and SVG rigs.
+// Share the six small sprite sheets across portraits and souvenir photos.
 // The service worker caches bytes, but the browser still needs to decode them.
 const sheets = new Map<CharacterId, HTMLImageElement>();
 export async function prepareCharacter(id: CharacterId) {
