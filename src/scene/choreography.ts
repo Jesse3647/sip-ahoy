@@ -27,6 +27,7 @@ function measure(stage: SVGSVGElement) {
         y: rect.top - bounds.top,
         size: rect.width,
         actor: button.querySelector<HTMLElement>(".sailor-actor")!,
+        rig: button.querySelector(".skipper-rig"),
         motion: button.querySelector(".sailor-motion"),
       };
     },
@@ -89,6 +90,17 @@ function makeTimeline(
     duration: number,
     columns: (0 | 1 | 2 | 3)[],
   ) {
+    if (sailor.rig) {
+      // The skeleton samples continuous time, independent of sprite columns.
+      tracks.push(
+        sailor.rig.animate([{}, {}], {
+          id: action,
+          delay: at * tempo,
+          duration: duration * tempo,
+        }),
+      );
+      return;
+    }
     if (!sailor.motion) return; // Keep both hands on the water bottle.
     const row = { left: 0, right: 1, cheer: 2 }[action];
     play(

@@ -53,12 +53,14 @@ The Overview crew take turns leading short activities at six cruise venues. Duri
 
 The cast, backdrop, and props work offline. Each venue’s lineup lives in `src/scene/program.ts`. The Web Animations API coordinates each sailor’s poses, jumps, and props on a shared timeline. The scene pauses outside the viewport and when the tab is hidden.
 
-Each sailor has two WebP sheets in `public/characters/`.
+Skipper is the first sailor with a 2D skeleton. In `src/scene/skipperRig.ts`, each tentacle has seven linked segments. Rotations travel from the shoulder to the tip, and a curved surface follows the joints. The head tilts independently of the feet and the smile opens during a gesture. `Skipper.tsx` draws the result on a canvas using the same clock as the show. Tap Skipper to see a wave, or use the sample sailing to compare Skipper and Pip side by side.
 
-- `<id>.webp` holds the four 384 px mood portraits. The original PNGs live in `artwork/characters/` outside the shipped app.
-- `<id>-motion.webp` holds three rows of four 320 px full-body frames. The rows show a left wave, a right wave, and a cheer. In `src/scene/choreography.ts`, each gesture lists the columns to play in order, starting at zero. Repeating a column holds the pose for another beat.
+The crew artwork lives in `public/characters/`.
 
-The Overview only displays a motion sheet once it loads. The usual portrait and blinks return between gestures. Water breaks keep the two-handed bottle pose, and reduced motion uses the still portraits.
+- `<id>.webp` holds the four 384 px mood portraits. Skipper reuses this artwork for the head and body. The original PNGs live in `artwork/characters/` outside the shipped app.
+- The other five sailors use `<id>-motion.webp` for three rows of four 320 px full-body frames. The rows show a left wave, a right wave, and a cheer. Each gesture in `src/scene/choreography.ts` lists the columns to play in order, starting at zero.
+
+A portrait remains visible while the animation loads. Water breaks keep the two-handed bottle pose, and reduced motion uses still portraits.
 
 ## License and image credits
 

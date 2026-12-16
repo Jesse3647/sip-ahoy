@@ -244,12 +244,20 @@ test("sailor close-ups respond to greetings, blink while performing, and stay av
   const greetings = scene.getByRole("button", { name: /Say hello to/ });
   await expect(greetings).toHaveCount(4);
   await expect(greetings.nth(3).locator(".sailor-motion")).toHaveCount(0);
-  await expect(scene.locator(".sailor-motion img")).toHaveCount(3);
-  await greetings.first().press("Enter");
-  await expect(greetings.first().locator(".sailor-motion img")).toHaveCSS(
-    "animation-name",
-    "sailor-wave",
+  await expect(scene.locator(".sailor-motion img")).toHaveCount(2);
+  await expect(greetings.first().locator(".skipper-rig")).toHaveAttribute(
+    "data-painted",
+    "true",
   );
+  await greetings.first().press("Enter");
+  expect(
+    await greetings
+      .first()
+      .locator(".skipper-rig")
+      .evaluate((canvas) =>
+        canvas.getAnimations().some((track) => track.id === "hello"),
+      ),
+  ).toBe(true);
   await expect(greetings.first().locator(".sailor-hello")).toBeVisible();
   await expect(scene.locator(".sailor-hello")).toHaveCount(0);
   await expect(scene.locator(".sailor-closeup")).toHaveCount(4);
@@ -475,14 +483,12 @@ test.describe("motion sheet fallback", () => {
   test("a missing motion sheet keeps the sailor visible during a greeting", async ({
     page,
   }) => {
-    await page.route("**/characters/skipper-motion.webp", (route) =>
-      route.abort(),
-    );
+    await page.route("**/characters/pip-motion.webp", (route) => route.abort());
     await page.goto("/");
     await page
       .getByRole("button", { name: "Take a look with sample data" })
       .click();
-    const greeting = page.getByRole("button", { name: "Say hello to Alex" });
+    const greeting = page.getByRole("button", { name: "Say hello to Sam" });
     await expect(greeting.locator(".sailor-motion img")).toHaveJSProperty(
       "complete",
       true,

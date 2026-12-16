@@ -1,4 +1,5 @@
 import { prepareCharacter } from "../artwork";
+import { Skipper } from "../scene/Skipper";
 import { SailorActor } from "../scene/SailorActor";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Heart, Sparkles, Waves, Sun, Music, Star } from "lucide-react";
@@ -160,12 +161,20 @@ export function SailingScene({
                     }))
                   }
                 >
-                  <SailorActor
-                    key={`${characterId}:${perform}`}
-                    characterId={characterId}
-                    mood={mood}
-                    perform={perform}
-                  />
+                  {perform && characterId === "skipper" ? (
+                    <Skipper
+                      mood={mood}
+                      playing={playing}
+                      greeting={responding}
+                    />
+                  ) : (
+                    <SailorActor
+                      key={`${characterId}:${perform}`}
+                      characterId={characterId}
+                      mood={mood}
+                      perform={perform}
+                    />
+                  )}
                   {responding && (
                     <Icon
                       key={greeting.sequence}
