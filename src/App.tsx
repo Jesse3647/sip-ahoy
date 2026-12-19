@@ -715,7 +715,7 @@ export default function App() {
           {!sailing ? (
             <section className="empty-onboard">
               <div className="nautical">
-                <Skipper cycleCharacters />
+                <Skipper cycleCharacters reducedMotion={reducedMotion} />
               </div>
               <h2>Create a sailing</h2>
               <p>

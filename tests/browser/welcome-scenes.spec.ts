@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { characterIds, characters } from "../../src/characters";
 const sceneIds = [
   "pool-deck",
   "piano-lounge",
@@ -9,36 +10,99 @@ const sceneIds = [
 ];
 const hour = 3600000;
 
-test("welcome characters fade through the full crew and pause for reduced motion", async ({
+test("every welcome sailor waves as they appear and stops for reduced motion", async ({
   page,
 }) => {
-  await page.clock.install();
+  const now = new Date("2026-11-15T02:00:00Z");
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(new Date(now.getTime() + 1000));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  const portrait = page.locator(".skipper > .character-portrait");
-  await expect(portrait).toHaveAttribute("data-character", "skipper");
-  await page.clock.runFor(100);
-  for (const character of [
-    "sunny",
-    "pip",
-    "finn",
-    "clawdia",
-    "pearl",
-    "skipper",
-  ]) {
-    await page.clock.runFor(3250);
+  const mascot = page.locator(".skipper");
+  const portrait = mascot.locator(".character-portrait");
+  const rig = mascot.locator("canvas.sailor-rig");
+  const art = mascot.locator(".mascot-art");
+  await expect(mascot).toHaveAttribute("data-active", "true");
+  await expect(art).toHaveCSS("transition-duration", "0.25s");
+  for (const character of characterIds) {
+    await expect(mascot).toHaveAccessibleName(
+      `Say ahoy to ${characters[character].name}`,
+    );
     await expect(portrait).toHaveAttribute("data-character", character);
+    await expect(rig).toHaveAttribute("data-painted", "true");
+    await expect(portrait).toHaveCSS("opacity", "0");
+    // The browser runs Web Animations independently of the rotation timer.
+    // Hold the idle pose still and seek the automatic wave to full reach.
+    await rig.evaluate((canvas) => {
+      canvas.parentElement!.getAnimations().forEach((a) => a.pause());
+      const wave = canvas.getAnimations().find((a) => a.id === "hello")!;
+      wave.pause();
+      wave.currentTime = 0;
+    });
+    await page.clock.runFor(32);
+    const pixels = () =>
+      rig.evaluate((canvas: HTMLCanvasElement) =>
+        canvas
+          .getContext("2d")!
+          .getImageData(266, 100, 118, 210)
+          .data.reduce((sum, value, i) => (i % 4 === 3 ? sum + value : sum), 0),
+      );
+    const rest = await pixels();
+    await rig.evaluate((canvas) => {
+      const wave = canvas.getAnimations().find((a) => a.id === "hello")!;
+      const timing = wave.effect!.getComputedTiming();
+      wave.currentTime = timing.delay + Number(timing.duration) / 2;
+    });
+    await page.clock.runFor(32);
+    expect(Math.abs((await pixels()) - rest), character).toBeGreaterThan(
+      255 * 20,
+    );
+    await page.clock.fastForward((character === "skipper" ? 3000 : 2750) - 64);
+    await expect(mascot).toHaveClass(/is-fading/);
+    await page.clock.fastForward(250);
   }
-  await expect(portrait).toHaveCSS("transition-duration", "0.25s");
+  await expect(portrait).toHaveAttribute("data-character", "skipper");
+  await expect(rig).toHaveAttribute("data-painted", "true");
   await page.screenshot({
     path: "test-results/welcome-characters.png",
     animations: "disabled",
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const stopped = await portrait.getAttribute("data-character");
+  await expect(rig).toHaveCount(0);
   await page.clock.fastForward(20000);
-  await expect(portrait).toHaveAttribute("data-character", stopped!);
+  await expect(portrait).toHaveAttribute("data-character", "skipper");
   await expect(portrait).toHaveCSS("opacity", "1");
+  await expect(art).toHaveCSS("opacity", "1");
+});
+
+test("tapping the welcome sailor after the automatic wave greets the user again", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const button = page.getByRole("button", { name: "Say ahoy to Skipper" });
+  const rig = button.locator("canvas.sailor-rig");
+  await expect(rig).toHaveAttribute("data-painted", "true");
+  await rig.evaluate((canvas) =>
+    canvas
+      .getAnimations()
+      .find((a) => a.id === "hello")!
+      .finish(),
+  );
+  await button.press("Enter");
+  await expect(button).toContainText("Ahoy, friend!");
+  await expect(button.locator(".character-portrait")).toHaveAttribute(
+    "data-mood",
+    "merry",
+  );
+  await expect
+    .poll(() =>
+      rig.evaluate((canvas) =>
+        canvas
+          .getAnimations()
+          .some((a) => a.id === "hello" && a.playState === "running"),
+      ),
+    )
+    .toBe(true);
 });
 
 test("without a sailing only setup actions are available", async ({ page }) => {
@@ -220,7 +284,7 @@ test("welcome rotation skips a character that cannot decode", async ({
     };
   });
   await page.goto("/");
-  const portrait = page.locator(".skipper > .character-portrait");
+  const portrait = page.locator(".skipper .character-portrait");
   await expect(portrait).toHaveAttribute("data-character", "skipper");
   await expect(portrait).toHaveAttribute("data-character", "pip", {
     timeout: 9000,

@@ -24,13 +24,16 @@ export function SailorActor({
   perform,
   playing,
   greeting,
+  waveOnEntry = false,
 }: {
   characterId: CharacterId;
   mood: CharacterMood;
   perform: boolean;
   playing: boolean;
   greeting: boolean;
+  waveOnEntry?: boolean;
 }) {
+  const entryWave = useRef(waveOnEntry);
   const canvas = useRef<HTMLCanvasElement>(null);
   const blink = useRef<HTMLSpanElement>(null);
   const [painted, setPainted] = useState(false);
@@ -40,15 +43,21 @@ export function SailorActor({
   // times out while paused. Repeated taps must not snap a raised arm down.
   useLayoutEffect(() => {
     const target = canvas.current;
-    if (!target) return;
+    if (!target || !painted) return;
     const wave = target.getAnimations().find((track) => track.id === "hello");
     if (wave) {
       if (!playing) wave.pause();
       else if (wave.playState === "paused") wave.play();
-    } else if (greeting && playing) {
-      target.animate([{}, {}], { id: "hello", duration: 1550 });
+    } else if (playing && (greeting || entryWave.current)) {
+      // Let the welcome portrait fade in before lifting the waving arm.
+      target.animate([{}, {}], {
+        id: "hello",
+        delay: entryWave.current && !greeting ? 250 : 0,
+        duration: 1550,
+      });
+      entryWave.current = false;
     }
-  }, [greeting, playing]);
+  }, [greeting, playing, painted]);
 
   useLayoutEffect(() => {
     const target = canvas.current;

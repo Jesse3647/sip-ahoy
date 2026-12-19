@@ -37,7 +37,7 @@
 .sailing-scene[data-active="false"] *::after {
   animation-play-state: paused !important;
 }
-.sailing-scene .sailor-actor {
+.sailor-actor {
   display: block;
   width: 100%;
   transform-origin: 50% 92%;
@@ -228,7 +228,7 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .sailing-scene .sailor-actor {
+  .sailor-actor {
     animation: sailor-breathe var(--blink-duration) ease-in-out infinite;
     animation-delay: var(--blink-delay);
   }
