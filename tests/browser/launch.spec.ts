@@ -166,8 +166,19 @@ test("keeps the iPhone wordmark hidden until it can animate without a layout jum
   expect(resizedPosition.x).toBeCloseTo(position.x);
   expect(resizedPosition.y).toBeCloseTo(position.y);
   expect(await readOrigin()).toBe(origin);
+  const mascot = page.locator(".skipper");
+  const rig = mascot.locator("canvas.sailor-rig");
+  await expect(rig).toHaveAttribute("data-painted", "true");
+  await expect(mascot).toHaveAttribute("data-active", "false");
+  expect(await rig.evaluate((el) => el.getAnimations().length)).toBe(0);
   await page.keyboard.press("Escape");
   await expect(splash).toHaveCount(0);
+  await expect(mascot).toHaveAttribute("data-active", "true");
+  await expect
+    .poll(() =>
+      rig.evaluate((el) => el.getAnimations().some((a) => a.id === "hello")),
+    )
+    .toBe(true);
 });
 
 test.describe("cached iPhone cold launch", () => {

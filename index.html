@@ -346,6 +346,7 @@
             const finish = () => {
               events.abort();
               splash.remove();
+              window.dispatchEvent(new Event("sipahoy-revealed"));
             };
             let ballOrigin;
             const sizeBall = () => {

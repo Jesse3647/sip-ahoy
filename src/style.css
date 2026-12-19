@@ -3016,14 +3016,14 @@ h2 {
   border-radius: 28px;
   isolation: isolate;
 }
-.skipper.cycling > .character-portrait {
+.skipper.cycling > .mascot-art {
   transition: opacity 250ms ease-in-out;
 }
-.skipper.is-fading > .character-portrait {
+.skipper.is-fading > .mascot-art {
   opacity: 0;
 }
 @media (prefers-reduced-motion: reduce) {
-  .skipper.cycling > .character-portrait {
+  .skipper.cycling > .mascot-art {
     transition: none;
   }
 }
@@ -3566,10 +3566,19 @@ a:focus-visible {
   opacity: 0;
   pointer-events: none;
 }
-.skipper > .character-portrait {
+.mascot-art {
+  --blink-duration: 4.8s;
+  --blink-delay: 0s;
   width: 100%;
   z-index: 1;
   filter: drop-shadow(0 9px 8px #13296920);
+}
+.mascot-art > .character-portrait {
+  width: 100%;
+}
+.skipper[data-active="false"] .sailor-actor,
+.skipper[data-active="false"] .sailor-blink {
+  animation-play-state: paused;
 }
 .skipper .mascot-name {
   max-width: 100%;
@@ -3736,7 +3745,7 @@ a:focus-visible {
   .skipper .emotion-symbol {
     animation: emotion-pop 1.8s ease-out;
   }
-  .skipper.is-waving .character-portrait {
+  .skipper.is-waving .mascot-art > .character-portrait {
     animation: sailor-chuckle 0.7s ease-in-out 3;
   }
   @keyframes sailor-greet {
@@ -4384,7 +4393,8 @@ dialog[data-closing="true"] {
   line-height: 1.5;
   color: #d5e2f0;
 }
-.hero-with-scene .character-portrait {
+.hero-with-scene .character-portrait,
+.mascot-art .sailor-actor > .character-portrait {
   animation: none;
   transform: none;
 }
@@ -4696,7 +4706,7 @@ button.sailor-face {
   pointer-events: none;
 }
 @media (hover: hover) {
-  .sailor-face:hover .character-portrait {
+  .sailor-face:hover .sailor-actor {
     filter: drop-shadow(0 0 5px #ffffffad);
   }
 }

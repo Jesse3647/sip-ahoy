@@ -49,9 +49,17 @@ Choose **Your sailings** in the menu (or tap the current sailing picker) to reop
 
 ## Life on deck
 
+On **Welcome aboard**, the six sailors take turns introducing themselves. Each sailor fades in and waves. Tap one for a wink and an “Ahoy, friend!” greeting. The first wave waits for the installed app’s opening animation to finish. Reduced motion keeps the current sailor still.
+
 The Overview crew take turns leading short activities at six cruise venues. During a visit, each venue cycles through five activities in random order, with occasional surprise visits. Tap a sailor to say hello, use **Next activity** for another surprise at the same venue, or choose **Pause scene** to stop the action for this session. Your device’s reduced motion setting keeps the scene still. The activities are decorative and never change the journal.
 
-The cast, backdrop, and props work offline. Each venue’s lineup lives in `src/scene/program.ts`. The Web Animations API coordinates props, expressions, and individual limb gestures on a shared timeline. `src/scene/SailorRig.tsx` uses SVG masks and shoulder pivots measured in the original 384 px expression cells. Water breaks keep the two-handed bottle pose. The scene pauses outside the viewport and when the tab is hidden.
+The cast, backdrop, and props work offline. Each venue’s lineup lives in `src/scene/program.ts`. The Web Animations API coordinates each sailor’s poses, jumps, and props on a shared timeline. The scene pauses outside the viewport and when the tab is hidden.
+
+All six sailors use 2D skeletons. Tap a sailor to see a wave. The shoulders lead and the smaller joints follow. Pip bends his wings, Sunny and Finn flex their flippers, Pearl fans her fins, Clawdia opens and closes her pincers, and Skipper curls seven linked segments in each waving tentacle.
+
+`src/scene/SailorActor.tsx` samples the show clock on each animation frame. The rigs share joint timing and head movement in `src/scene/rig.ts`. Each rig draws its own limbs on a 384 px canvas, using the existing portrait for the face and body. The eyelids turn with the head.
+
+Each `public/characters/<id>.webp` contains four mood portraits. The original PNGs live in `artwork/characters/` outside the shipped app. The portrait stays visible until the first frame is ready and serves as a fallback if canvas drawing is unavailable. Water breaks keep the two-handed bottle pose, and reduced motion uses still portraits.
 
 ## License and image credits
 

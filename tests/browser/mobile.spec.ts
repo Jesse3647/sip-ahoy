@@ -125,7 +125,7 @@ test("reduced motion removes decorative animations and onboarding fits a small p
   ).toBeVisible();
   expect(
     await page
-      .locator(".skipper > .character-portrait")
+      .locator(".skipper .character-portrait")
       .evaluate((el) => getComputedStyle(el).animationName),
   ).toBe("none");
   expect(

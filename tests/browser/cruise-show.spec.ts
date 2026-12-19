@@ -33,7 +33,7 @@ test("rally, pause, resume, automatic and manual changes share the scene clock",
   await expect(show).toHaveAttribute("data-activity", "volley");
   await expect(stage).toHaveAttribute("data-active", "true");
   expect(await timing()).toEqual({ action: 9000, rest: 8000 });
-  // Inspect an actual contact, including the raised-arm pose and the ball above the sailor.
+  // Inspect an actual contact, including the full cheer and the ball above the sailor.
   await stage.getByRole("button", { name: "Pause scene" }).click();
   await expect(next).toBeDisabled();
   await expect
@@ -56,19 +56,19 @@ test("rally, pause, resume, automatic and manual changes share the scene clock",
   await expect(ball).toHaveCSS("opacity", "1");
   const actor = stage.locator(".sailor-actor").first();
   await expect(actor).not.toHaveCSS("transform", "none");
-  await expect(actor.locator('[data-pose="cheerful"]')).toHaveCSS(
-    "opacity",
-    "1",
-  );
-  const angles = await actor.locator("[data-arm]").evaluateAll((arms) =>
-    arms.map((arm) => {
-      const m = new DOMMatrix(getComputedStyle(arm).transform);
-      return (Math.atan2(m.b, m.a) * 180) / Math.PI;
-    }),
-  );
-  expect(angles).toHaveLength(2);
-  expect(angles[0]).toBeGreaterThan(-10);
-  expect(angles[1]).toBeLessThan(25);
+  const cheerProgress = () =>
+    actor.locator("canvas.sailor-rig").evaluate(
+      (canvas) =>
+        canvas
+          .getAnimations()
+          .find(
+            (a) =>
+              a.id === "cheer" &&
+              a.effect!.getComputedTiming().progress != null,
+          )
+          ?.effect!.getComputedTiming().progress ?? 0,
+    );
+  await expect.poll(cheerProgress).toBeCloseTo(340 / 720);
   await page.setViewportSize({ width: 320, height: 760 });
   await expect
     .poll(async () => {
@@ -77,6 +77,7 @@ test("rally, pause, resume, automatic and manual changes share the scene clock",
       return Math.abs(a!.x + a!.width / 2 - b!.x - b!.width / 2);
     })
     .toBeLessThan(20);
+  await expect.poll(cheerProgress).toBeCloseTo(340 / 720);
   await stage.getByRole("button", { name: "Play scene" }).click();
   await expect(next).toBeEnabled();
   await show.evaluate((svg) => svg.getAnimations()[0].finish());
@@ -163,7 +164,7 @@ test("offscreen scenes stop, manual pause survives navigation and reduced motion
   await expect(stage.getByRole("button", { name: "Play scene" })).toBeVisible();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(
-    stage.locator(".cruise-show, .scenery, .scene-controls"),
+    stage.locator(".cruise-show, .scenery, .scene-controls, canvas.sailor-rig"),
   ).toHaveCount(0);
   await expect
     .poll(() =>
@@ -175,46 +176,53 @@ test("offscreen scenes stop, manual pause survives navigation and reduced motion
   await expect(greet.locator(".sailor-hello")).toBeVisible();
 });
 
-test("crew wave one arm at a time and keep their expressions while offline", async ({
+test("Skipper bends continuously between poses and freezes on pause", async ({
   page,
-  context,
 }) => {
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
-  await context.setOffline(true);
-  const scene = page.locator(".sailing-scene");
-  await page.evaluate(() => {
-    Math.random = () => 0.53;
+  const stage = page.locator(".sailing-scene");
+  const canvas = stage.locator("canvas.sailor-rig").first();
+  await expect(canvas).toHaveAttribute("data-painted", "true");
+  // Seek late in the rally to avoid a race with the first contact. Sample
+  // the upper left tentacle, away from the breathing head and blinking eyes.
+  const samples = await canvas.evaluate(async (el: HTMLCanvasElement) => {
+    const tracks = el
+      .closest(".sailing-scene")!
+      .getAnimations({ subtree: true });
+    for (const track of tracks) track.pause();
+    const heights: number[] = [];
+    for (let t = 7760; t <= 8000; t += 20) {
+      for (const track of tracks) track.currentTime = t;
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      const pixels = el.getContext("2d")!.getImageData(0, 110, 75, 160).data;
+      const first = pixels.findIndex((alpha, i) => i % 4 === 3 && alpha > 128);
+      heights.push(Math.floor(first / (75 * 4)));
+    }
+    return heights;
   });
-  await scene.getByRole("button", { name: "Next activity" }).click();
-  await expect(scene.locator(".cruise-show")).toHaveAttribute(
-    "data-activity",
-    "wave",
+  expect(new Set(samples).size).toBeGreaterThan(7);
+  expect(samples[0] - samples.at(-1)!).toBeGreaterThan(50);
+  await stage.getByRole("button", { name: "Pause scene" }).click();
+  const frozen = () =>
+    canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
+  const before = await frozen();
+  await page.waitForTimeout(150);
+  expect((await frozen()) === before).toBe(true);
+});
+
+test("pausing a greeting keeps the same wave when the show resumes", async ({
+  page,
+}) => {
+  const stage = page.locator(".sailing-scene");
+  const rig = stage.locator("canvas.sailor-rig").first();
+  await expect(rig).toHaveAttribute("data-painted", "true");
+  await stage.getByRole("button", { name: "Say hello to Alex" }).press("Enter");
+  const wave = await rig.evaluateHandle((canvas) =>
+    canvas.getAnimations().find((animation) => animation.id === "hello")!,
   );
-  await scene.getByRole("button", { name: "Pause scene" }).click();
-  const actor = scene.locator(".sailor-actor").first();
-  const rotations = (time: number) =>
-    actor.evaluate((el, time) => {
-      el.getAnimations({ subtree: true }).forEach((track) => {
-        track.currentTime = time;
-      });
-      return Array.from(
-        el.querySelectorAll<SVGGElement>("[data-arm]"),
-        (limb) => {
-          const matrix = new DOMMatrix(getComputedStyle(limb).transform);
-          const angle = (Math.atan2(matrix.b, matrix.a) * 180) / Math.PI;
-          return Math.abs(angle - Number(limb.dataset.rest));
-        },
-      );
-    }, time);
-  const [firstLeft, firstRight] = await rotations(1480);
-  expect(firstLeft).toBeGreaterThan(45);
-  expect(firstRight).toBeLessThan(10);
-  const [secondLeft, secondRight] = await rotations(3900);
-  expect(secondRight).toBeGreaterThan(45);
-  expect(secondLeft).toBeLessThan(10);
-  await expect(actor.locator(".character-portrait")).toHaveAttribute(
-    "data-mood",
-    "ready",
-  );
+  await stage.getByRole("button", { name: "Pause scene" }).click();
+  await expect.poll(() => wave.evaluate((a) => a.playState)).toBe("paused");
+  await expect(stage.locator(".sailor-hello")).toHaveCount(0);
+  await stage.getByRole("button", { name: "Play scene" }).click();
+  await expect.poll(() => wave.evaluate((a) => a.playState)).toBe("running");
 });

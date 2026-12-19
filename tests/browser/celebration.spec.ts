@@ -144,12 +144,12 @@ test("old pause preferences are ignored and system reduced motion still suppress
   await expect(
     page.getByRole("button", { name: /Pause animations|Play animations/ }),
   ).toHaveCount(0);
-  await expect(page.locator(".skipper > .character-portrait")).toHaveCSS(
-    "animation-name",
-    "sailor-greet",
+  await expect(page.locator(".skipper canvas.sailor-rig")).toHaveAttribute(
+    "data-painted",
+    "true",
   );
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.locator(".skipper > .character-portrait")).toHaveCSS(
+  await expect(page.locator(".skipper .character-portrait")).toHaveCSS(
     "animation-name",
     "none",
   );
