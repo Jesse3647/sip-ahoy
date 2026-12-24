@@ -15,6 +15,7 @@ import {
   type Drink,
 } from "../src/model";
 import data from "../src/data/community-catalog.json";
+import { royalCaribbeanShips } from "../src/ships";
 describe("community catalog and fast selection", () => {
   it("provides broad named coverage with real source links and valid references for each supported ship", () => {
     expect(catalogDrinkCount).toBeGreaterThan(650);
@@ -58,13 +59,17 @@ describe("community catalog and fast selection", () => {
       ),
     ).toEqual(first.drinks.map((x) => x.id));
   });
-  it("does not assign another ship’s menu to an unsupported ship", () => {
+  it("does not assign another ship’s menu to a Royal Caribbean ship without a profile", () => {
     const c = catalogForShip("Hero of the Seas", "ship", [], []);
     expect(c.hasShipMenu).toBe(false);
     expect(c.drinks).toHaveLength(0);
     const expanded = catalogForShip("Hero of the Seas", "ship", [], [], true);
     expect(expanded.drinks.length).toBeGreaterThan(650);
-    expect(expanded.venues.map((v) => v.name)).toEqual(["Other"]);
+    expect(expanded.venues.map((v) => v.name)).toEqual([
+      "Perfect Day at CocoCay",
+      "Royal Beach Club Paradise Island (Nassau)",
+      "Other",
+    ]);
     expect(
       expanded.drinks.every((d) => d.community?.reportedForShip === false),
     ).toBe(true);
@@ -119,6 +124,73 @@ describe("community catalog and fast selection", () => {
     d.drinks = c.drinks;
     d.venues = c.venues;
     expect(importBackup(backup(d))).toEqual(d);
+  });
+});
+
+describe("Royal Caribbean shore destinations", () => {
+  const cocoCay = "Perfect Day at CocoCay";
+  const beachClub = "Royal Beach Club Paradise Island (Nassau)";
+
+  it.each(royalCaribbeanShips)("adds each destination once on %s", (ship) => {
+    const shipId = "sailing-ship";
+    const { venues } = catalogForShip(ship, shipId, [], []);
+    for (const name of [cocoCay, beachClub]) {
+      const matches = venues.filter((venue) => venue.name === name);
+      expect(matches).toEqual([{ id: expect.any(String), name, shipId }]);
+    }
+  });
+
+  it("excludes the destinations on another cruise line even with fleetwide browsing", () => {
+    const { venues } = catalogForShip(
+      "Celebrity Beyond",
+      "celebrity",
+      [],
+      [],
+      true,
+    );
+    expect(venues.map((v) => v.name)).toEqual(["Other"]);
+  });
+
+  it("retains saved venue IDs and history and reuses generated IDs", () => {
+    const journal = demoData();
+    const sailing = journal.sailings[0];
+    const saved = {
+      id: "saved-cococay",
+      name: cocoCay.toUpperCase(),
+      shipId: sailing.shipId,
+    };
+    journal.venues.push(saved);
+    Object.assign(journal.entries[0], {
+      venueId: saved.id,
+      venueName: saved.name,
+    });
+    const { venues } = catalogForShip(
+      sailing.ship,
+      sailing.shipId,
+      journal.drinks,
+      journal.venues,
+    );
+    expect(
+      venues.filter(
+        (v) => normalizeDrinkName(v.name) === normalizeDrinkName(cocoCay),
+      ),
+    ).toEqual([saved]);
+    const beachClubVenue = venues.find((v) => v.name === beachClub);
+    expect(beachClubVenue).toBeDefined();
+    const reopened = catalogForShip(
+      sailing.ship,
+      sailing.shipId,
+      journal.drinks,
+      journal.venues,
+      true,
+    );
+    expect(reopened.venues.find((v) => v.name === beachClub)).toEqual(
+      beachClubVenue,
+    );
+    expect(venues.slice(0, journal.venues.length)).toEqual(journal.venues);
+    expect(importBackup(backup(journal)).entries[0]).toEqual(
+      journal.entries[0],
+    );
   });
 });
 

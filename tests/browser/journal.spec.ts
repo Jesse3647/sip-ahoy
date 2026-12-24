@@ -180,6 +180,69 @@ async function selectDrink(page: Page, name: string) {
     .getByRole("button", { name: `Select ${name}`, exact: true })
     .click();
 }
+
+test("logs and edits Royal Caribbean shore venues offline on a saved sailing", async ({
+  page,
+  context,
+}) => {
+  const cocoCay = "Perfect Day at CocoCay";
+  const beachClub = "Royal Beach Club Paradise Island (Nassau)";
+  await page.clock.setFixedTime(new Date("2026-11-14T15:00:00.000Z"));
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Take a look with sample data" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "A little Caribbean escape" }),
+  ).toBeVisible();
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
+  await page.reload();
+
+  await openLog(page);
+  const where = page.getByRole("combobox", { name: "Where?", exact: true });
+  const coverage = page.getByLabel("Covered by package · USD", { exact: true });
+  await expect(
+    where.locator('optgroup[label="Shore destinations"] option'),
+  ).toHaveText([cocoCay, beachClub]);
+  await expect(
+    where.locator(":scope > option").filter({ hasText: "Bionic Bar" }),
+  ).toHaveCount(1);
+  await page
+    .getByRole("combobox", { name: "For whom?", exact: true })
+    .selectOption({ label: "Alex" });
+  await where.selectOption({ label: beachClub });
+  await selectDrink(page, "Piña Colada");
+  await expect(coverage).toHaveValue("0.00");
+  await where.selectOption({ label: cocoCay });
+  await expect(coverage).toHaveValue("14.00");
+  await page.getByRole("button", { name: "Save drink", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await navigate(page, "Drink log");
+  await page.locator(".log-row").filter({ hasText: cocoCay }).click();
+  await expect(where.locator("option:checked")).toHaveText(cocoCay);
+  await where.selectOption({ label: beachClub });
+  await expect(coverage).toHaveValue("0.00");
+  await coverage.fill("5.00");
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.reload();
+  await navigate(page, "Drink log");
+  await page.locator(".log-row").filter({ hasText: beachClub }).click();
+  await expect(where.locator("option:checked")).toHaveText(beachClub);
+  await expect(
+    where.getByRole("option", { name: beachClub, exact: true }),
+  ).toHaveCount(1);
+  await expect(
+    where.getByRole("option", { name: cocoCay, exact: true }),
+  ).toHaveCount(1);
+  await expect(coverage).toHaveValue("5.00");
+});
+
 test("setup, venue prices, package cap, logging, backups, and offline persistence", async ({
   page,
   context,

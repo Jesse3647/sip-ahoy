@@ -11,7 +11,13 @@ import {
   type Sailing,
   type Traveler,
 } from "../model";
-import { compareRecency, drinkPrice, drinkIdentity } from "../catalog";
+import {
+  compareRecency,
+  destinationForVenue,
+  drinkPrice,
+  drinkIdentity,
+  royalBeachClub,
+} from "../catalog";
 import { DrinkPicker } from "../DrinkPicker";
 import { dateLabel, localDate } from "../formatting";
 import { Field } from "../components/ui";
@@ -80,10 +86,16 @@ export function LogForm({
   );
   const drink = custom ?? drinks.find((d) => d.id === drinkId) ?? chosenDrink;
   const traveler = crew.find((t) => t.id === travelerId)!;
+  const venue = venues.find((v) => v.id === venueId);
+  const atRoyalBeachClub =
+    destinationForVenue(sailing.ship, venue?.name ?? "") === royalBeachClub;
+  const destinationVenues = venues.filter((v) =>
+    destinationForVenue(sailing.ship, v.name),
+  );
   let proposedCoverageCents = 0;
   try {
     proposedCoverageCents =
-      traveler?.hasPackage && drink?.eligible
+      traveler?.hasPackage && drink?.eligible && !atRoyalBeachClub
         ? Math.min(parseMoney(priceText), traveler.limitCents ?? Infinity)
         : 0;
   } catch {
@@ -146,7 +158,7 @@ export function LogForm({
               travelerId,
               drinkId: drink.id,
               venueId,
-              venueName: venues.find((v) => v.id === venueId)!.name,
+              venueName: venue!.name,
               name:
                 entry && entry.drinkId === drinkId ? entry.name : drink.name,
               category:
@@ -197,11 +209,22 @@ export function LogForm({
                 updatePrice(drinkId, e.target.value);
               }}
             >
-              {venues.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.name}
-                </option>
-              ))}
+              {venues
+                .filter((v) => !destinationVenues.includes(v))
+                .map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name}
+                  </option>
+                ))}
+              {destinationVenues.length > 0 && (
+                <optgroup label="Shore destinations">
+                  {destinationVenues.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           </Field>
         </div>
@@ -210,7 +233,7 @@ export function LogForm({
           entries={history}
           travelerId={travelerId}
           venueId={venueId}
-          venueName={venues.find((v) => v.id === venueId)?.name ?? ""}
+          venueName={venue?.name ?? ""}
           selected={drink}
           allShips={allShips}
           onAllShips={onAllShips}
@@ -331,8 +354,9 @@ export function LogForm({
             />
           </Field>
           <p className="footnote">
-            Calculated from package eligibility and cap. You can adjust coverage
-            for exclusions.
+            {atRoyalBeachClub
+              ? "Royal Beach Club admission requires a separate day pass. Enter any covered value for this drink."
+              : "Calculated from package eligibility and cap. You can adjust coverage for exclusions."}
           </p>
           <Field label="Notes (optional)">
             <textarea
