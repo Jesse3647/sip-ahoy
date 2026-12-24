@@ -2,6 +2,7 @@
 import raw from "./data/community-catalog.json";
 import venueRegistry from "./data/ship-venues.json";
 import type { Data, Drink, Entry } from "./model";
+import { royalCaribbeanShips } from "./ships";
 import { descriptionForDrink } from "./drinkDescriptions";
 import {
   normalizeDrinkName,
@@ -23,6 +24,21 @@ type ShipVenueSource = {
 
 /** Official venue supplements, independent of whether a drink menu was transcribed. */
 export const shipVenueInfo = venueRegistry as Record<string, ShipVenueSource>;
+
+// https://www.royalcaribbean.com/faq/questions/how-is-royal-beach-club-paradise-island-different-from-perfect-day-at-cococay
+export const royalBeachClub = "Royal Beach Club Paradise Island (Nassau)";
+const royalCaribbeanDestinations = ["Perfect Day at CocoCay", royalBeachClub];
+const royalCaribbeanFleet = new Set<string>(royalCaribbeanShips);
+
+/** Resolves a saved venue label to its bundled shore destination, if applicable. */
+export function destinationForVenue(ship: string, venue: string) {
+  if (!royalCaribbeanFleet.has(ship)) return undefined;
+  const key = normalizeDrinkName(venue);
+  return royalCaribbeanDestinations.find(
+    (destination) => normalizeDrinkName(destination) === key,
+  );
+}
+
 type Observation = {
   /** Original factual menu name. */
   name: string;
@@ -66,7 +82,7 @@ const library = raw as CatalogLibrary;
 export type CatalogView = {
   /** Saved items plus bundled references, retaining saved IDs and price overrides. */
   drinks: Drink[];
-  /** Saved venues plus this ship’s sourced additions and Other. */
+  /** Saved venues plus sourced ship venues, applicable shore destinations, and Other. */
   venues: Data["venues"];
   /** Whether this ship has its own community profile, even if the user has local items. */
   hasShipMenu: boolean;
@@ -144,11 +160,12 @@ export function catalogForShip(
     venues.map((v) => [normalizeDrinkName(v.name), v.id]),
   );
   // Venue presence is independent of whether a drink menu was transcribed.
-  const reportedVenues = [
+  const catalogVenues = [
     ...rows.map((x) => x.venue),
     ...(shipVenueInfo[ship]?.venues ?? []),
+    ...(royalCaribbeanFleet.has(ship) ? royalCaribbeanDestinations : []),
   ];
-  for (const venue of new Set(reportedVenues)) {
+  for (const venue of new Set(catalogVenues)) {
     if (
       venue === "Fleetwide Bar Menu" ||
       venueIds.has(normalizeDrinkName(venue))
