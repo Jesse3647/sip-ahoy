@@ -18,6 +18,14 @@ test("Overview shows independent drink activity at phone width and offline", asy
     .click();
 
   const activity = page.getByRole("region", { name: "Recent drink activity" });
+  const scene = page.locator(".sailing-scene");
+  const cue = scene.getByRole("img", { name: "Consider a water break" });
+  const alexPortrait = scene.getByRole("figure", { name: /^Alex/ });
+  const cardGap = async () => {
+    const hero = (await page.locator(".hero-with-scene").boundingBox())!;
+    const card = (await activity.boundingBox())!;
+    return card.y - (hero.y + hero.height);
+  };
   const sailor = (name: string) =>
     activity.getByRole("listitem").filter({
       has: page.getByRole("heading", { name, exact: true }),
@@ -30,6 +38,8 @@ test("Overview shows independent drink activity at phone width and offline", asy
   const blue = alex.locator(".nonalcoholic .recent-drink-track > div");
   await expect(counts(alex)).toHaveText(["0", "0"]);
   await expect(counts(sam)).toHaveText(["0", "0"]);
+  await expect(cue).toHaveCount(0);
+  expect(await cardGap()).toBeCloseTo(16, 0);
   await expect(red).toHaveAttribute("style", "width: 0%;");
   await expect(blue).toHaveAttribute("style", "width: 0%;");
   await expect(activity).toHaveAccessibleDescription(
@@ -90,6 +100,38 @@ test("Overview shows independent drink activity at phone width and offline", asy
   await expect(counts(alex)).toHaveText(["1", "0"]);
   await expect(red).toHaveAttribute("style", "width: 25%;");
   await expect(alex.getByText("Consider a water break.")).toBeVisible();
+  await expect(
+    alexPortrait.getByRole("img", { name: "Consider a water break" }),
+  ).toBeVisible();
+  await expect(alexPortrait.locator(".character-portrait")).toHaveAttribute(
+    "data-mood",
+    "cheerful",
+  );
+  await expect(cue).toHaveCount(1);
+  await expect(cue).toHaveCSS("animation-name", "none");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await cardGap()).toBeCloseTo(16, 0);
+  await page.getByRole("button", { name: "Dismiss celebration" }).click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: testInfo.outputPath("recent-drinks-overview-mobile.png"),
+    fullPage: true,
+    animations: "disabled",
+  });
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const hello = alexPortrait.getByRole("button", { name: "Say hello to Alex" });
+  await hello.press("Enter");
+  await expect(hello.locator(".sailor-blink")).toHaveCSS(
+    "animation-name",
+    "sailor-wink",
+  );
+  await expect(hello.locator(".sailor-blink g:last-child")).toHaveCSS(
+    "visibility",
+    "hidden",
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
 
   await page.clock.setFixedTime(new Date("2027-01-04T21:00:00Z"));
   await page.evaluate(() =>
@@ -102,6 +144,7 @@ test("Overview shows independent drink activity at phone width and offline", asy
   await expect(red).toHaveAttribute("style", redBeforeWater!);
   await expect(blue).toHaveAttribute("style", "width: 25%;");
   await expect(alex.getByText("Consider a water break.")).toHaveCount(0);
+  await expect(cue).toHaveCount(0);
   await expect(counts(sam)).toHaveText(["0", "0"]);
 
   await page.setViewportSize({ width: 390, height: 844 });

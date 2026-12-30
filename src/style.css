@@ -609,7 +609,12 @@ main {
   color: #5b6985;
 }
 .recent-drink-gauges {
-  margin-bottom: 16px;
+  margin-top: 21px;
+}
+@media (max-width: 700px) {
+  .recent-drink-gauges {
+    margin-top: 16px;
+  }
 }
 .recent-drink-gauges h2 {
   font-size: 20px;
@@ -3761,9 +3766,6 @@ a:focus-visible {
   top: 50%;
   translate: 0 -50%;
 }
-.water-break .celebration-particles {
-  display: none;
-}
 @media (max-width: 700px) {
   .top-actions .connection {
     display: flex;
@@ -4531,6 +4533,31 @@ dialog[data-closing="true"] {
 .sailor-face .emotion-symbol {
   display: none;
 }
+.sailor-water-break {
+  position: absolute;
+  z-index: 1;
+  top: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid #c8e5ff;
+  border-radius: 100px;
+  background: #eef8ff;
+  color: #174f9a;
+  box-shadow: 0 2px 6px #16274440;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
+}
+@media (max-width: 700px) {
+  .portrait-crew:is([data-count="3"], [data-count="4"]) .sailor-water-break > span {
+    display: none;
+  }
+}
 .portrait-crew[data-count="1"] .sailor-closeup {
   width: min(64%, 72cqh);
   max-width: 300px;
@@ -4805,11 +4832,11 @@ button.sailor-face {
       opacity: 0;
     }
   }
-  /* Keep one eye open during a greeting. Merry portraits already wink. */
-  [data-greeting="true"][data-wink="true"] .sailor-blink {
+  /* Keep one eye open during a greeting. */
+  [data-greeting="true"] .sailor-blink {
     animation: sailor-wink 1.6s step-end;
   }
-  [data-greeting="true"][data-wink="true"] .sailor-blink g:last-child {
+  [data-greeting="true"] .sailor-blink g:last-child {
     visibility: hidden;
   }
   @keyframes sailor-wink {

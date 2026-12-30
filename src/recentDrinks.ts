@@ -5,7 +5,7 @@ export const recentDrinkWindowMs = 3 * 60 * 60 * 1000;
 const displayCap = 4;
 type DrinkKind = "alcoholic" | "nonalcoholic";
 type Lane = { count: number; fill: number };
-type Activity = Record<DrinkKind, Lane>;
+export type RecentDrinkActivity = Record<DrinkKind, Lane>;
 type RecentEntry = Pick<
   Entry,
   "sailingId" | "travelerId" | "drinkId" | "sailingDate"
@@ -50,7 +50,7 @@ export function recentDrinkActivity(
       .filter((drink) => knownNonalcoholicKeys.has(drink.community?.key ?? ""))
       .map((drink) => drink.id),
   );
-  const bySailor = new Map<string, Activity>();
+  const bySailor = new Map<string, RecentDrinkActivity>();
   for (const entry of entries) {
     if (entry.sailingId !== sailingId || !entry.time) continue;
     const timestamp = Date.parse(entry.time);
@@ -84,4 +84,8 @@ export function recentDrinkActivity(
     );
   }
   return bySailor;
+}
+
+export function needsWaterBreak(activity?: RecentDrinkActivity) {
+  return !!activity?.alcoholic.count && !activity.nonalcoholic.count;
 }

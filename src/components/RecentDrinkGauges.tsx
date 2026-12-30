@@ -1,5 +1,5 @@
-import type { Drink, Entry, Traveler } from "../model";
-import { recentDrinkActivity } from "../recentDrinks";
+import type { Traveler } from "../model";
+import { needsWaterBreak, type RecentDrinkActivity } from "../recentDrinks";
 
 const lanes = [
   ["alcoholic", "Alcoholic"],
@@ -8,18 +8,11 @@ const lanes = [
 
 export function RecentDrinkGauges({
   crew,
-  drinks,
-  entries,
-  sailingId,
-  now,
+  activity,
 }: {
   crew: readonly Traveler[];
-  drinks: readonly Drink[];
-  entries: readonly Entry[];
-  sailingId: string;
-  now: number;
+  activity: ReadonlyMap<string, RecentDrinkActivity>;
 }) {
-  const activity = recentDrinkActivity(entries, drinks, sailingId, now);
   return (
     <section
       className="card recent-drink-gauges"
@@ -47,7 +40,7 @@ export function RecentDrinkGauges({
                   </div>
                 );
               })}
-              {!!drinks?.alcoholic.count && !drinks.nonalcoholic.count && (
+              {needsWaterBreak(drinks) && (
                 <p className="recent-drink-suggestion">
                   Consider a water break.
                 </p>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { characterFor, characterIds, sailorReaction } from "../src/characters";
+import { characterFor, characterIds, sailorMood } from "../src/characters";
 import {
   backup,
   dataSchema,
@@ -23,104 +23,43 @@ describe("sailor characters and live cosmetic reactions", () => {
     category,
     time: new Date(now - hours * 3600000).toISOString(),
   });
-  it("stays ready without recent drinks and counts only this sailor and sailing", () => {
-    expect(sailorReaction(sailor, [], now)).toEqual({
-      mood: "ready",
-      total: 0,
-      alcohol: 0,
-    });
+  it("stays ready without recent logs for this sailor and sailing", () => {
+    expect(sailorMood(sailor, [], now)).toBe("ready");
     expect(
-      sailorReaction(
+      sailorMood(
         sailor,
         [
-          entry(),
           { ...entry(), travelerId: "other" },
           { ...entry(), sailingId: "other" },
+          entry(-1),
+          entry(6),
         ],
         now,
       ),
-    ).toEqual({ mood: "cheerful", total: 1, alcohol: 1 });
-    expect(sailorReaction(sailor, [entry(7)], now).mood).toBe("ready");
-    expect(sailorReaction(sailor, [entry(0, "Water")], now).mood).toBe(
-      "cheerful",
-    );
+    ).toBe("ready");
   });
-  it("uses a continuously rolling window across midnight, excludes future logs and expires exactly at six hours", () => {
-    const logs = [
-      entry(5.999),
-      entry(6),
-      entry(6.001),
-      entry(-1),
-      { ...entry(1), sailingDate: "2026-11-15" },
-    ];
-    expect(sailorReaction(sailor, logs, now)).toEqual({
-      mood: "cheerful",
-      total: 2,
-      alcohol: 2,
-    });
-    expect(sailorReaction(sailor, [entry(5.999)], now + 4000).mood).toBe(
-      "ready",
-    );
-    expect(
-      sailorReaction(
-        sailor,
-        [{ ...entry(), time: "2026-11-14T21:00:00-05:00" }],
-        now,
-      ).total,
-    ).toBe(1);
-  });
-  it("uses three for merry and six for woozy, with one point removed per recent water", () => {
-    const logs = Array.from({ length: 6 }, (_, i) => ({
+
+  it("uses the same normal smile after any recent drink, regardless of count or mix", () => {
+    const cocktails = Array.from({ length: 6 }, (_, i) => ({
       ...entry(i / 2),
       id: String(i),
     }));
-    expect(sailorReaction(sailor, logs.slice(0, 2), now).mood).toBe("cheerful");
-    expect(sailorReaction(sailor, logs.slice(0, 3), now).mood).toBe("merry");
-    expect(sailorReaction(sailor, logs.slice(0, 5), now).mood).toBe("merry");
-    expect(sailorReaction(sailor, logs, now).mood).toBe("water");
-    const water = entry(0, "Water");
-    expect(sailorReaction(sailor, [...logs, water], now)).toEqual({
-      mood: "merry",
-      total: 7,
-      alcohol: 6,
-    });
-    expect(
-      sailorReaction(sailor, [...logs, ...Array(9).fill(water)], now).mood,
-    ).toBe("cheerful");
-    expect(
-      sailorReaction(sailor, [...logs, { ...water, time: entry(6).time }], now)
-        .mood,
-    ).toBe("water");
-    for (const category of [
-      "Coffee",
-      "Mocktail",
-      "Soft drink",
-      "Tea",
-      "Juice",
-      "Smoothie",
-      "Other",
-    ] as const) {
-      expect(
-        sailorReaction(sailor, [...logs, entry(0, category)], now).mood,
-      ).toBe("water");
+    for (const drinks of [
+      [entry()],
+      [entry(0, "Water")],
+      ...[3, 6].map((count) => cocktails.slice(0, count)),
+      [...cocktails, entry(0, "Water")],
+    ]) {
+      expect(sailorMood(sailor, drinks, now)).toBe("cheerful");
     }
   });
-  it("recomputes after edits/deletion and as water and alcohol expire independently", () => {
-    const logs = Array.from({ length: 6 }, () => entry(0));
-    expect(
-      sailorReaction(sailor, [...logs, entry(5.5, "Water")], now).mood,
-    ).toBe("merry");
-    expect(
-      sailorReaction(sailor, [...logs, entry(5.5, "Water")], now + 3600000)
-        .mood,
-    ).toBe("water");
-    expect(sailorReaction(sailor, logs.slice(1), now).mood).toBe("merry");
-    expect(
-      sailorReaction(sailor, [...logs.slice(1), entry(0, "Mocktail")], now)
-        .mood,
-    ).toBe("merry");
-    expect(sailorReaction(sailor, logs, now + 6 * 3600000).mood).toBe("ready");
+
+  it("returns to ready as the cosmetic activity window expires across midnight", () => {
+    const drinks = [{ ...entry(), time: "2026-11-14T15:00:01-05:00" }];
+    expect(sailorMood(sailor, drinks, now)).toBe("cheerful");
+    expect(sailorMood(sailor, drinks, now + 1000)).toBe("ready");
   });
+
   it("preserves every assignment in version-six backups and accepts earlier journals", () => {
     for (const characterId of characterIds) {
       const data = demoData();

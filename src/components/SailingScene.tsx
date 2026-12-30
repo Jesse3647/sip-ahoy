@@ -1,8 +1,17 @@
 import { prepareCharacter } from "../artwork";
 import { SailorActor } from "../scene/SailorActor";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Heart, Sparkles, Waves, Sun, Music, Star } from "lucide-react";
-import { characterFor, moods, sailorReaction } from "../characters";
+import {
+  Droplet,
+  Heart,
+  Sparkles,
+  Waves,
+  Sun,
+  Music,
+  Star,
+} from "lucide-react";
+import { characterFor, moods, sailorMood } from "../characters";
+import { needsWaterBreak, type RecentDrinkActivity } from "../recentDrinks";
 import type { Scene } from "../scenes";
 import type { Entry, Traveler } from "../model";
 import { Scenery } from "../scene/Scenery";
@@ -20,6 +29,7 @@ export function SailingScene({
   scene,
   crew,
   entries,
+  activity,
   now,
   selectedId,
   paused,
@@ -29,6 +39,7 @@ export function SailingScene({
   scene: Scene;
   crew: Traveler[];
   entries: Entry[];
+  activity: ReadonlyMap<string, RecentDrinkActivity>;
   now: number;
   selectedId?: string;
   paused: boolean;
@@ -63,7 +74,7 @@ export function SailingScene({
   const cast = visibleCrew.map((sailor) => ({
     sailor,
     characterId: characterFor(sailor),
-    mood: sailorReaction(sailor, entries, now).mood,
+    mood: sailorMood(sailor, entries, now),
   }));
   const backdrop = useRef<HTMLImageElement>(null);
   const [prepared, setPrepared] = useState("");
@@ -127,7 +138,6 @@ export function SailingScene({
       <div className="portrait-crew" data-count={visibleCrew.length}>
         {cast.map(({ sailor, mood, characterId }, index) => {
           const { Icon, color, interval } = greetings[characterId];
-          const perform = animated && mood !== "water";
           const responding = greeting?.id === sailor.id;
           return (
             <figure
@@ -139,7 +149,6 @@ export function SailingScene({
                   : `${sailor.name} · ${moods[mood].label}`
               }
               data-greeting={responding}
-              data-wink={mood !== "merry"}
               data-selected={sailor.id === selected?.id}
               style={
                 {
@@ -161,10 +170,10 @@ export function SailingScene({
                   }
                 >
                   <SailorActor
-                    key={`${characterId}:${mood}:${perform}`}
+                    key={`${characterId}:${mood}:${animated}`}
                     characterId={characterId}
                     mood={mood}
-                    perform={perform}
+                    perform={animated}
                     playing={playing}
                     greeting={responding}
                   />
@@ -180,6 +189,16 @@ export function SailingScene({
                   )}
                 </button>
               </div>
+              {needsWaterBreak(activity.get(sailor.id)) && (
+                <span
+                  className="sailor-water-break"
+                  role="img"
+                  aria-label="Consider a water break"
+                >
+                  <Droplet size={15} fill="currentColor" aria-hidden="true" />
+                  <span aria-hidden="true">Water break?</span>
+                </span>
+              )}
             </figure>
           );
         })}

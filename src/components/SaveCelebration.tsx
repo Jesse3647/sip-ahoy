@@ -1,19 +1,17 @@
 import { useEffect, type CSSProperties } from "react";
 import { X } from "lucide-react";
-import { moods, type CharacterId, type CharacterMood } from "../characters";
+import { moods, type CharacterId } from "../characters";
 import { CharacterPortrait } from "./CharacterPortrait";
 
 /** A successful new serving's feedback; callers must wait for persistence before mounting. */
 export function SaveCelebration({
   name,
   characterId,
-  mood,
   travelerName,
   onClose,
 }: {
   name: string;
   characterId: CharacterId;
-  mood: CharacterMood;
   travelerName: string;
   onClose: () => void;
 }) {
@@ -22,9 +20,7 @@ export function SaveCelebration({
     return () => window.clearTimeout(timer);
   }, [onClose]);
   return (
-    <div
-      className={`save-celebration ${mood === "water" ? "water-break" : ""}`}
-    >
+    <div className="save-celebration">
       <div className="celebration-particles" aria-hidden="true">
         {Array.from({ length: 26 }, (_, i) => (
           <i
@@ -49,12 +45,16 @@ export function SaveCelebration({
         ))}
       </div>
       <div className="celebration-card">
-        <CharacterPortrait characterId={characterId} mood={mood} decorative />
+        <CharacterPortrait
+          characterId={characterId}
+          mood="cheerful"
+          decorative
+        />
         <div role="status" aria-live="polite">
           <strong>Drink saved!</strong>
           <span>{name}</span>
           <small>
-            {travelerName} · {moods[mood].label}
+            {travelerName} · {moods.cheerful.label}
           </small>
         </div>
         <button

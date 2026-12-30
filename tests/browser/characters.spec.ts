@@ -1,7 +1,10 @@
 import { navigate, openLog, openBackups } from "./navigation";
 import { test, expect, type Page } from "@playwright/test";
 import { characterIds } from "../../src/characters";
+import { localDate } from "../../src/formatting";
 import { backup, demoData, type Data } from "../../src/model";
+
+test.use({ timezoneId: Intl.DateTimeFormat().resolvedOptions().timeZone });
 
 function crewCard(page: Page, name: string) {
   return page.locator(".crew-card").filter({
@@ -120,14 +123,14 @@ test("each sailor keeps an independent character through reload, backup restore,
   ).toBeChecked();
 });
 
-test("live reactions update per sailor after saves and removals", async ({
+test("drinks keep a normal smile and the water cue belongs to the sailor who logged them", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const fixture = demoData();
   const sailor = fixture.travelers[0];
-  const day = fixture.sailings[0].start;
+  const day = localDate();
   const cocktail = fixture.entries.find((e) => e.category === "Cocktail")!;
   fixture.entries = Array.from({ length: 5 }, (_, i) => ({
     ...cocktail,
@@ -142,12 +145,18 @@ test("live reactions update per sailor after saves and removals", async ({
   const sam = page.locator('figure[aria-label^="Sam"]');
   await expect(alex.locator(".character-portrait")).toHaveAttribute(
     "data-mood",
-    "merry",
+    "cheerful",
   );
   await expect(sam.locator(".character-portrait")).toHaveAttribute(
     "data-mood",
     "ready",
   );
+  await expect(
+    alex.getByRole("img", { name: "Consider a water break" }),
+  ).toBeVisible();
+  await expect(
+    sam.getByRole("img", { name: "Consider a water break" }),
+  ).toHaveCount(0);
   await openLog(page);
   await expect(
     page.getByRole("dialog", { name: "Log a drink", exact: true }),
@@ -168,15 +177,14 @@ test("live reactions update per sailor after saves and removals", async ({
   ).toHaveAttribute("data-character", "skipper");
   await expect(
     page.locator(".celebration-card .character-portrait"),
-  ).toHaveAttribute("data-mood", "water");
-  await expect(page.locator(".celebration-particles")).toBeHidden();
+  ).toHaveAttribute("data-mood", "cheerful");
   await expect(alex.locator(".character-portrait")).toHaveAttribute(
     "data-mood",
-    "water",
+    "cheerful",
   );
   await expect(
     page.locator('.sailor-closeup[data-selected="true"] .character-portrait'),
-  ).toHaveAttribute("data-mood", "water");
+  ).toHaveAttribute("data-mood", "cheerful");
   await page.getByRole("button", { name: "Dismiss celebration" }).click();
   await page.locator(".sailing-scene").screenshot({
     path: "test-results/sailor-daily-reactions.png",
@@ -194,7 +202,7 @@ test("live reactions update per sailor after saves and removals", async ({
   await navigate(page, "Overview");
   await expect(alex.locator(".character-portrait")).toHaveAttribute(
     "data-mood",
-    "merry",
+    "cheerful",
   );
   await expect(sam.locator(".character-portrait")).toHaveAttribute(
     "data-mood",
@@ -244,10 +252,9 @@ test("sailor close-ups respond to greetings, blink while performing, and stay av
   await scene.scrollIntoViewIfNeeded();
   const greetings = scene.getByRole("button", { name: /Say hello to/ });
   await expect(greetings).toHaveCount(4);
-  await expect(greetings.nth(3).locator("canvas.sailor-rig")).toHaveCount(0);
   await expect(
     scene.locator('canvas.sailor-rig[data-painted="true"]'),
-  ).toHaveCount(3);
+  ).toHaveCount(4);
   await greetings.first().press("Enter");
   expect(
     await greetings
@@ -258,6 +265,13 @@ test("sailor close-ups respond to greetings, blink while performing, and stay av
       ),
   ).toBe(true);
   await expect(greetings.first().locator(".sailor-hello")).toBeVisible();
+  await expect(greetings.first().locator(".sailor-blink")).toHaveCSS(
+    "animation-name",
+    "sailor-wink",
+  );
+  await expect(
+    greetings.first().locator(".sailor-blink g:last-child"),
+  ).toHaveCSS("visibility", "hidden");
   await expect(scene.locator(".sailor-hello")).toHaveCount(0);
   await expect(scene.locator(".sailor-closeup")).toHaveCount(4);
   await expect(scene.locator(".sailor-blink").first()).toHaveCSS(
@@ -272,18 +286,15 @@ test("sailor close-ups respond to greetings, blink while performing, and stay av
   for (const [index, mood] of [
     "ready",
     "cheerful",
-    "merry",
-    "water",
+    "cheerful",
+    "cheerful",
   ].entries()) {
     await expect(portraits.nth(index)).toHaveAttribute(
       "data-character",
       fixture.travelers[index].characterId!,
     );
     await expect(portraits.nth(index)).toHaveAttribute("data-mood", mood);
-    await expect(portraits.nth(index)).toHaveCSS(
-      "opacity",
-      mood === "water" ? "1" : "0",
-    );
+    await expect(portraits.nth(index)).toHaveCSS("opacity", "0");
   }
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
@@ -403,42 +414,39 @@ test("a solo sailor stays fully inside the banner without visible captions", asy
   }
 });
 
-test("live reactions update as water and alcohol leave the six-hour window without another save", async ({
+test("the water cue expires with the three-hour gauge without another save", async ({
   page,
 }) => {
-  const reference = new Date("2026-11-15T02:00:00Z");
+  const reference = new Date("2026-11-15T14:00:00Z");
   await page.clock.install({ time: reference });
   await page.clock.pauseAt(new Date(reference.getTime() + 1000));
   await page.goto("/");
   const fixture = demoData();
   const sailor = fixture.travelers[0];
   const base = fixture.entries.find((entry) => entry.category === "Cocktail")!;
-  fixture.entries = Array.from({ length: 6 }, (_, index) => ({
-    ...base,
-    id: `rolling-${index}`,
-    travelerId: sailor.id,
-    sailingId: sailor.sailingId,
-    sailingDate: fixture.sailings[0].start,
-    time: new Date(reference.getTime() - 6 * 3600000 + 60000).toISOString(),
-  }));
-  fixture.entries.push({
-    ...fixture.entries[0],
-    id: "water",
-    category: "Water",
-    name: "Water",
-    time: new Date(reference.getTime() - 6 * 3600000 + 30000).toISOString(),
-  });
+  const serving = new Date(reference.getTime() - 3 * 3600000 + 60000);
+  fixture.entries = [
+    {
+      ...base,
+      travelerId: sailor.id,
+      sailingId: sailor.sailingId,
+      sailingDate: localDate(serving),
+      time: serving.toISOString(),
+    },
+  ];
   await restore(page, fixture);
-  const banner = page.locator(
-    '.sailor-closeup[data-selected="true"] .character-portrait',
-  );
-  await expect(page.getByLabel("Character day", { exact: true })).toHaveCount(
-    0,
-  );
-  await page.clock.fastForward(30000);
-  await expect(banner).toHaveAttribute("data-mood", "water");
-  await page.clock.fastForward(30000);
-  await expect(banner).toHaveAttribute("data-mood", "ready");
+  const cue = page.getByRole("img", { name: "Consider a water break" });
+  await expect(cue).toBeVisible();
+  await page.clock.fastForward(58000);
+  await expect(cue).toBeVisible();
+  await page.clock.fastForward(1000);
+  await expect(cue).toHaveCount(0);
+  await expect(
+    page.getByText("Consider a water break.", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.locator('.sailor-closeup[data-selected="true"] .character-portrait'),
+  ).toHaveAttribute("data-mood", "cheerful");
 });
 
 test("three sailors keep the rear sailor exactly centered between the foreground pair", async ({

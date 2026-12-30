@@ -82,11 +82,11 @@ import { SaveCelebration } from "./components/SaveCelebration";
 import {
   characterFor,
   characterIds,
-  sailorReaction,
+  sailorMood,
   reactionWindowMs,
   type CharacterId,
-  type CharacterMood,
 } from "./characters";
+import { recentDrinkActivity, recentDrinkWindowMs } from "./recentDrinks";
 import { CharacterPortrait } from "./components/CharacterPortrait";
 /** Available journal views; navigation state is local to this browser session. */
 type Page =
@@ -155,7 +155,6 @@ export default function App() {
     id: string;
     name: string;
     characterId: CharacterId;
-    mood: CharacterMood;
     travelerName: string;
   } | null>(null);
   const dismissCelebration = useCallback(() => setCelebration(null), []);
@@ -174,8 +173,12 @@ export default function App() {
     midnight.setHours(24, 0, 0, 0);
     const nextExpiry = snapshot.data.entries.reduce(
       (delay, entry) => {
-        const remaining = Date.parse(entry.time) + reactionWindowMs - now;
-        return remaining > 0 ? Math.min(delay, remaining) : delay;
+        const age = now - Date.parse(entry.time);
+        const gaugeExpiry = recentDrinkWindowMs - age;
+        const portraitExpiry = reactionWindowMs - age;
+        if (gaugeExpiry > 0) delay = Math.min(delay, gaugeExpiry);
+        if (portraitExpiry > 0) delay = Math.min(delay, portraitExpiry);
+        return delay;
       },
       Math.min(60_000, midnight.getTime() - now),
     );
@@ -320,6 +323,10 @@ export default function App() {
     }
   }
   const localDrinks = data.drinks.filter((d) => d.shipId === sailing?.shipId);
+  const overviewActivity =
+    sailing && page === "Overview"
+      ? recentDrinkActivity(entries, localDrinks, sailing.id, reactionNow)
+      : null;
   const localVenues = data.venues.filter((v) => v.shipId === sailing?.shipId);
   const catalog = sailing
     ? catalogForShip(
@@ -542,14 +549,12 @@ export default function App() {
     );
     if (saved && !entry) {
       const traveler = crew.find((t) => t.id === e.travelerId)!;
-      const reaction = sailorReaction(traveler, [...entries, e], Date.now());
       setSelectedSailorId(traveler.id);
       setCelebration({
         id: uid(),
         name: e.name,
         travelerName: traveler.name,
         characterId: characterFor(traveler),
-        mood: reaction.mood,
       });
     }
   }
@@ -808,7 +813,7 @@ export default function App() {
                   </button>
                 </div>
               )}
-              {page === "Overview" && (
+              {overviewActivity && (
                 <>
                   <section className="hero hero-with-scene">
                     <div className="hero-copy">
@@ -836,9 +841,7 @@ export default function App() {
                             >
                               <CharacterPortrait
                                 characterId={characterFor(t)}
-                                mood={
-                                  sailorReaction(t, entries, reactionNow).mood
-                                }
+                                mood={sailorMood(t, entries, reactionNow)}
                                 decorative
                               />
                             </span>
@@ -859,6 +862,7 @@ export default function App() {
                       key={sailing.id}
                       crew={crew}
                       entries={entries}
+                      activity={overviewActivity}
                       now={reactionNow}
                       selectedId={selectedSailor?.id}
                     />
@@ -866,10 +870,7 @@ export default function App() {
                   {crew.length > 0 && (
                     <RecentDrinkGauges
                       crew={crew}
-                      drinks={localDrinks}
-                      entries={entries}
-                      sailingId={sailing.id}
-                      now={reactionNow}
+                      activity={overviewActivity}
                     />
                   )}
                   <section
@@ -1356,7 +1357,6 @@ export default function App() {
           key={celebration.id}
           name={celebration.name}
           characterId={celebration.characterId}
-          mood={celebration.mood}
           travelerName={celebration.travelerName}
           onClose={dismissCelebration}
         />
