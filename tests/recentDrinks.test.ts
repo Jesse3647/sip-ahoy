@@ -88,6 +88,10 @@ describe("recent drink activity", () => {
     const balanced = alex([coffee, wine, water, cocktail], at);
     expect(balanced?.waterBreak).toBe(false);
     expect(balanced?.alcoholic).toEqual(alex([wine, cocktail], at)?.alcoholic);
+    const laterBeer = log("Beer", -0.75 * hour);
+    expect(
+      alex([coffee, laterBeer, water, cocktail], now + 0.75 * hour)?.waterBreak,
+    ).toBe(false);
     expect(alex([wine, cocktail, water], now + 2 * hour - 1)?.waterBreak).toBe(
       true,
     );

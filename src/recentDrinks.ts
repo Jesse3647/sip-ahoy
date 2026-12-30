@@ -105,10 +105,7 @@ export function recentDrinkActivity(
       addToLane(red, time, counts.alcoholic);
       addToLane(blue, time, counts.nonalcoholic);
       if (red.endsAt > time) {
-        reminderBalance = Math.max(
-          0,
-          reminderBalance + counts.alcoholic - counts.nonalcoholic,
-        );
+        reminderBalance += counts.alcoholic - counts.nonalcoholic;
       }
     }
     if (red.endsAt <= now && blue.endsAt <= now) continue;
