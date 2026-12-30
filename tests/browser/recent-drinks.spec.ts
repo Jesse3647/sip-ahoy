@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { navigate } from "./navigation";
+import { backup, demoData } from "../../src/model";
+import { navigate, openBackups } from "./navigation";
 
 test.use({ timezoneId: "UTC" });
 
@@ -7,7 +8,7 @@ test("Overview shows independent drink activity at phone width and offline", asy
   page,
   context,
 }, testInfo) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   const start = new Date("2027-01-04T20:00:00Z");
   await page.clock.setFixedTime(start);
   await page.setViewportSize({ width: 320, height: 568 });
@@ -32,12 +33,11 @@ test("Overview shows independent drink activity at phone width and offline", asy
     });
   const alex = sailor("Alex");
   const sam = sailor("Sam");
-  const counts = (row: typeof alex) =>
-    row.locator(".recent-drink-label strong");
+  const units = (row: typeof alex) => row.locator(".recent-drink-label strong");
   const red = alex.locator(".alcoholic .recent-drink-track > div");
   const blue = alex.locator(".nonalcoholic .recent-drink-track > div");
-  await expect(counts(alex)).toHaveText(["0", "0"]);
-  await expect(counts(sam)).toHaveText(["0", "0"]);
+  await expect(units(alex)).toHaveText(["0", "0"]);
+  await expect(units(sam)).toHaveText(["0", "0"]);
   await expect(cue).toHaveCount(0);
   expect(await cardGap()).toBeCloseTo(16, 0);
   await expect(red).toHaveAttribute("style", "width: 0%;");
@@ -97,7 +97,7 @@ test("Overview shows independent drink activity at phone width and offline", asy
   };
 
   await log("Piña Colada");
-  await expect(counts(alex)).toHaveText(["1", "0"]);
+  await expect(units(alex)).toHaveText(["1", "0"]);
   await expect(red).toHaveAttribute("style", "width: 25%;");
   await expect(alex.getByText("Consider a water break.")).toBeVisible();
   await expect(
@@ -120,6 +120,10 @@ test("Overview shows independent drink activity at phone width and offline", asy
     animations: "disabled",
   });
 
+  await activity.screenshot({
+    path: testInfo.outputPath("drink-activity-0-min.png"),
+  });
+
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const hello = alexPortrait.getByRole("button", { name: "Say hello to Alex" });
   await hello.press("Enter");
@@ -133,24 +137,28 @@ test("Overview shows independent drink activity at phone width and offline", asy
   );
   await page.emulateMedia({ reducedMotion: "reduce" });
 
-  await page.clock.setFixedTime(new Date("2027-01-04T21:00:00Z"));
+  await page.clock.setFixedTime(new Date("2027-01-04T20:30:00Z"));
   await page.evaluate(() =>
     document.dispatchEvent(new Event("visibilitychange")),
   );
-  await expect(red).toHaveAttribute("style", /width: 16\.66\d+%/);
+  await expect(red).toHaveAttribute("style", "width: 12.5%;");
+  await expect(units(alex)).toHaveText(["0.5", "0"]);
+  await activity.screenshot({
+    path: testInfo.outputPath("drink-activity-30-min.png"),
+  });
   const redBeforeWater = await red.getAttribute("style");
   await log("Water (plain)");
-  await expect(counts(alex)).toHaveText(["1", "1"]);
+  await expect(units(alex)).toHaveText(["0.5", "1"]);
   await expect(red).toHaveAttribute("style", redBeforeWater!);
   await expect(blue).toHaveAttribute("style", "width: 25%;");
   await expect(alex.getByText("Consider a water break.")).toHaveCount(0);
   await expect(cue).toHaveCount(0);
-  await expect(counts(sam)).toHaveText(["0", "0"]);
+  await expect(units(sam)).toHaveText(["0", "0"]);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await expect(counts(alex)).toHaveText(["1", "1"]);
-  await expect(counts(sam)).toHaveText(["0", "0"]);
+  await expect(units(alex)).toHaveText(["0.5", "1"]);
+  await expect(units(sam)).toHaveText(["0", "0"]);
   await activity.screenshot({
     path: testInfo.outputPath("recent-drinks-mobile.png"),
   });
@@ -166,8 +174,9 @@ test("Overview shows independent drink activity at phone width and offline", asy
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await navigate(page, "Overview");
-  await expect(counts(alex)).toHaveText(["1", "0"]);
-  await expect(counts(sam)).toHaveText(["0", "1"]);
+  await expect(units(alex)).toHaveText(["0.5", "0"]);
+  await expect(units(sam)).toHaveText(["0", "1"]);
+  await expect(cue).toHaveCount(1);
 
   await navigate(page, "Drink log");
   await water
@@ -177,18 +186,103 @@ test("Overview shows independent drink activity at phone width and offline", asy
   await page.getByRole("button", { name: "Yes", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await navigate(page, "Overview");
-  await expect(counts(sam)).toHaveText(["0", "0"]);
+  await expect(units(sam)).toHaveText(["0", "0"]);
 
-  await page.clock.setFixedTime(new Date("2027-01-04T23:00:00Z"));
+  await page.clock.setFixedTime(new Date("2027-01-04T21:00:00Z"));
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(counts(alex)).toHaveText(["0", "0"]);
+  await expect(units(alex)).toHaveText(["0", "0"]);
   await expect(red).toHaveAttribute("style", "width: 0%;");
 
-  await log("Piña Colada", "2027-01-03");
-  await expect(counts(alex)).toHaveText(["0", "0"]);
-  await log("Water (plain)");
-  await page.clock.setFixedTime(new Date("2027-01-05T00:30:00Z"));
+  await expect(cue).toHaveCount(0);
+  await activity.screenshot({
+    path: testInfo.outputPath("drink-activity-60-min.png"),
+  });
+
+  await page.clock.setFixedTime(new Date("2027-01-04T23:30:00Z"));
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(counts(alex)).toHaveText(["0", "1"]);
+  await log("Piña Colada", "2027-01-03");
+  await expect(units(alex)).toHaveText(["0", "0"]);
+  await log("Water (plain)");
+  await page.clock.setFixedTime(new Date("2027-01-05T00:00:00Z"));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(units(alex)).toHaveText(["0", "0.5"]);
   await expect(blue).toHaveAttribute("style", "width: 12.5%;");
+});
+
+test("high activity stays measurable and one blue log leaves the cue active", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.setTimeout(60_000);
+  const start = Date.parse("2027-01-04T20:00:00Z");
+  await page.clock.install({ time: start - 60_000 });
+  await page.clock.pauseAt(start);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Take a look with sample data" })
+    .click();
+  const sample = demoData();
+  const sailing = sample.sailings[0];
+  sailing.start = "2027-01-02";
+  sailing.end = "2027-01-08";
+  const alex = sample.travelers[0];
+  const red = sample.entries.find((entry) => entry.category === "Cocktail")!;
+  const blue = sample.drinks.find((drink) => drink.category === "Water")!;
+  sample.entries = Array.from({ length: 15 }, (_, index) => ({
+    ...red,
+    id: `synthetic-red-${index}`,
+    travelerId: alex.id,
+    sailingDate: "2027-01-04",
+    time: new Date(start).toISOString(),
+  }));
+  sample.entries.push({
+    ...sample.entries[0],
+    id: "synthetic-blue",
+    drinkId: blue.id,
+    name: blue.name,
+    category: blue.category,
+    priceCents: blue.priceCents!,
+    coveredCents: 0,
+  });
+  await openBackups(page);
+  await page.getByLabel("Choose JSON backup").setInputFiles({
+    name: "synthetic-wonder.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(backup(sample)),
+  });
+  await page
+    .getByRole("button", { name: "Replace journal with this backup" })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  const activity = page.getByRole("region", { name: "Recent drink activity" });
+  const units = activity.locator(".recent-drink-label strong");
+  const redFill = activity
+    .locator(".alcoholic .recent-drink-track > div")
+    .first();
+  const cue = page.getByRole("img", { name: "Consider a water break" });
+  await expect(units).toHaveText(["15", "1", "0", "0"]);
+  await expect(redFill).toHaveAttribute("style", "width: 100%;");
+  await expect(cue).toBeVisible();
+  await activity.screenshot({
+    path: testInfo.outputPath("drink-activity-high-0-min.png"),
+  });
+  await page.clock.fastForward(30 * 60_000);
+  await expect(units).toHaveText(["14.5", "0.5", "0", "0"]);
+  await expect(redFill).toHaveAttribute("style", /width: 96\.66\d+%/);
+  await expect(cue).toBeVisible();
+  await activity.screenshot({
+    path: testInfo.outputPath("drink-activity-high-30-min.png"),
+  });
+
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(units).toHaveText(["14.5", "0.5", "0", "0"]);
+  await page.clock.fastForward(3.5 * 60 * 60_000);
+  await expect(units).toHaveText(["11", "0", "0", "0"]);
+  await expect(cue).toBeVisible();
 });

@@ -1,11 +1,16 @@
 import type { Drink, Entry } from "./model";
 import { localDate } from "./formatting";
 
-export const recentDrinkWindowMs = 3 * 60 * 60 * 1000;
-const displayCap = 4;
+const hourMs = 60 * 60 * 1000;
+const minimumScale = 4;
 type DrinkKind = "alcoholic" | "nonalcoholic";
-type Lane = { count: number; fill: number };
-export type RecentDrinkActivity = Record<DrinkKind, Lane>;
+type Lane = { units: number; fill: number };
+type RunningLane = { endsAt: number; scale: number };
+type DrinkCounts = Record<DrinkKind, number>;
+export type RecentDrinkActivity = Record<DrinkKind, Lane> & {
+  waterBreak: boolean;
+  nextExpiry: number;
+};
 type RecentEntry = Pick<
   Entry,
   "sailingId" | "travelerId" | "drinkId" | "sailingDate"
@@ -38,7 +43,20 @@ const knownNonalcoholicKeys = new Set([
   "blueberry nojito",
 ]);
 
-/** Aggregate recent log counts and independent visual fills for one sailing. */
+function addToLane(lane: RunningLane, time: number, count: number) {
+  if (!count) return;
+  if (lane.endsAt <= time) lane.scale = minimumScale;
+  lane.endsAt = Math.max(lane.endsAt, time) + count * hourMs;
+  // Grow the scale only on new activity. It stays fixed as this lane drains.
+  lane.scale = Math.max(lane.scale, Math.ceil((lane.endsAt - time) / hourMs));
+}
+
+function displayLane(lane: RunningLane, now: number): Lane {
+  const units = Math.max(0, lane.endsAt - now) / hourMs;
+  return { units, fill: units / lane.scale };
+}
+
+/** Replay each sailor’s logs to derive independent activity lanes and a reminder. */
 export function recentDrinkActivity(
   entries: readonly RecentEntry[],
   drinks: readonly Drink[],
@@ -50,13 +68,11 @@ export function recentDrinkActivity(
       .filter((drink) => knownNonalcoholicKeys.has(drink.community?.key ?? ""))
       .map((drink) => drink.id),
   );
-  const bySailor = new Map<string, RecentDrinkActivity>();
+  const logsBySailor = new Map<string, Map<number, DrinkCounts>>();
   for (const entry of entries) {
     if (entry.sailingId !== sailingId || !entry.time) continue;
     const timestamp = Date.parse(entry.time);
-    const age = now - timestamp;
-    if (!Number.isFinite(age) || age < 0 || age >= recentDrinkWindowMs)
-      continue;
+    if (!Number.isFinite(timestamp) || timestamp > now) continue;
     // A catch-up log keeps its Save timestamp, but its serving date is earlier.
     if (entry.sailingDate !== localDate(new Date(timestamp))) continue;
 
@@ -68,24 +84,43 @@ export function recentDrinkActivity(
         categoryKinds[category];
     if (!kind) continue;
 
-    let activity = bySailor.get(entry.travelerId);
-    if (!activity) {
-      activity = {
-        alcoholic: { count: 0, fill: 0 },
-        nonalcoholic: { count: 0, fill: 0 },
-      };
-      bySailor.set(entry.travelerId, activity);
+    let timeline = logsBySailor.get(entry.travelerId);
+    if (!timeline) {
+      timeline = new Map();
+      logsBySailor.set(entry.travelerId, timeline);
     }
-    const lane = activity[kind];
-    lane.count++;
-    lane.fill = Math.min(
-      1,
-      lane.fill + (1 - age / recentDrinkWindowMs) / displayCap,
-    );
+    const counts = timeline.get(timestamp) ?? { alcoholic: 0, nonalcoholic: 0 };
+    counts[kind]++;
+    timeline.set(timestamp, counts);
+  }
+
+  const bySailor = new Map<string, RecentDrinkActivity>();
+  for (const [sailor, timeline] of logsBySailor) {
+    const red = { endsAt: -Infinity, scale: minimumScale };
+    const blue = { endsAt: -Infinity, scale: minimumScale };
+    let reminderBalance = 0;
+    for (const [time, counts] of [...timeline].sort(([a], [b]) => a - b)) {
+      // Blue logs only offset the reminder during the current red episode.
+      if (red.endsAt <= time) reminderBalance = 0;
+      addToLane(red, time, counts.alcoholic);
+      addToLane(blue, time, counts.nonalcoholic);
+      if (red.endsAt > time) {
+        reminderBalance = Math.max(
+          0,
+          reminderBalance + counts.alcoholic - counts.nonalcoholic,
+        );
+      }
+    }
+    if (red.endsAt <= now && blue.endsAt <= now) continue;
+    bySailor.set(sailor, {
+      alcoholic: displayLane(red, now),
+      nonalcoholic: displayLane(blue, now),
+      waterBreak: red.endsAt > now && reminderBalance > 0,
+      nextExpiry: Math.min(
+        red.endsAt > now ? red.endsAt : Infinity,
+        blue.endsAt > now ? blue.endsAt : Infinity,
+      ),
+    });
   }
   return bySailor;
-}
-
-export function needsWaterBreak(activity?: RecentDrinkActivity) {
-  return !!activity?.alcoholic.count && !activity.nonalcoholic.count;
 }

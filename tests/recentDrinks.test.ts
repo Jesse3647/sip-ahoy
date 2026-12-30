@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Drink, Entry } from "../src/model";
 import { localDate } from "../src/formatting";
-import { recentDrinkActivity, recentDrinkWindowMs } from "../src/recentDrinks";
+import { recentDrinkActivity } from "../src/recentDrinks";
 
 const now = Date.parse("2027-01-04T18:00:00Z");
-const hour = recentDrinkWindowMs / 3;
+const hour = 60 * 60 * 1000;
 
 function log(
   category: Entry["category"] | undefined,
@@ -23,48 +23,100 @@ function log(
 }
 
 describe("recent drink activity", () => {
-  it("fills both lanes independently using logged time and expires each log at three hours", () => {
-    const cocktail = log("Cocktail", hour);
-    const water = log("Water");
-    const alex = (entries: ReturnType<typeof log>[], at = now) =>
-      recentDrinkActivity(entries, [], "trip", at).get("alex");
+  const alex = (entries: ReturnType<typeof log>[], at = now) =>
+    recentDrinkActivity(entries, [], "trip", at).get("alex");
 
+  it("drains a single drink from one unit to half at 30 minutes and zero at one hour", () => {
+    const cocktail = log("Cocktail");
     expect(alex([])).toBeUndefined();
-    const red = alex([cocktail])!.alcoholic;
-    expect(red.count).toBe(1);
-    expect(red.fill).toBeCloseTo(1 / 6);
-    expect(alex([water])).toEqual({
-      alcoholic: { count: 0, fill: 0 },
-      nonalcoholic: { count: 1, fill: 0.25 },
+    expect(alex([cocktail])?.alcoholic).toEqual({ units: 1, fill: 0.25 });
+    expect(alex([cocktail], now + hour / 2)?.alcoholic).toEqual({
+      units: 0.5,
+      fill: 0.125,
     });
-    expect(alex([water, cocktail])).toEqual({
-      alcoholic: red,
-      nonalcoholic: { count: 1, fill: 0.25 },
-    });
-    const later = alex([water, cocktail], now + hour)!;
-    expect(later.alcoholic.fill).toBeCloseTo(1 / 12);
-    expect(later.nonalcoholic.fill).toBeCloseTo(1 / 6);
-    expect(alex([water, cocktail], now + 2 * hour)!.alcoholic).toEqual({
-      count: 0,
-      fill: 0,
-    });
-    expect(alex([water, cocktail], now + 3 * hour)).toBeUndefined();
+    expect(alex([cocktail], now + hour / 2)?.nextExpiry).toBe(now + hour);
+    expect(alex([cocktail], now + hour)).toBeUndefined();
   });
 
-  it("caps each visual fill while retaining real counts", () => {
-    const activity = recentDrinkActivity(
-      [
-        ...Array.from({ length: 6 }, () => log("Wine")),
-        ...Array.from({ length: 5 }, () => log("Coffee")),
-      ],
-      [],
-      "trip",
-      now,
-    );
-    expect(activity.get("alex")).toEqual({
-      alcoholic: { count: 6, fill: 1 },
-      nonalcoholic: { count: 5, fill: 1 },
+  it("accumulates staggered logs, drains the lanes independently, and carries across midnight", () => {
+    const midnight = new Date(2027, 0, 5).getTime();
+    const cocktails = [
+      log("Cocktail", now - (midnight - hour / 2)),
+      log("Wine", now - midnight),
+    ];
+    const water = log("Water", now - midnight);
+    const later = midnight + hour / 4;
+    expect(alex(cocktails, later)?.alcoholic.units).toBe(1.25);
+    expect(alex([water, ...cocktails], later)).toMatchObject({
+      alcoholic: { units: 1.25 },
+      nonalcoholic: { units: 0.75 },
+      waterBreak: true,
     });
+    expect(alex([water, ...cocktails], midnight + hour)).toMatchObject({
+      alcoholic: { units: 0.5 },
+      nonalcoholic: { units: 0 },
+    });
+  });
+
+  it("shows a high total draining above the minimum scale and past three hours", () => {
+    const red = Array.from({ length: 15 }, () => log("Wine"));
+    const water = log("Water");
+    expect(alex([water, ...red])).toMatchObject({
+      alcoholic: { units: 15, fill: 1 },
+      waterBreak: true,
+    });
+    expect(alex([...red, water], now + hour / 2)).toMatchObject({
+      alcoholic: { units: 14.5, fill: 14.5 / 15 },
+      nonalcoholic: { units: 0.5 },
+      waterBreak: true,
+    });
+    expect(alex([...red, water], now + 4 * hour)).toMatchObject({
+      alcoholic: { units: 11, fill: 11 / 15 },
+      nonalcoholic: { units: 0 },
+      waterBreak: true,
+    });
+    expect(alex([...red, water], now + 15 * hour)).toBeUndefined();
+  });
+
+  it("uses counts only for the cue, without storing credits for a later episode", () => {
+    const cocktail = log("Cocktail");
+    const wine = log("Wine");
+    const water = log("Water", -hour / 4);
+    const coffee = log("Coffee", -hour / 2);
+    const at = now + hour / 2;
+    expect(alex([wine, water, cocktail], at)?.waterBreak).toBe(true);
+    const balanced = alex([coffee, wine, water, cocktail], at);
+    expect(balanced?.waterBreak).toBe(false);
+    expect(balanced?.alcoholic).toEqual(alex([wine, cocktail], at)?.alcoholic);
+    expect(alex([wine, cocktail, water], now + 2 * hour - 1)?.waterBreak).toBe(
+      true,
+    );
+    const next = log("Beer", -2 * hour);
+    const beforeNext = log("Water", -1.75 * hour);
+    expect(
+      alex([coffee, next, beforeNext, wine, water, cocktail], now + 2 * hour),
+    ).toMatchObject({
+      alcoholic: { units: 1, fill: 0.25 },
+      waterBreak: true,
+    });
+  });
+
+  it("recomputes the same activity on reopen and reflects edits and deletion", () => {
+    const logs = [log("Beer"), log("Wine"), log("Water")];
+    const at = now + hour / 2;
+    expect(alex(JSON.parse(JSON.stringify(logs)), at)).toEqual(alex(logs, at));
+    expect(alex(logs, at)).toMatchObject({
+      alcoholic: { units: 1.5 },
+      waterBreak: true,
+    });
+    expect(alex(logs.slice(1), at)).toMatchObject({
+      alcoholic: { units: 0.5 },
+      waterBreak: false,
+    });
+    const moved = { ...logs[0], travelerId: "sam" };
+    expect(alex([moved, ...logs.slice(1)], at)).toEqual(
+      alex(logs.slice(1), at),
+    );
   });
 
   it("uses sailing, sailor, and category snapshots and ignores future or unclassified logs", () => {
@@ -84,10 +136,10 @@ describe("recent drink activity", () => {
       "trip",
       now,
     );
-    expect(activity.get("sam")?.alcoholic.count).toBe(1);
-    expect(activity.get("alex")).toEqual({
-      alcoholic: { count: 0, fill: 0 },
-      nonalcoholic: { count: 1, fill: 0.25 },
+    expect(activity.get("sam")?.alcoholic.units).toBe(1);
+    expect(activity.get("alex")).toMatchObject({
+      alcoholic: { units: 0, fill: 0 },
+      nonalcoholic: { units: 1, fill: 0.25 },
     });
   });
 
@@ -120,9 +172,9 @@ describe("recent drink activity", () => {
       "trip",
       now,
     );
-    expect(activity.get("alex")).toEqual({
-      alcoholic: { count: 1, fill: 0.25 },
-      nonalcoholic: { count: 1, fill: 0.25 },
+    expect(activity.get("alex")).toMatchObject({
+      alcoholic: { units: 1, fill: 0.25 },
+      nonalcoholic: { units: 1, fill: 0.25 },
     });
   });
 });

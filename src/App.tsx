@@ -86,7 +86,7 @@ import {
   reactionWindowMs,
   type CharacterId,
 } from "./characters";
-import { recentDrinkActivity, recentDrinkWindowMs } from "./recentDrinks";
+import { recentDrinkActivity } from "./recentDrinks";
 import { CharacterPortrait } from "./components/CharacterPortrait";
 /** Available journal views; navigation state is local to this browser session. */
 type Page =
@@ -166,31 +166,6 @@ export default function App() {
   const [reactionNow, setReactionNow] = useState(Date.now);
   useLayoutEffect(() => setReactionNow(Date.now()), [snapshot.data.entries]);
   const today = localDate(new Date(reactionNow));
-  useEffect(() => {
-    const update = () => setReactionNow(Date.now());
-    const now = Date.now();
-    const midnight = new Date(now);
-    midnight.setHours(24, 0, 0, 0);
-    const nextExpiry = snapshot.data.entries.reduce(
-      (delay, entry) => {
-        const age = now - Date.parse(entry.time);
-        const gaugeExpiry = recentDrinkWindowMs - age;
-        const portraitExpiry = reactionWindowMs - age;
-        if (gaugeExpiry > 0) delay = Math.min(delay, gaugeExpiry);
-        if (portraitExpiry > 0) delay = Math.min(delay, portraitExpiry);
-        return delay;
-      },
-      Math.min(60_000, midnight.getTime() - now),
-    );
-    const timer = window.setTimeout(update, Math.max(1, nextExpiry));
-    window.addEventListener("focus", update);
-    document.addEventListener("visibilitychange", update);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("focus", update);
-      document.removeEventListener("visibilitychange", update);
-    };
-  }, [reactionNow, snapshot.data.entries]);
   const [search, setSearch] = useState("");
   const [discovery, setDiscovery] = useState<"All" | "Tried" | "Not tried">(
     "All",
@@ -327,6 +302,34 @@ export default function App() {
     sailing && page === "Overview"
       ? recentDrinkActivity(entries, localDrinks, sailing.id, reactionNow)
       : null;
+  let nextActivityExpiry = Infinity;
+  if (overviewActivity) {
+    for (const activity of overviewActivity.values()) {
+      nextActivityExpiry = Math.min(nextActivityExpiry, activity.nextExpiry);
+    }
+  }
+  useEffect(() => {
+    const update = () => setReactionNow(Date.now());
+    const now = Date.now();
+    const midnight = new Date(now);
+    midnight.setHours(24, 0, 0, 0);
+    const nextExpiry = snapshot.data.entries.reduce(
+      (delay, entry) => {
+        const age = now - Date.parse(entry.time);
+        const portraitExpiry = reactionWindowMs - age;
+        return portraitExpiry > 0 ? Math.min(delay, portraitExpiry) : delay;
+      },
+      Math.min(60_000, midnight.getTime() - now, nextActivityExpiry - now),
+    );
+    const timer = window.setTimeout(update, Math.max(1, nextExpiry));
+    window.addEventListener("focus", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", update);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [nextActivityExpiry, reactionNow, snapshot.data.entries]);
   const localVenues = data.venues.filter((v) => v.shipId === sailing?.shipId);
   const catalog = sailing
     ? catalogForShip(

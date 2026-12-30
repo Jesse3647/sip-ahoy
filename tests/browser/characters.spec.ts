@@ -418,7 +418,7 @@ test("a solo sailor stays fully inside the banner without visible captions", asy
   }
 });
 
-test("the water cue expires with the three-hour gauge without another save", async ({
+test("the water cue expires when the red gauge empties without another save", async ({
   page,
 }) => {
   const reference = new Date("2026-11-15T14:00:00Z");
@@ -428,7 +428,7 @@ test("the water cue expires with the three-hour gauge without another save", asy
   const fixture = demoData();
   const sailor = fixture.travelers[0];
   const base = fixture.entries.find((entry) => entry.category === "Cocktail")!;
-  const serving = new Date(reference.getTime() - 3 * 3600000 + 60000);
+  const serving = new Date(reference.getTime() - 3600000 + 60000);
   fixture.entries = [
     {
       ...base,

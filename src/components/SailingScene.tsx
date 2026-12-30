@@ -11,7 +11,7 @@ import {
   Star,
 } from "lucide-react";
 import { characterFor, moods, sailorMood } from "../characters";
-import { needsWaterBreak, type RecentDrinkActivity } from "../recentDrinks";
+import type { RecentDrinkActivity } from "../recentDrinks";
 import type { Scene } from "../scenes";
 import type { Entry, Traveler } from "../model";
 import { Scenery } from "../scene/Scenery";
@@ -189,7 +189,7 @@ export function SailingScene({
                   )}
                 </button>
               </div>
-              {needsWaterBreak(activity.get(sailor.id)) && (
+              {activity.get(sailor.id)?.waterBreak && (
                 <span
                   className="sailor-water-break"
                   role="img"
