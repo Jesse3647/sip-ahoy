@@ -117,6 +117,19 @@ function hash(s: string) {
   }
   return (n >>> 0).toString(36);
 }
+/** A generic logging option, independent of the ship menu and package. */
+export function plainWaterForShip(shipId: string): Drink {
+  return {
+    id: `plain-water-${shipId.slice(0, 80)}-${hash(shipId)}`,
+    shipId,
+    name: "Water (plain)",
+    category: "Water",
+    aliases: ["Glass of water", "Complimentary water", "Tap water"],
+    priceCents: 0,
+    eligible: false,
+    venuePrices: {},
+  };
+}
 /** Returns the most frequent value; ties keep first-seen order. Requires a nonempty list. */
 function mode<T extends string | number | null>(items: T[]) {
   const counts = new Map<T, number>();

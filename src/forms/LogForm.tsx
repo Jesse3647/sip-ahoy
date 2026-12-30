@@ -251,7 +251,7 @@ export function LogForm({
               id: uid(),
               shipId: sailing.shipId,
               name: name.slice(0, 100),
-              category: "Cocktail",
+              category: "Other",
               priceCents: null,
               eligible: true,
               venuePrices: {},

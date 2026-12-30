@@ -23,7 +23,12 @@ import {
   Users,
   Wine,
 } from "lucide-react";
-import { catalogForShip, shipVenueInfo, filterDrinks } from "./catalog";
+import {
+  catalogForShip,
+  shipVenueInfo,
+  filterDrinks,
+  plainWaterForShip,
+} from "./catalog";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import {
   categories,
@@ -60,6 +65,7 @@ import {
   SailingCard,
 } from "./components/ui";
 import { LogRow, PackageCards } from "./components/JournalSummary";
+import { RecentDrinkGauges } from "./components/RecentDrinkGauges";
 import { drinkIcon } from "./components/DrinkIcon";
 import { dateLabel, localDate } from "./formatting";
 import { DrinkDescription } from "./components/DrinkDescription";
@@ -549,12 +555,17 @@ export default function App() {
   }
 
   function renderLogForm(editor: DrinkLogEditor) {
+    const water = plainWaterForShip(sailing!.shipId);
     return (
       <LogForm
         key={editor.entry?.id ?? "new"}
         sailing={sailing!}
         crew={crew}
-        drinks={drinks}
+        drinks={
+          drinks.some((drink) => drink.id === water.id)
+            ? drinks
+            : [water, ...drinks]
+        }
         venues={venues}
         entry={editor.entry}
         busy={busy}
@@ -852,6 +863,15 @@ export default function App() {
                       selectedId={selectedSailor?.id}
                     />
                   </section>
+                  {crew.length > 0 && (
+                    <RecentDrinkGauges
+                      crew={crew}
+                      drinks={localDrinks}
+                      entries={entries}
+                      sailingId={sailing.id}
+                      now={reactionNow}
+                    />
+                  )}
                   <section
                     className="stat-grid"
                     aria-label="Sailing statistics"

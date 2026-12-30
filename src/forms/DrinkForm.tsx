@@ -123,7 +123,7 @@ export function DrinkForm({
         <Field label="Category">
           <select
             name="category"
-            defaultValue={existing?.category ?? "Cocktail"}
+            defaultValue={existing?.category ?? "Other"}
           >
             {categories.map((c) => (
               <option key={c}>{c}</option>

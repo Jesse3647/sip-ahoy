@@ -608,6 +608,78 @@ main {
   font-size: 12px;
   color: #5b6985;
 }
+.recent-drink-gauges {
+  margin-bottom: 16px;
+}
+.recent-drink-gauges h2 {
+  font-size: 20px;
+}
+.recent-drink-window,
+.recent-drink-note,
+.recent-drink-suggestion {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.recent-drink-window {
+  margin-top: 4px;
+}
+.recent-drink-crew {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.recent-drink-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 2fr));
+  align-items: center;
+  gap: 6px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.recent-drink-row h3 {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.recent-drink-label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 4px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.recent-drink-track {
+  height: 7px;
+  margin-top: 5px;
+  border-radius: 100px;
+  background: #e9ecf5;
+}
+.recent-drink-track > div {
+  height: 100%;
+  border-radius: inherit;
+  background: #b82e4d;
+}
+.recent-drink-lane.nonalcoholic .recent-drink-track > div {
+  background: var(--cobalt);
+}
+.recent-drink-suggestion {
+  grid-column: 2 / -1;
+}
+.recent-drink-note {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+@media (max-width: 600px) {
+  .recent-drink-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .recent-drink-row h3,
+  .recent-drink-suggestion {
+    grid-column: 1 / -1;
+  }
+}
 .log-row {
   display: flex;
   align-items: center;
