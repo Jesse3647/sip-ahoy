@@ -214,6 +214,7 @@ test("sailor close-ups respond to greetings, blink while performing, and stay av
   page,
   context,
 }) => {
+  await page.clock.install();
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
   const fixture = demoData();
@@ -255,6 +256,8 @@ test("sailor close-ups respond to greetings, blink while performing, and stay av
   await expect(
     scene.locator('canvas.sailor-rig[data-painted="true"]'),
   ).toHaveCount(4);
+  // Keep the brief greeting available while Chromium inspects the canvas and eyes.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 5000);
   await greetings.first().press("Enter");
   expect(
     await greetings
@@ -272,6 +275,7 @@ test("sailor close-ups respond to greetings, blink while performing, and stay av
   await expect(
     greetings.first().locator(".sailor-blink g:last-child"),
   ).toHaveCSS("visibility", "hidden");
+  await page.clock.resume();
   await expect(scene.locator(".sailor-hello")).toHaveCount(0);
   await expect(scene.locator(".sailor-closeup")).toHaveCount(4);
   await expect(scene.locator(".sailor-blink").first()).toHaveCSS(
