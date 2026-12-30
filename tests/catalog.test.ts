@@ -32,7 +32,9 @@ describe("community catalog and fast selection", () => {
       expect(new Set(c.drinks.map((x) => x.id)).size).toBe(c.drinks.length);
       expect(dataSchema.safeParse(d).success).toBe(true);
       expect(
-        c.drinks.every((x) => x.community?.sourceUrl.startsWith("https://")),
+        c.drinks
+          .filter((x) => x.community)
+          .every((x) => x.community!.sourceUrl.startsWith("https://")),
       ).toBe(true);
     }
   });
@@ -62,7 +64,7 @@ describe("community catalog and fast selection", () => {
   it("does not assign another ship’s menu to a Royal Caribbean ship without a profile", () => {
     const c = catalogForShip("Hero of the Seas", "ship", [], []);
     expect(c.hasShipMenu).toBe(false);
-    expect(c.drinks).toHaveLength(0);
+    expect(c.drinks.filter((d) => d.community)).toHaveLength(0);
     const expanded = catalogForShip("Hero of the Seas", "ship", [], [], true);
     expect(expanded.drinks.length).toBeGreaterThan(650);
     expect(expanded.venues.map((v) => v.name)).toEqual([
@@ -71,13 +73,89 @@ describe("community catalog and fast selection", () => {
       "Other",
     ]);
     expect(
-      expanded.drinks.every((d) => d.community?.reportedForShip === false),
+      expanded.drinks
+        .filter((d) => d.community)
+        .every((d) => d.community!.reportedForShip === false),
     ).toBe(true);
     expect(
-      expanded.drinks.every((d) =>
-        d.community?.sourceUrl.startsWith("https://"),
-      ),
+      expanded.drinks
+        .filter((d) => d.community)
+        .every((d) => d.community!.sourceUrl.startsWith("https://")),
     ).toBe(true);
+  });
+  it("offers price-unknown logging options across Royal Caribbean ships and venues", () => {
+    for (const ship of [
+      "Wonder of the Seas",
+      "Radiance of the Seas",
+      "Hero of the Seas",
+    ]) {
+      const { drinks } = catalogForShip(ship, "ship", [], []);
+      for (const venue of [
+        "Bionic Bar",
+        "Perfect Day at CocoCay",
+        "Royal Beach Club Paradise Island (Nassau)",
+      ]) {
+        expect(
+          filterDrinks(drinks, "water", "Water", venue).map((d) => d.name),
+        ).toContain("Bottled water");
+        expect(
+          filterDrinks(drinks, "bottled water", "Water", venue).map(
+            (d) => d.name,
+          ),
+        ).toEqual(["Bottled water", "Bottled sparkling water"]);
+        for (const [query, category] of [
+          ["bottled powerade", "Soft drink"],
+          ["juice bottle", "Juice"],
+        ]) {
+          const results = filterDrinks(drinks, query, category, venue);
+          expect(results).toHaveLength(1);
+          expect(results[0]).toMatchObject({
+            priceCents: null,
+            eligible: false,
+          });
+          expect(results[0].community).toBeUndefined();
+        }
+      }
+    }
+  });
+
+  it("reuses saved bottled options and aliases without overriding a local price", () => {
+    const options = catalogForShip("Wonder of the Seas", "ship", [], []).drinks;
+    const bottled = options.find((drink) => drink.name === "Bottled water")!;
+    const powerade = options.find((drink) => drink.name === "Powerade")!;
+    const edited = {
+      ...bottled,
+      id: "local-water",
+      name: "Water bottle",
+      priceCents: 350,
+      eligible: true,
+      venuePrices: { bar: 300 },
+    };
+    const renamed = { ...powerade, name: "My sports drink" };
+    const reopened = catalogForShip(
+      "Wonder of the Seas",
+      "ship",
+      [edited, renamed],
+      [],
+      true,
+    ).drinks;
+    expect(filterDrinks(reopened, "bottled still water", "Water")).toEqual([
+      expect.objectContaining({
+        id: edited.id,
+        priceCents: 350,
+        eligible: true,
+      }),
+    ]);
+    expect(
+      drinkPrice(
+        reopened.find((drink) => drink.id === edited.id)!,
+        "bar",
+      ),
+    ).toBe(300);
+    expect(reopened.filter((drink) => drink.id === powerade.id)).toEqual([
+      renamed,
+    ]);
+    expect(filterDrinks(reopened, "Powerade", "Soft drink")).toHaveLength(1);
   });
   it("searches without accent or punctuation sensitivity and filters by category/venue", () => {
     const d = demoData(),

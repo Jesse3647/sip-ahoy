@@ -98,21 +98,23 @@ export function recentDrinkActivity(
   for (const [sailor, timeline] of logsBySailor) {
     const red = { endsAt: -Infinity, scale: minimumScale };
     const blue = { endsAt: -Infinity, scale: minimumScale };
-    let reminderBalance = 0;
+    let episode = { alcoholic: 0, nonalcoholic: 0 };
     for (const [time, counts] of [...timeline].sort(([a], [b]) => a - b)) {
-      // Blue logs only offset the reminder during the current red episode.
-      if (red.endsAt <= time) reminderBalance = 0;
+      if (red.endsAt <= time) episode = { alcoholic: 0, nonalcoholic: 0 };
       addToLane(red, time, counts.alcoholic);
       addToLane(blue, time, counts.nonalcoholic);
       if (red.endsAt > time) {
-        reminderBalance += counts.alcoholic - counts.nonalcoholic;
+        episode.alcoholic += counts.alcoholic;
+        episode.nonalcoholic += counts.nonalcoholic;
       }
     }
     if (red.endsAt <= now && blue.endsAt <= now) continue;
     bySailor.set(sailor, {
       alcoholic: displayLane(red, now),
       nonalcoholic: displayLane(blue, now),
-      waterBreak: red.endsAt > now && reminderBalance > 0,
+      waterBreak:
+        red.endsAt > now &&
+        episode.alcoholic > 2 * Math.max(1, episode.nonalcoholic),
       nextExpiry: Math.min(
         red.endsAt > now ? red.endsAt : Infinity,
         blue.endsAt > now ? blue.endsAt : Infinity,

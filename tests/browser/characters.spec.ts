@@ -428,16 +428,15 @@ test("the water cue expires when the red gauge empties without another save", as
   const fixture = demoData();
   const sailor = fixture.travelers[0];
   const base = fixture.entries.find((entry) => entry.category === "Cocktail")!;
-  const serving = new Date(reference.getTime() - 3600000 + 60000);
-  fixture.entries = [
-    {
-      ...base,
-      travelerId: sailor.id,
-      sailingId: sailor.sailingId,
-      sailingDate: localDate(serving),
-      time: serving.toISOString(),
-    },
-  ];
+  const serving = new Date(reference.getTime() - 3 * 3600000 + 60000);
+  fixture.entries = Array.from({ length: 3 }, (_, index) => ({
+    ...base,
+    id: `expiry-${index}`,
+    travelerId: sailor.id,
+    sailingId: sailor.sailingId,
+    sailingDate: localDate(serving),
+    time: serving.toISOString(),
+  }));
   await restore(page, fixture);
   const cue = page.getByRole("img", { name: "Consider a water break" });
   await expect(cue).toBeVisible();

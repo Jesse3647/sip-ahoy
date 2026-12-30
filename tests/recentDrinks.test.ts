@@ -50,7 +50,7 @@ describe("recent drink activity", () => {
     expect(alex([water, ...cocktails], later)).toMatchObject({
       alcoholic: { units: 1.25 },
       nonalcoholic: { units: 0.75 },
-      waterBreak: true,
+      waterBreak: false,
     });
     expect(alex([water, ...cocktails], midnight + hour)).toMatchObject({
       alcoholic: { units: 0.5 },
@@ -78,43 +78,59 @@ describe("recent drink activity", () => {
     expect(alex([...red, water], now + 15 * hour)).toBeUndefined();
   });
 
-  it("uses counts only for the cue, without storing credits for a later episode", () => {
-    const cocktail = log("Cocktail");
-    const wine = log("Wine");
+  it.each([
+    [1, 0, false],
+    [2, 0, false],
+    [3, 0, true],
+    [2, 1, false],
+    [3, 1, true],
+    [4, 2, false],
+    [5, 2, true],
+    [15, 1, true],
+  ])(
+    "uses the strict episode threshold for %i alcoholic and %i nonalcoholic logs",
+    (a, n, show) => {
+      const reds = Array.from({ length: a }, () => log("Beer"));
+      const blues = Array.from({ length: n }, () => log("Water"));
+      expect(alex([...reds, ...blues])).toMatchObject({
+        alcoholic: { units: a },
+        nonalcoholic: { units: n },
+        waterBreak: show,
+      });
+    },
+  );
+
+  it("clears at the threshold or on red expiry and starts a fresh balance for the next episode", () => {
+    const drinks = Array.from({ length: 3 }, () => log("Cocktail"));
     const water = log("Water", -hour / 4);
     const coffee = log("Coffee", -hour / 2);
     const at = now + hour / 2;
-    expect(alex([wine, water, cocktail], at)?.waterBreak).toBe(true);
-    const balanced = alex([coffee, wine, water, cocktail], at);
+    expect(alex([...drinks, water], at)?.waterBreak).toBe(true);
+    const balanced = alex([coffee, ...drinks, water], at);
     expect(balanced?.waterBreak).toBe(false);
-    expect(balanced?.alcoholic).toEqual(alex([wine, cocktail], at)?.alcoholic);
-    const laterBeer = log("Beer", -0.75 * hour);
-    expect(
-      alex([coffee, laterBeer, water, cocktail], now + 0.75 * hour)?.waterBreak,
-    ).toBe(false);
-    expect(alex([wine, cocktail, water], now + 2 * hour - 1)?.waterBreak).toBe(
+    expect(balanced?.alcoholic).toEqual(alex(drinks, at)?.alcoholic);
+
+    const nearEnd = log("Water", -2.75 * hour);
+    expect(alex([...drinks, nearEnd], now + 3 * hour - 1)?.waterBreak).toBe(
       true,
     );
-    const next = log("Beer", -2 * hour);
-    const beforeNext = log("Water", -1.75 * hour);
+    expect(alex([...drinks, nearEnd], now + 3 * hour)?.waterBreak).toBe(false);
+    const next = Array.from({ length: 3 }, () => log("Beer", -3 * hour));
     expect(
-      alex([coffee, next, beforeNext, wine, water, cocktail], now + 2 * hour),
-    ).toMatchObject({
-      alcoholic: { units: 1, fill: 0.25 },
-      waterBreak: true,
-    });
+      alex([...drinks, water, coffee, nearEnd, ...next], now + 3 * hour),
+    ).toMatchObject({ alcoholic: { units: 3 }, waterBreak: true });
   });
 
   it("recomputes the same activity on reopen and reflects edits and deletion", () => {
-    const logs = [log("Beer"), log("Wine"), log("Water")];
+    const logs = [log("Beer"), log("Wine"), log("Cocktail"), log("Water")];
     const at = now + hour / 2;
     expect(alex(JSON.parse(JSON.stringify(logs)), at)).toEqual(alex(logs, at));
     expect(alex(logs, at)).toMatchObject({
-      alcoholic: { units: 1.5 },
+      alcoholic: { units: 2.5 },
       waterBreak: true,
     });
     expect(alex(logs.slice(1), at)).toMatchObject({
-      alcoholic: { units: 0.5 },
+      alcoholic: { units: 1.5 },
       waterBreak: false,
     });
     const moved = { ...logs[0], travelerId: "sam" };
