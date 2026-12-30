@@ -608,6 +608,83 @@ main {
   font-size: 12px;
   color: #5b6985;
 }
+.recent-drink-gauges {
+  margin-top: 21px;
+}
+@media (max-width: 700px) {
+  .recent-drink-gauges {
+    margin-top: 16px;
+  }
+}
+.recent-drink-gauges h2 {
+  font-size: 20px;
+}
+.recent-drink-window,
+.recent-drink-note,
+.recent-drink-suggestion {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.recent-drink-window {
+  margin-top: 4px;
+}
+.recent-drink-crew {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.recent-drink-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 2fr));
+  align-items: center;
+  gap: 6px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.recent-drink-row h3 {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.recent-drink-label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 4px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.recent-drink-track {
+  height: 7px;
+  margin-top: 5px;
+  border-radius: 100px;
+  background: #e9ecf5;
+}
+.recent-drink-track > div {
+  height: 100%;
+  border-radius: inherit;
+  background: #b82e4d;
+}
+.recent-drink-lane.nonalcoholic .recent-drink-track > div {
+  background: var(--cobalt);
+}
+.recent-drink-suggestion {
+  grid-column: 2 / -1;
+}
+.recent-drink-note {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+@media (max-width: 600px) {
+  .recent-drink-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .recent-drink-row h3,
+  .recent-drink-suggestion {
+    grid-column: 1 / -1;
+  }
+}
 .log-row {
   display: flex;
   align-items: center;
@@ -3689,9 +3766,6 @@ a:focus-visible {
   top: 50%;
   translate: 0 -50%;
 }
-.water-break .celebration-particles {
-  display: none;
-}
 @media (max-width: 700px) {
   .top-actions .connection {
     display: flex;
@@ -4459,6 +4533,31 @@ dialog[data-closing="true"] {
 .sailor-face .emotion-symbol {
   display: none;
 }
+.sailor-water-break {
+  position: absolute;
+  z-index: 1;
+  top: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid #c8e5ff;
+  border-radius: 100px;
+  background: #eef8ff;
+  color: #174f9a;
+  box-shadow: 0 2px 6px #16274440;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
+}
+@media (max-width: 700px) {
+  .portrait-crew:is([data-count="3"], [data-count="4"]) .sailor-water-break > span {
+    display: none;
+  }
+}
 .portrait-crew[data-count="1"] .sailor-closeup {
   width: min(64%, 72cqh);
   max-width: 300px;
@@ -4733,11 +4832,11 @@ button.sailor-face {
       opacity: 0;
     }
   }
-  /* Keep one eye open during a greeting. Merry portraits already wink. */
-  [data-greeting="true"][data-wink="true"] .sailor-blink {
+  /* Keep one eye open during a greeting. */
+  [data-greeting="true"] .sailor-blink {
     animation: sailor-wink 1.6s step-end;
   }
-  [data-greeting="true"][data-wink="true"] .sailor-blink g:last-child {
+  [data-greeting="true"] .sailor-blink g:last-child {
     visibility: hidden;
   }
   @keyframes sailor-wink {

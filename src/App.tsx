@@ -23,7 +23,12 @@ import {
   Users,
   Wine,
 } from "lucide-react";
-import { catalogForShip, shipVenueInfo, filterDrinks } from "./catalog";
+import {
+  catalogForShip,
+  shipVenueInfo,
+  filterDrinks,
+  plainWaterForShip,
+} from "./catalog";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import {
   categories,
@@ -60,6 +65,7 @@ import {
   SailingCard,
 } from "./components/ui";
 import { LogRow, PackageCards } from "./components/JournalSummary";
+import { RecentDrinkGauges } from "./components/RecentDrinkGauges";
 import { drinkIcon } from "./components/DrinkIcon";
 import { dateLabel, localDate } from "./formatting";
 import { DrinkDescription } from "./components/DrinkDescription";
@@ -76,11 +82,11 @@ import { SaveCelebration } from "./components/SaveCelebration";
 import {
   characterFor,
   characterIds,
-  sailorReaction,
+  sailorMood,
   reactionWindowMs,
   type CharacterId,
-  type CharacterMood,
 } from "./characters";
+import { recentDrinkActivity } from "./recentDrinks";
 import { CharacterPortrait } from "./components/CharacterPortrait";
 /** Available journal views; navigation state is local to this browser session. */
 type Page =
@@ -149,7 +155,6 @@ export default function App() {
     id: string;
     name: string;
     characterId: CharacterId;
-    mood: CharacterMood;
     travelerName: string;
   } | null>(null);
   const dismissCelebration = useCallback(() => setCelebration(null), []);
@@ -161,27 +166,6 @@ export default function App() {
   const [reactionNow, setReactionNow] = useState(Date.now);
   useLayoutEffect(() => setReactionNow(Date.now()), [snapshot.data.entries]);
   const today = localDate(new Date(reactionNow));
-  useEffect(() => {
-    const update = () => setReactionNow(Date.now());
-    const now = Date.now();
-    const midnight = new Date(now);
-    midnight.setHours(24, 0, 0, 0);
-    const nextExpiry = snapshot.data.entries.reduce(
-      (delay, entry) => {
-        const remaining = Date.parse(entry.time) + reactionWindowMs - now;
-        return remaining > 0 ? Math.min(delay, remaining) : delay;
-      },
-      Math.min(60_000, midnight.getTime() - now),
-    );
-    const timer = window.setTimeout(update, Math.max(1, nextExpiry));
-    window.addEventListener("focus", update);
-    document.addEventListener("visibilitychange", update);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("focus", update);
-      document.removeEventListener("visibilitychange", update);
-    };
-  }, [reactionNow, snapshot.data.entries]);
   const [search, setSearch] = useState("");
   const [discovery, setDiscovery] = useState<"All" | "Tried" | "Not tried">(
     "All",
@@ -314,6 +298,38 @@ export default function App() {
     }
   }
   const localDrinks = data.drinks.filter((d) => d.shipId === sailing?.shipId);
+  const overviewActivity =
+    sailing && page === "Overview"
+      ? recentDrinkActivity(entries, localDrinks, sailing.id, reactionNow)
+      : null;
+  let nextActivityExpiry = Infinity;
+  if (overviewActivity) {
+    for (const activity of overviewActivity.values()) {
+      nextActivityExpiry = Math.min(nextActivityExpiry, activity.nextExpiry);
+    }
+  }
+  useEffect(() => {
+    const update = () => setReactionNow(Date.now());
+    const now = Date.now();
+    const midnight = new Date(now);
+    midnight.setHours(24, 0, 0, 0);
+    const nextExpiry = snapshot.data.entries.reduce(
+      (delay, entry) => {
+        const age = now - Date.parse(entry.time);
+        const portraitExpiry = reactionWindowMs - age;
+        return portraitExpiry > 0 ? Math.min(delay, portraitExpiry) : delay;
+      },
+      Math.min(60_000, midnight.getTime() - now, nextActivityExpiry - now),
+    );
+    const timer = window.setTimeout(update, Math.max(1, nextExpiry));
+    window.addEventListener("focus", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", update);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [nextActivityExpiry, reactionNow, snapshot.data.entries]);
   const localVenues = data.venues.filter((v) => v.shipId === sailing?.shipId);
   const catalog = sailing
     ? catalogForShip(
@@ -536,25 +552,28 @@ export default function App() {
     );
     if (saved && !entry) {
       const traveler = crew.find((t) => t.id === e.travelerId)!;
-      const reaction = sailorReaction(traveler, [...entries, e], Date.now());
       setSelectedSailorId(traveler.id);
       setCelebration({
         id: uid(),
         name: e.name,
         travelerName: traveler.name,
         characterId: characterFor(traveler),
-        mood: reaction.mood,
       });
     }
   }
 
   function renderLogForm(editor: DrinkLogEditor) {
+    const water = plainWaterForShip(sailing!.shipId);
     return (
       <LogForm
         key={editor.entry?.id ?? "new"}
         sailing={sailing!}
         crew={crew}
-        drinks={drinks}
+        drinks={
+          drinks.some((drink) => drink.id === water.id)
+            ? drinks
+            : [water, ...drinks]
+        }
         venues={venues}
         entry={editor.entry}
         busy={busy}
@@ -797,7 +816,7 @@ export default function App() {
                   </button>
                 </div>
               )}
-              {page === "Overview" && (
+              {overviewActivity && (
                 <>
                   <section className="hero hero-with-scene">
                     <div className="hero-copy">
@@ -825,9 +844,7 @@ export default function App() {
                             >
                               <CharacterPortrait
                                 characterId={characterFor(t)}
-                                mood={
-                                  sailorReaction(t, entries, reactionNow).mood
-                                }
+                                mood={sailorMood(t, entries, reactionNow)}
                                 decorative
                               />
                             </span>
@@ -848,10 +865,17 @@ export default function App() {
                       key={sailing.id}
                       crew={crew}
                       entries={entries}
+                      activity={overviewActivity}
                       now={reactionNow}
                       selectedId={selectedSailor?.id}
                     />
                   </section>
+                  {crew.length > 0 && (
+                    <RecentDrinkGauges
+                      crew={crew}
+                      activity={overviewActivity}
+                    />
+                  )}
                   <section
                     className="stat-grid"
                     aria-label="Sailing statistics"
@@ -1336,7 +1360,6 @@ export default function App() {
           key={celebration.id}
           name={celebration.name}
           characterId={celebration.characterId}
-          mood={celebration.mood}
           travelerName={celebration.travelerName}
           onClose={dismissCelebration}
         />

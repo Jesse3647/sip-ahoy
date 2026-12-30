@@ -40,13 +40,13 @@ export function characterFor(traveler?: Traveler): CharacterId {
 
 export const reactionWindowMs = 6 * 60 * 60 * 1000;
 
-/** Live, cosmetic reactions only. Water changes this animation score, never an impairment estimate. */
-export function sailorReaction(
+/** Recent journal activity gives the sailor the same smile for every kind of drink. */
+export function sailorMood(
   traveler: Traveler,
   entries: Entry[],
   now = Date.now(),
-): { mood: CharacterMood; total: number; alcohol: number } {
-  const recent = entries.filter((entry) => {
+): "ready" | "cheerful" {
+  const recent = entries.some((entry) => {
     const time = Date.parse(entry.time);
     return (
       entry.travelerId === traveler.id &&
@@ -55,20 +55,5 @@ export function sailorReaction(
       time <= now
     );
   });
-  const alcohol = recent.filter((entry) =>
-    ["Cocktail", "Beer", "Wine", "Spirit"].includes(entry.category),
-  ).length;
-  const waters = recent.filter((entry) => entry.category === "Water").length;
-  const score = Math.max(0, alcohol - waters);
-  return {
-    total: recent.length,
-    alcohol,
-    mood: !recent.length
-      ? "ready"
-      : score >= 6
-        ? "water"
-        : score >= 3
-          ? "merry"
-          : "cheerful",
-  };
+  return recent ? "cheerful" : "ready";
 }

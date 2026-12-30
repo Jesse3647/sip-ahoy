@@ -80,7 +80,7 @@ const library = raw as CatalogLibrary;
 
 /** In-memory menu view; only records used or edited by the user need to be saved. */
 export type CatalogView = {
-  /** Saved items plus bundled references, retaining saved IDs and price overrides. */
+  /** Saved items, bundled references and generic logging options. */
   drinks: Drink[];
   /** Saved venues plus sourced ship venues, applicable shore destinations, and Other. */
   venues: Data["venues"];
@@ -117,6 +117,46 @@ function hash(s: string) {
   }
   return (n >>> 0).toString(36);
 }
+/** A generic logging option, independent of the ship menu and package. */
+export function plainWaterForShip(shipId: string): Drink {
+  return {
+    id: `plain-water-${shipId.slice(0, 80)}-${hash(shipId)}`,
+    shipId,
+    name: "Water (plain)",
+    category: "Water",
+    aliases: ["Glass of water", "Complimentary water", "Tap water"],
+    priceCents: 0,
+    eligible: false,
+    venuePrices: {},
+  };
+}
+
+// Royal Caribbean lists these products or formats without individual venue prices:
+// https://www.royalcaribbean.com/faq/questions/what-is-the-refreshment-package
+// https://www.royalcaribbean.com/account/cruise-planner/category/packages/product/Y8Z4?bookingId=anonymous&currencyCode=EUR&sailDate=20271024&shipCode=OY
+const packagedDrinkOptions: Pick<Drink, "name" | "category" | "aliases">[] = [
+  {
+    name: "Bottled water",
+    category: "Water",
+    aliases: ["Bottled still water", "Water bottle", "Water (bottled)"],
+  },
+  {
+    name: "Bottled sparkling water",
+    category: "Water",
+    aliases: ["Sparkling water (bottled)", "Bottled carbonated water"],
+  },
+  {
+    name: "Powerade",
+    category: "Soft drink",
+    aliases: ["Bottled Powerade", "Sports drink"],
+  },
+  {
+    name: "Bottled juice",
+    category: "Juice",
+    aliases: ["Juice bottle"],
+  },
+];
+
 /** Returns the most frequent value; ties keep first-seen order. Requires a nonempty list. */
 function mode<T extends string | number | null>(items: T[]) {
   const counts = new Map<T, number>();
@@ -186,6 +226,11 @@ export function catalogForShip(
   const localKeys = new Set(
     localDrinks.filter((d) => d.community).map(drinkKey),
   );
+  const genericOptions = new Map(
+    (royalCaribbeanFleet.has(ship) ? packagedDrinkOptions : []).map(
+      (option) => [drinkIdentity(option.name, option.category), option],
+    ),
+  );
   const grouped = new Map<string, Observation[]>();
   for (const row of chosenRows) {
     const name = drinkIdentity(row.name, row.category);
@@ -202,7 +247,11 @@ export function catalogForShip(
         ? chosenRows.filter((r) => drinkIdentity(r.name, r.category) === key)
         : []);
     const aliases = [
-      ...new Set([...(d.aliases ?? []), ...known.map((r) => r.name)]),
+      ...new Set([
+        ...(d.aliases ?? []),
+        ...known.map((r) => r.name),
+        ...(genericOptions.get(key)?.aliases ?? []),
+      ]),
     ];
     return aliases.length ? { ...d, aliases } : d;
   });
@@ -231,7 +280,12 @@ export function catalogForShip(
       name: preferredDrinkName(key, [
         ...new Set(observations.map((x) => x.name)),
       ]),
-      aliases: [...new Set(observations.map((x) => x.name))],
+      aliases: [
+        ...new Set([
+          ...observations.map((x) => x.name),
+          ...(genericOptions.get(key)?.aliases ?? []),
+        ]),
+      ],
       category: mode(observations.map((x) => x.category)),
       priceCents: prices.length ? mode(prices) : null,
       eligible: !/\b(bottle|pitcher|souvenir|flight)\b/i.test(
@@ -252,6 +306,26 @@ export function catalogForShip(
         reportedForShip: reported.has(key),
       },
       priceSource: "community",
+    });
+  }
+  for (const [key, option] of genericOptions) {
+    const id = `log-${shipId.slice(0, 75)}-${hash(shipId)}-${hash(key)}`;
+    if (
+      localNames.has(key) ||
+      localKeys.has(key) ||
+      grouped.has(key) ||
+      localDrinks.some((drink) => drink.id === id)
+    )
+      continue;
+    drinks.push({
+      ...option,
+      id,
+      shipId,
+      description:
+        "Generic option. Confirm local availability, price and coverage.",
+      priceCents: null,
+      eligible: false,
+      venuePrices: {},
     });
   }
   return {
@@ -305,14 +379,16 @@ export function recentDrinks(
         : { ...entry, drinkId: chosen.id };
     });
 }
-/** Searches deduplicated names, aliases, categories, and venues; prefix matches sort first. */
+/** Searches names, aliases, categories and venues, favoring whole words in names. */
 export function filterDrinks(
   drinks: Drink[],
   query: string,
   category = "all",
   venueName?: string,
 ) {
-  const words = normalizeDrinkName(query).split(" ").filter(Boolean);
+  const normalizedQuery = normalizeDrinkName(query);
+  const words = normalizedQuery.split(" ").filter(Boolean);
+  const phrase = ` ${normalizedQuery} `;
   return deduplicateDrinks(drinks)
     .filter(
       (d) =>
@@ -330,10 +406,13 @@ export function filterDrinks(
         ),
     )
     .sort((a, b) => {
-      const q = normalizeDrinkName(query);
+      const aName = normalizeDrinkName(a.name);
+      const bName = normalizeDrinkName(b.name);
       return (
-        Number(normalizeDrinkName(b.name).startsWith(q)) -
-          Number(normalizeDrinkName(a.name).startsWith(q)) ||
+        Number(` ${bName} `.includes(phrase)) -
+          Number(` ${aName} `.includes(phrase)) ||
+        Number(bName.startsWith(normalizedQuery)) -
+          Number(aName.startsWith(normalizedQuery)) ||
         a.name.localeCompare(b.name)
       );
     });

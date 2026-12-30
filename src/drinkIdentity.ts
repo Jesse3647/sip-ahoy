@@ -32,6 +32,23 @@ export function drinkIdentity(
   category?: Drink["category"],
 ): string {
   const normalized = normalizeDrinkName(name);
+  if (category === "Water") {
+    if (
+      /^(water bottle|water bottled|bottled still water|still bottled water)$/.test(
+        normalized,
+      )
+    )
+      return "bottled water";
+    if (normalized === "sparkling water bottled")
+      return "bottled sparkling water";
+  }
+  if (
+    category === "Soft drink" &&
+    /^(bottled powerade|powerade bottled)$/.test(normalized)
+  )
+    return "powerade";
+  if (category === "Juice" && normalized === "juice bottle")
+    return "bottled juice";
   const tokens = normalized.split(" ").filter((t) => t !== "and");
   const has = (t: string) => tokens.includes(t);
   const only = (allowed: string[]) => tokens.every((t) => allowed.includes(t));

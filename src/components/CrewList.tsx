@@ -1,5 +1,5 @@
 import { Pencil, Plus, Users } from "lucide-react";
-import { characterFor, characters, moods, sailorReaction } from "../characters";
+import { characterFor, characters, moods, sailorMood } from "../characters";
 import {
   money,
   travelerStats,
@@ -48,7 +48,7 @@ export function CrewList({
       <div className="crew-grid">
         {crew.map((sailor) => {
           const stats = travelerStats(sailor, sailing, entries);
-          const { mood } = sailorReaction(sailor, entries, now);
+          const mood = sailorMood(sailor, entries, now);
           const character = characterFor(sailor);
           return (
             <SailingCard
