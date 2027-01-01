@@ -51,6 +51,7 @@ export function DrinkForm({
             const raw = String(formData.get("venue-" + v.id) ?? "");
             if (raw) venuePrices[v.id] = parseMoney(raw);
           }
+          const eligible = formData.get("eligible") === "on";
           onSave({
             id: existing?.id ?? uid(),
             shipId,
@@ -63,7 +64,11 @@ export function DrinkForm({
             priceSource: "user",
             community: existing?.community,
             aliases: existing?.aliases,
-            eligible: formData.get("eligible") === "on",
+            eligible,
+            eligibilitySource:
+              existing && eligible !== existing.eligible
+                ? "user"
+                : existing?.eligibilitySource,
             venuePrices,
           });
         } catch (e) {
@@ -121,10 +126,7 @@ export function DrinkForm({
       )}
       <div className="form-grid">
         <Field label="Category">
-          <select
-            name="category"
-            defaultValue={existing?.category ?? "Other"}
-          >
+          <select name="category" defaultValue={existing?.category ?? "Other"}>
             {categories.map((c) => (
               <option key={c}>{c}</option>
             ))}

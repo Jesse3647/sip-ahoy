@@ -1218,7 +1218,9 @@ export default function App() {
                               ? d.priceSource === "user"
                                 ? "Your price · community drink"
                                 : `Community reference · retrieved ${dateLabel(d.community.retrievedAt)}`
-                              : "Your saved menu"}
+                              : d.priceSource === "estimate"
+                                ? "Confirm availability for your sailing"
+                                : "Your saved menu"}
                             {d.community && !d.community.reportedForShip
                               ? " · Other ship"
                               : ""}

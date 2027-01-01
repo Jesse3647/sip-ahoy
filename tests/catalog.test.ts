@@ -70,6 +70,8 @@ describe("community catalog and fast selection", () => {
     expect(expanded.venues.map((v) => v.name)).toEqual([
       "Perfect Day at CocoCay",
       "Royal Beach Club Paradise Island (Nassau)",
+      "Minibar",
+      "Retail purchase",
       "Other",
     ]);
     expect(
@@ -83,7 +85,7 @@ describe("community catalog and fast selection", () => {
         .every((d) => d.community!.sourceUrl.startsWith("https://")),
     ).toBe(true);
   });
-  it("offers price-unknown logging options across Royal Caribbean ships and venues", () => {
+  it("offers bottled drink reference estimates across Royal Caribbean ships and venues", () => {
     for (const ship of [
       "Wonder of the Seas",
       "Radiance of the Seas",
@@ -103,20 +105,111 @@ describe("community catalog and fast selection", () => {
             (d) => d.name,
           ),
         ).toEqual(["Bottled water", "Bottled sparkling water"]);
-        for (const [query, category] of [
-          ["bottled powerade", "Soft drink"],
-          ["juice bottle", "Juice"],
-        ]) {
+        for (const [query, category, priceCents] of [
+          ["500 ml bottled still water", "Water", 350],
+          ["bottled powerade", "Soft drink", 450],
+        ] as const) {
           const results = filterDrinks(drinks, query, category, venue);
           expect(results).toHaveLength(1);
           expect(results[0]).toMatchObject({
-            priceCents: null,
-            eligible: false,
+            priceCents,
+            eligible: true,
+            priceSource: "estimate",
           });
           expect(results[0].community).toBeUndefined();
         }
+        expect(
+          filterDrinks(drinks, "juice bottle", "Juice", venue)[0],
+        ).toMatchObject({
+          priceCents: null,
+          eligible: false,
+        });
       }
     }
+  });
+
+  it("upgrades the old generic ID only, keeping explicit menu overrides and observed prices", () => {
+    const ship = "Wonder of the Seas";
+    const bundled = catalogForShip(ship, "ship", [], []).drinks;
+    const water = bundled.find((drink) => drink.name === "Bottled water")!;
+    const powerade = bundled.find((drink) => drink.name === "Powerade")!;
+    const legacy = {
+      ...water,
+      aliases: ["Water bottle"],
+      priceCents: null,
+      priceSource: undefined,
+      eligible: false,
+    };
+    const edited = {
+      ...powerade,
+      priceCents: null,
+      priceSource: "user" as const,
+      eligible: false,
+      venuePrices: { bar: 500 },
+    };
+    const observed = bundled.find(
+      (drink) => drink.name === "Cocolove Coconut Water",
+    )!;
+    const reopened = catalogForShip(
+      ship,
+      "ship",
+      [legacy, edited, observed],
+      [],
+    ).drinks;
+    expect(
+      filterDrinks(reopened, "500 ml bottled still water", "Water"),
+    ).toEqual([
+      expect.objectContaining({
+        id: water.id,
+        priceCents: 350,
+        eligible: true,
+        priceSource: "estimate",
+      }),
+    ]);
+    expect(filterDrinks(reopened, "Powerade", "Soft drink")).toEqual([edited]);
+    expect(legacy).toMatchObject({ priceCents: null, eligible: false });
+    expect(
+      drinkPrice(
+        reopened.find((drink) => drink.id === observed.id)!,
+        "bar",
+      ),
+    ).toBe(495);
+  });
+
+  it("corrects legacy Powerade eligibility independently of menu pricing", () => {
+    const ship = "Wonder of the Seas";
+    const shipId = "legacy-ship";
+    const legacy: Drink = {
+      id: "log-legacy-ship-xzb7n-1im5irm",
+      shipId,
+      name: "Bottled Powerade",
+      category: "Soft drink",
+      aliases: ["Powerade", "Sports drink"],
+      description:
+        "Generic option. Confirm local availability, price and coverage.",
+      priceCents: 450,
+      priceSource: "user",
+      venuePrices: { bar: 525 },
+      eligible: false,
+    };
+    const resolve = (drink: Drink) =>
+      filterDrinks(
+        catalogForShip(ship, shipId, [drink], []).drinks,
+        "Powerade",
+      );
+    expect(resolve(legacy)).toEqual([
+      expect.objectContaining({
+        id: legacy.id,
+        eligible: true,
+        priceCents: 450,
+        priceSource: "user",
+        venuePrices: { bar: 525 },
+      }),
+    ]);
+    expect(legacy.eligible).toBe(false);
+    expect(resolve({ ...legacy, eligibilitySource: "user" })[0].eligible).toBe(
+      false,
+    );
   });
 
   it("reuses saved bottled options and aliases without overriding a local price", () => {

@@ -10,7 +10,13 @@ type DrinkDescriptionProps = {
 /** Displays an editable user note or a reviewed reference description; missing notes add no clutter. */
 export function DrinkDescription({ drink }: DrinkDescriptionProps) {
   const description = descriptionForDrink(drink);
-  return description ? (
-    <span className="drink-description">{description.text}</span>
-  ) : null;
+  const text = [
+    description?.text,
+    drink.priceSource === "estimate"
+      ? "Reference estimate before gratuity."
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return text ? <span className="drink-description">{text}</span> : null;
 }

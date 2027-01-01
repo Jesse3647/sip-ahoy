@@ -29,6 +29,16 @@ export const shipVenueInfo = venueRegistry as Record<string, ShipVenueSource>;
 export const royalBeachClub = "Royal Beach Club Paradise Island (Nassau)";
 const royalCaribbeanDestinations = ["Perfect Day at CocoCay", royalBeachClub];
 const royalCaribbeanFleet = new Set<string>(royalCaribbeanShips);
+const purchaseVenues = ["Minibar", "Retail purchase"];
+
+export function isSeparatePurchaseVenue(ship: string, venue: string) {
+  return (
+    royalCaribbeanFleet.has(ship) &&
+    /\b(?:mini ?bar|retail|gift shop|room service)\b/.test(
+      normalizeDrinkName(venue),
+    )
+  );
+}
 
 /** Resolves a saved venue label to its bundled shore destination, if applicable. */
 export function destinationForVenue(ship: string, venue: string) {
@@ -138,7 +148,12 @@ const packagedDrinkOptions: Pick<Drink, "name" | "category" | "aliases">[] = [
   {
     name: "Bottled water",
     category: "Water",
-    aliases: ["Bottled still water", "Water bottle", "Water (bottled)"],
+    aliases: [
+      "Bottled still water",
+      "Water bottle",
+      "Water (bottled)",
+      "500 mL bottled water",
+    ],
   },
   {
     name: "Bottled sparkling water",
@@ -156,6 +171,46 @@ const packagedDrinkOptions: Pick<Drink, "name" | "category" | "aliases">[] = [
     aliases: ["Juice bottle"],
   },
 ];
+
+const bottledDrinkReferences = new Map([
+  [
+    drinkIdentity("Bottled water", "Water"),
+    {
+      priceCents: 350,
+      sourceUrl: "https://eatsleepcruise.com/royal-caribbean-drink-prices/",
+      description: "Standard 500 mL still water.",
+      refreshmentEligible: true,
+    },
+  ],
+  [
+    drinkIdentity("Powerade", "Soft drink"),
+    {
+      priceCents: 450,
+      sourceUrl: "https://cruiseaddicts.com/royal-caribbean-drink-prices/",
+      description: "Bottled sports drink.",
+      refreshmentEligible: false,
+    },
+  ],
+]);
+const legacyGenericDescription =
+  "Generic option. Confirm local availability, price and coverage.";
+
+function genericDrinkId(shipId: string, key: string) {
+  return `log-${shipId.slice(0, 75)}-${hash(shipId)}-${hash(key)}`;
+}
+
+function bottledDrinkKey(drink: Drink) {
+  return (
+    [...bottledDrinkReferences.keys()].find(
+      (key) => drink.id === genericDrinkId(drink.shipId, key),
+    ) ?? drinkKey(drink)
+  );
+}
+
+export function bottledDrinkReference(ship: string, drink: Drink) {
+  if (!royalCaribbeanFleet.has(ship)) return undefined;
+  return bottledDrinkReferences.get(bottledDrinkKey(drink));
+}
 
 /** Returns the most frequent value; ties keep first-seen order. Requires a nonempty list. */
 function mode<T extends string | number | null>(items: T[]) {
@@ -203,7 +258,9 @@ export function catalogForShip(
   const catalogVenues = [
     ...rows.map((x) => x.venue),
     ...(shipVenueInfo[ship]?.venues ?? []),
-    ...(royalCaribbeanFleet.has(ship) ? royalCaribbeanDestinations : []),
+    ...(royalCaribbeanFleet.has(ship)
+      ? [...royalCaribbeanDestinations, ...purchaseVenues]
+      : []),
   ];
   for (const venue of new Set(catalogVenues)) {
     if (
@@ -223,13 +280,15 @@ export function catalogForShip(
   const localNames = new Set(
     localDrinks.map((d) => drinkIdentity(d.name, d.category)),
   );
+  const isRoyalCaribbean = royalCaribbeanFleet.has(ship);
   const localKeys = new Set(
     localDrinks.filter((d) => d.community).map(drinkKey),
   );
   const genericOptions = new Map(
-    (royalCaribbeanFleet.has(ship) ? packagedDrinkOptions : []).map(
-      (option) => [drinkIdentity(option.name, option.category), option],
-    ),
+    (isRoyalCaribbean ? packagedDrinkOptions : []).map((option) => [
+      drinkIdentity(option.name, option.category),
+      option,
+    ]),
   );
   const grouped = new Map<string, Observation[]>();
   for (const row of chosenRows) {
@@ -241,6 +300,7 @@ export function catalogForShip(
   }
   const drinks = localDrinks.map((d) => {
     const key = drinkKey(d);
+    const bottledKey = isRoyalCaribbean ? bottledDrinkKey(d) : key;
     const known =
       shipGroups.get(key) ??
       (includeOtherShips
@@ -250,9 +310,32 @@ export function catalogForShip(
       ...new Set([
         ...(d.aliases ?? []),
         ...known.map((r) => r.name),
-        ...(genericOptions.get(key)?.aliases ?? []),
+        ...(genericOptions.get(bottledKey)?.aliases ?? []),
       ]),
     ];
+    const reference =
+      isRoyalCaribbean && bottledDrinkReferences.get(bottledKey);
+    // A pre-estimate generic menu edit saved the price and the old unchecked
+    // eligibility default together. A price edit alone cannot establish eligibility.
+    if (
+      reference &&
+      d.id === genericDrinkId(shipId, bottledKey) &&
+      !d.community &&
+      (!d.priceSource || d.description === legacyGenericDescription)
+    ) {
+      const useEstimate = d.priceCents === null && !d.priceSource;
+      return {
+        ...d,
+        aliases,
+        description:
+          !d.description || d.description === legacyGenericDescription
+            ? reference.description
+            : d.description,
+        priceCents: useEstimate ? reference.priceCents : d.priceCents,
+        priceSource: useEstimate ? ("estimate" as const) : d.priceSource,
+        eligible: d.eligibilitySource === "user" ? d.eligible : true,
+      };
+    }
     return aliases.length ? { ...d, aliases } : d;
   });
   for (const [key, group] of grouped) {
@@ -288,9 +371,9 @@ export function catalogForShip(
       ],
       category: mode(observations.map((x) => x.category)),
       priceCents: prices.length ? mode(prices) : null,
-      eligible: !/\b(bottle|pitcher|souvenir|flight)\b/i.test(
-        observations[0].name,
-      ),
+      eligible:
+        (isRoyalCaribbean && bottledDrinkReferences.has(key)) ||
+        !/\b(bottle|pitcher|souvenir|flight)\b/i.test(observations[0].name),
       venuePrices,
       community: {
         key,
@@ -309,7 +392,7 @@ export function catalogForShip(
     });
   }
   for (const [key, option] of genericOptions) {
-    const id = `log-${shipId.slice(0, 75)}-${hash(shipId)}-${hash(key)}`;
+    const id = genericDrinkId(shipId, key);
     if (
       localNames.has(key) ||
       localKeys.has(key) ||
@@ -317,14 +400,15 @@ export function catalogForShip(
       localDrinks.some((drink) => drink.id === id)
     )
       continue;
+    const reference = bottledDrinkReferences.get(key);
     drinks.push({
       ...option,
       id,
       shipId,
-      description:
-        "Generic option. Confirm local availability, price and coverage.",
-      priceCents: null,
-      eligible: false,
+      description: reference?.description ?? legacyGenericDescription,
+      priceCents: reference?.priceCents ?? null,
+      priceSource: reference ? "estimate" : undefined,
+      eligible: !!reference,
       venuePrices: {},
     });
   }
