@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Check, Clock3, Plus } from "lucide-react";
 import { categories, money, type Drink, type Entry } from "./model";
 import { drinkPrice, filterDrinks, recentDrinks } from "./catalog";
@@ -45,6 +45,10 @@ export function DrinkPicker({
   hasShipMenu,
 }: DrinkPickerProps) {
   const selection = useRef<HTMLDivElement>(null);
+  const browseButton = useRef<HTMLButtonElement>(null);
+  const browser = useRef<HTMLDivElement>(null);
+  const browserId = useId();
+  const focusSelection = useRef(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [atVenue, setAtVenue] = useState(false);
@@ -57,23 +61,51 @@ export function DrinkPicker({
     category,
     atVenue ? venueName : undefined,
   );
-  /** Accepts an explicit choice, then resets browsing without preselecting another item. */
-  function pick(d: Drink) {
-    onSelect(d);
-    // Bring the selection back into view after a long results list collapses.
-    requestAnimationFrame(() => selection.current?.focus());
+  useLayoutEffect(() => {
+    if (focusSelection.current) {
+      focusSelection.current = false;
+      selection.current?.focus({ preventScroll: true });
+    }
+  });
+
+  function finishBrowsing() {
+    // Safari can keep the search input focused when a button is tapped.
+    const active = document.activeElement;
+    if (active instanceof HTMLInputElement && active.type === "search") {
+      active.blur();
+    }
     setBrowsing(false);
     setQuery("");
     setCategory("all");
     setLimit(12);
+  }
+
+  function pick(d: Drink) {
+    onSelect(d);
+    focusSelection.current = true;
+    finishBrowsing();
   }
   const price = (d: Drink) => {
     const p = drinkPrice(d, venueId);
     return p === null ? "Enter price" : money(p);
   };
   return (
-    <section className="drink-picker" aria-label="Choose a drink">
-      {selected && (
+    <section
+      className="drink-picker"
+      aria-label="Choose a drink"
+      data-browsing={browsing || undefined}
+      onKeyDown={(event) => {
+        if (
+          event.target instanceof HTMLInputElement &&
+          event.target.type === "search" &&
+          event.key === "Enter" &&
+          !event.nativeEvent.isComposing
+        ) {
+          event.preventDefault();
+        }
+      }}
+    >
+      {selected && !browsing && (
         <div className="selected-drink" ref={selection} tabIndex={-1}>
           <div>
             <small>SELECTED DRINK</small>
@@ -89,25 +121,39 @@ export function DrinkPicker({
       <SearchField
         className="picker-search"
         label="Search drinks"
-        placeholder="Search drinks, brands, or bars…"
+        placeholder={
+          selected && !browsing
+            ? "Search to change drink…"
+            : "Search drinks, brands, or bars…"
+        }
         value={query}
         onFocus={() => setBrowsing(true)}
         onChange={(value) => {
           setQuery(value);
           setLimit(12);
           setBrowsing(true);
+          if (browser.current) browser.current.scrollTop = 0;
         }}
       >
         <button
           type="button"
           className="plain"
+          ref={browseButton}
           aria-expanded={browsing}
-          onClick={() => setBrowsing(!browsing)}
+          aria-controls={browsing ? browserId : undefined}
+          onClick={() => {
+            if (browsing) {
+              finishBrowsing();
+              browseButton.current?.focus({ preventScroll: true });
+            } else {
+              setBrowsing(true);
+            }
+          }}
         >
-          {browsing ? "Close" : "Browse"}
+          {browsing ? "Close" : selected ? "Change" : "Browse"}
         </button>
       </SearchField>
-      {!browsing && recent.length > 0 && (
+      {!browsing && !selected && recent.length > 0 && (
         <div className="recent-drinks">
           <div className="picker-label">
             <Clock3 size={14} />
@@ -121,7 +167,7 @@ export function DrinkPicker({
                   type="button"
                   key={d.id}
                   aria-label={`Recent ${d.name}`}
-                  aria-pressed={selected?.id === d.id}
+                  aria-pressed={false}
                   onClick={() => pick(d)}
                 >
                   <span>{d.name}</span>
@@ -133,47 +179,44 @@ export function DrinkPicker({
         </div>
       )}
       {browsing && (
-        <div className="drink-browser">
-          <div className="picker-filters">
-            <label>
-              <span className="sr-only">Drink category</span>
-              <select
-                aria-label="Drink category"
-                value={category}
-                onChange={(e) => {
-                  setCategory(e.target.value);
-                  setLimit(12);
-                }}
-              >
-                <option value="all">All categories</option>
-                {categories.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            </label>
-            <label className="picker-checkbox">
+        <div className="drink-browser" id={browserId} ref={browser}>
+          <details className="picker-filter-options">
+            <summary>Filters</summary>
+            <div className="picker-filters">
+              <label>
+                <span className="sr-only">Drink category</span>
+                <select
+                  aria-label="Drink category"
+                  value={category}
+                  onChange={(e) => {
+                    setCategory(e.target.value);
+                    setLimit(12);
+                  }}
+                >
+                  <option value="all">All categories</option>
+                  {categories.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="picker-checkbox">
+                <input
+                  type="checkbox"
+                  checked={atVenue}
+                  onChange={(e) => setAtVenue(e.target.checked)}
+                />{" "}
+                At this venue
+              </label>
+            </div>
+            <label className="picker-checkbox all-ships">
               <input
                 type="checkbox"
-                checked={atVenue}
-                onChange={(e) => setAtVenue(e.target.checked)}
+                checked={allShips}
+                onChange={(e) => onAllShips(e.target.checked)}
               />{" "}
-              At this venue
+              Include community drinks from other ships
             </label>
-          </div>
-          <label className="picker-checkbox all-ships">
-            <input
-              type="checkbox"
-              checked={allShips}
-              onChange={(e) => onAllShips(e.target.checked)}
-            />{" "}
-            Include community drinks from other ships
-          </label>
-          {!hasShipMenu && (
-            <p className="footnote">
-              No sourced menu is available for this ship yet. Browse other ships
-              or add a drink.
-            </p>
-          )}
+          </details>
           <div className="picker-results" aria-label="Drink search results">
             {results.slice(0, limit).map((d) => (
               <button
@@ -215,8 +258,9 @@ export function DrinkPicker({
             type="button"
             className="button secondary full"
             onClick={() => {
-              setBrowsing(false);
               onAddCustom(query);
+              focusSelection.current = true;
+              finishBrowsing();
             }}
           >
             <Plus size={15} />
@@ -224,6 +268,12 @@ export function DrinkPicker({
               ? `Add “${query.trim().slice(0, 40)}” as a new drink`
               : "Add a missing drink"}
           </button>
+          {!hasShipMenu && (
+            <p className="footnote">
+              No sourced menu is available for this ship yet. Browse other ships
+              or add a drink.
+            </p>
+          )}
           <p className="footnote picker-source">
             Community menu references; availability and prices vary by sailing.
             Your saved prices take precedence.

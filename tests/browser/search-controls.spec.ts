@@ -63,7 +63,7 @@ test("clear buttons reset each search, keep filters and input focus, and never s
   await expect(dialog.locator(".drink-browser")).toBeVisible();
   await expect(
     dialog.getByRole("button", { name: "Save drink", exact: true }),
-  ).toBeDisabled();
+  ).toBeHidden();
   await page.getByRole("button", { name: "Close dialog", exact: true }).click();
   await navigate(page, "Drink log");
   await expect(page.locator(".log-row")).toHaveCount(18);
