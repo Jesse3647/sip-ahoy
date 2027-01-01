@@ -150,12 +150,18 @@ test("upgrades bottled drink suggestions and corrects saved coverage offline", a
   await expect(coverage).toHaveValue("0.00");
   await sailor.selectOption({ label: sam.name });
   await expect(
-    page.getByRole("button", { name: "Use suggested coverage ($0.00)" }),
+    page.getByRole("button", { name: /Use suggested coverage/ }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText("This sailor has no drink package."),
   ).toBeVisible();
   await sailor.selectOption({ label: alex.name });
   await venue.selectOption({ label: "Retail purchase" });
   await expect(
-    page.getByRole("button", { name: "Use suggested coverage ($0.00)" }),
+    page.getByRole("button", { name: /Use suggested coverage/ }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText(/Separately charged purchases default to/),
   ).toBeVisible();
   await venue.selectOption({ label: bar.name });
   await expect(price).toHaveValue("3.25");
@@ -253,3 +259,138 @@ test("upgrades bottled drink suggestions and corrects saved coverage offline", a
     ),
   ).toHaveLength(2);
 });
+
+for (const menuPrice of [null, 450]) {
+  test(`corrects legacy Powerade with ${menuPrice === null ? "a log-only price" : "a saved menu price"}`, async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(60_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const data = demoData();
+    const [sailing] = data.sailings;
+    const [alex] = data.travelers;
+    sailing.shipId = "legacy-ship";
+    const bar = {
+      id: "legacy-bar",
+      shipId: sailing.shipId,
+      name: "Bionic Bar",
+    };
+    // Shape captured by logging Powerade in the pre-PR app, with and without
+    // setting the price in Menus & prices before logging the $4.50 serving.
+    const powerade = {
+      id: "log-legacy-ship-xzb7n-1im5irm",
+      shipId: sailing.shipId,
+      name: "Powerade",
+      description:
+        "Generic option. Confirm local availability, price and coverage.",
+      category: "Soft drink" as const,
+      priceCents: menuPrice,
+      priceSource: menuPrice === null ? undefined : ("user" as const),
+      aliases: ["Bottled Powerade", "Sports drink"],
+      eligible: false,
+      venuePrices: {},
+    };
+    const old = {
+      ...data.entries[0],
+      drinkId: powerade.id,
+      name: powerade.name,
+      category: powerade.category,
+      venueId: bar.id,
+      venueName: bar.name,
+      priceCents: 450,
+      coveredCents: 0,
+    };
+    data.venues = [bar];
+    data.drinks = [powerade];
+    data.entries = [old];
+
+    await page.clock.setFixedTime(new Date(sailing.end + "T16:00:00Z"));
+    await page.goto("/");
+    await openBackups(page);
+    await page.getByLabel("Choose JSON backup").setInputFiles({
+      name: "legacy-powerade.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(backup(data)),
+    });
+    await page
+      .getByRole("button", { name: "Replace journal with this backup" })
+      .click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.reload();
+
+    const price = page.getByLabel("Menu price · USD", { exact: true });
+    const coverage = page.getByLabel("Covered by package · USD", {
+      exact: true,
+    });
+    const useSuggestion = (amount: string) =>
+      page.getByRole("button", {
+        name: `Use suggested coverage (${amount})`,
+        exact: true,
+      });
+    const close = page.getByRole("button", { name: "Close dialog" });
+    const row = page.locator(".log-row").filter({ hasText: "Powerade" });
+    await navigate(page, "Drink log");
+    await row.click();
+    await expect(price).toHaveValue("4.50");
+    await expect(coverage).toHaveValue("0.00");
+    await expect(useSuggestion("$4.50")).toBeVisible();
+    await close.click();
+
+    await navigate(page, "Sailing & crew");
+    await page.locator(".crew-card").filter({ hasText: alex.name }).click();
+    await page
+      .getByRole("combobox", {
+        name: "Package type for bottled drink suggestions",
+      })
+      .selectOption("deluxe");
+    await page
+      .getByRole("button", { name: "Save sailor", exact: true })
+      .click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await navigate(page, "Drink log");
+    await row.click();
+    const venue = page.getByRole("combobox", { name: "Where?", exact: true });
+    await venue.selectOption({ label: "Minibar" });
+    await expect(
+      page.getByText(/Separately charged purchases default to/),
+    ).toBeVisible();
+    await expect(useSuggestion("$0.00")).toHaveCount(0);
+    await venue.selectOption({ label: bar.name });
+    await expect(coverage).toHaveValue("0.00");
+    await expect(price).toHaveValue("4.50");
+    const suggestion = useSuggestion("$4.50");
+    if (menuPrice !== null) {
+      await suggestion.scrollIntoViewIfNeeded();
+      await page.getByRole("dialog", { name: "Edit drink log" }).screenshot({
+        path: testInfo.outputPath(
+          "powerade-recover-historic-coverage-mobile.png",
+        ),
+      });
+    }
+    await suggestion.click();
+    await expect(coverage).toHaveValue("4.50");
+    await page
+      .getByRole("button", { name: "Save changes", exact: true })
+      .click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await page.reload();
+    await navigate(page, "Drink log");
+    await row.click();
+    await expect(price).toHaveValue("4.50");
+    await expect(coverage).toHaveValue("4.50");
+    await expect(useSuggestion("$4.50")).toHaveCount(0);
+    await close.click();
+
+    await openLog(page);
+    await page
+      .getByRole("searchbox", { name: "Search drinks" })
+      .fill("Bottled Powerade");
+    await page
+      .getByRole("button", { name: "Select Powerade", exact: true })
+      .click();
+    await expect(price).toHaveValue("4.50");
+    await expect(coverage).toHaveValue("4.50");
+  });
+}

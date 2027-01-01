@@ -161,6 +161,8 @@ const drinkSchema = z.object({
     .optional(),
   /** Default package eligibility suggestion; logs preserve actual coverage. */
   eligible: z.boolean(),
+  /** Set when eligibility is deliberately changed in the menu editor. */
+  eligibilitySource: z.literal("user").optional(),
   /** Venue ID to integer-cent price overrides; default price is the fallback. */
   venuePrices: z.record(z.string(), cents),
 });

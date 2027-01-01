@@ -176,6 +176,42 @@ describe("community catalog and fast selection", () => {
     ).toBe(495);
   });
 
+  it("corrects legacy Powerade eligibility independently of menu pricing", () => {
+    const ship = "Wonder of the Seas";
+    const shipId = "legacy-ship";
+    const legacy: Drink = {
+      id: "log-legacy-ship-xzb7n-1im5irm",
+      shipId,
+      name: "Bottled Powerade",
+      category: "Soft drink",
+      aliases: ["Powerade", "Sports drink"],
+      description:
+        "Generic option. Confirm local availability, price and coverage.",
+      priceCents: 450,
+      priceSource: "user",
+      venuePrices: { bar: 525 },
+      eligible: false,
+    };
+    const resolve = (drink: Drink) =>
+      filterDrinks(
+        catalogForShip(ship, shipId, [drink], []).drinks,
+        "Powerade",
+      );
+    expect(resolve(legacy)).toEqual([
+      expect.objectContaining({
+        id: legacy.id,
+        eligible: true,
+        priceCents: 450,
+        priceSource: "user",
+        venuePrices: { bar: 525 },
+      }),
+    ]);
+    expect(legacy.eligible).toBe(false);
+    expect(resolve({ ...legacy, eligibilitySource: "user" })[0].eligible).toBe(
+      false,
+    );
+  });
+
   it("reuses saved bottled options and aliases without overriding a local price", () => {
     const options = catalogForShip("Wonder of the Seas", "ship", [], []).drinks;
     const bottled = options.find((drink) => drink.name === "Bottled water")!;

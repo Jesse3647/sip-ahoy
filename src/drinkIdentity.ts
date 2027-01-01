@@ -42,10 +42,7 @@ export function drinkIdentity(
     if (normalized === "sparkling water bottled")
       return "bottled sparkling water";
   }
-  if (
-    category === "Soft drink" &&
-    /^(bottled powerade|powerade bottled)$/.test(normalized)
-  )
+  if (/^(bottled powerade|powerade bottled)$/.test(normalized))
     return "powerade";
   if (category === "Juice" && normalized === "juice bottle")
     return "bottled juice";

@@ -51,6 +51,14 @@ type LogFormProps = {
   onSave: (e: Entry, drink: Drink) => Promise<void>;
 };
 
+function moneyWhileEditing(text: string) {
+  try {
+    return parseMoney(text);
+  } catch {
+    return null;
+  }
+}
+
 /** Handles new servings and edits while preserving historical timestamps and values. */
 export function LogForm({
   sailing,
@@ -93,33 +101,43 @@ export function LogForm({
   const venue = venues.find((v) => v.id === venueId);
   const atRoyalBeachClub =
     destinationForVenue(sailing.ship, venue?.name ?? "") === royalBeachClub;
-  const separatePurchase = isSeparatePurchaseVenue(
-    sailing.ship,
-    venue?.name ?? "",
-  );
   const reference = drink && bottledDrinkReference(sailing.ship, drink);
   const packageType = traveler?.royalCaribbeanPackage;
-  const excludedPackage =
-    reference &&
-    packageType !== undefined &&
-    packageType !== "deluxe" &&
-    !(packageType === "refreshment" && reference.refreshmentEligible);
   const destinationVenues = venues.filter((v) =>
     destinationForVenue(sailing.ship, v.name),
   );
-  let proposedCoverageCents = 0;
-  try {
-    proposedCoverageCents =
-      traveler?.hasPackage &&
-      drink?.eligible &&
-      !atRoyalBeachClub &&
-      !separatePurchase &&
-      !excludedPackage
-        ? Math.min(parseMoney(priceText), traveler.limitCents ?? Infinity)
-        : 0;
-  } catch {
-    // An incomplete amount is normal while typing; submit reports the validation error.
+
+  function coverageExclusion() {
+    if (!drink) return;
+    if (atRoyalBeachClub)
+      return "Royal Beach Club drinks are handled by the separate day pass. Enter any covered value for this drink.";
+    if (isSeparatePurchaseVenue(sailing.ship, venue?.name ?? ""))
+      return "Separately charged purchases default to $0 covered. Adjust if needed.";
+    if (!traveler?.hasPackage) return "This sailor has no drink package.";
+    if (reference && packageType === "classic-soda")
+      return "Classic Soda covers fountain and Freestyle soda. This bottled drink defaults to $0 covered.";
+    if (
+      reference &&
+      packageType === "refreshment" &&
+      !reference.refreshmentEligible
+    )
+      return "Powerade coverage is unconfirmed for Refreshment. Enter the covered amount if your sailing includes it.";
+    if (reference && packageType === "other")
+      return "Enter any covered value for this drink under your package.";
+    if (!drink.eligible)
+      return "This drink is marked ineligible for package coverage in the ship menu. Adjust coverage if needed.";
   }
+  const exclusion = coverageExclusion();
+  const draftPrice = moneyWhileEditing(priceText);
+  const proposedCoverageCents =
+    drink && !exclusion
+      ? Math.min(draftPrice ?? 0, traveler?.limitCents ?? Infinity)
+      : 0;
+  const showCoverageSuggestion =
+    drink &&
+    hasManualCoverage &&
+    draftPrice !== null &&
+    moneyWhileEditing(coverageText) !== proposedCoverageCents;
   const today = localDate();
   const defaultDate =
     entry?.sailingDate ??
@@ -372,7 +390,7 @@ export function LogForm({
               required
             />
           </Field>
-          {hasManualCoverage && drink && (
+          {showCoverageSuggestion && (
             <button
               type="button"
               className="button secondary"
@@ -382,15 +400,10 @@ export function LogForm({
             </button>
           )}
           <p className="footnote">
-            {atRoyalBeachClub
-              ? "Royal Beach Club drinks are handled by the separate day pass. Enter any covered value for this drink."
-              : separatePurchase
-                ? "Separately charged purchases default to $0 covered. Adjust if needed."
-                : excludedPackage
-                  ? "This drink has no automatic coverage for the selected package. Adjust if needed."
-                  : reference && traveler?.hasPackage && !packageType
-                    ? "Confirm this drink is included in your package, or set its type in the sailor’s settings."
-                    : "Calculated from package eligibility and cap. You can adjust coverage for exclusions."}
+            {exclusion ??
+              (reference && !packageType
+                ? "Confirm this drink is included in your package, or set its type in the sailor’s settings."
+                : "Calculated from package eligibility and cap. You can adjust coverage for exclusions.")}
           </p>
           <Field label="Notes (optional)">
             <textarea
