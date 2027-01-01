@@ -74,6 +74,12 @@ export const packagePricingSchema = z
   });
 /** Persisted package inputs; see packagePricingSchema for field units and meaning. */
 export type PackagePricing = z.infer<typeof packagePricingSchema>;
+export const royalCaribbeanPackageTypes = {
+  deluxe: "Deluxe Beverage",
+  refreshment: "Refreshment",
+  "classic-soda": "Classic Soda",
+  other: "Other package",
+} as const;
 const travelerSchema = z.object({
   /** Stable identity of this traveler on this sailing. */
   id,
@@ -87,6 +93,10 @@ const travelerSchema = z.object({
   characterId: z.enum(characterIds).optional(),
   /** Whether package coverage and comparisons apply. */
   hasPackage: z.boolean(),
+  /** Optional product details for Royal Caribbean bottled drink suggestions. */
+  royalCaribbeanPackage: z
+    .enum(["deluxe", "refreshment", "classic-soda", "other"])
+    .optional(),
   /** Legacy fee-inclusive daily cost; retained for older journals. */
   dailyCostCents: cents.nullable(),
   /** Detailed pricing, preferred over legacy dailyCostCents when present. */
@@ -133,7 +143,7 @@ const drinkSchema = z.object({
   /** Default menu price; null means the user must supply a price. */
   priceCents: cents.nullable(),
   /** Provenance of the current saved price, not a live availability claim. */
-  priceSource: z.enum(["community", "user", "example"]).optional(),
+  priceSource: z.enum(["community", "user", "example", "estimate"]).optional(),
   /** Optional evidence from the bundled community menu snapshot. */
   community: z
     .object({

@@ -340,8 +340,10 @@ test("Wonder finds packaged drinks offline and clears the cue at the episode thr
     .selectOption("Water");
   await page.getByLabel("At this venue", { exact: true }).check();
   await expect(select("Water (plain)")).toContainText("$0.00");
-  await expect(select("Bottled water")).toContainText("Enter price");
-  await expect(select("Bottled water")).toContainText("Generic option");
+  await expect(select("Bottled water")).toContainText("$3.50");
+  await expect(select("Bottled water")).toContainText(
+    "Reference estimate before gratuity",
+  );
   await expect(select("Cocolove Coconut Water")).toBeVisible();
   await search.fill("bottled water");
   await expect(select("Water (plain)")).toHaveCount(0);
@@ -353,12 +355,12 @@ test("Wonder finds packaged drinks offline and clears the cue at the episode thr
   await expect(where.locator("option:checked")).toHaveText(
     "Perfect Day at CocoCay",
   );
-  await expect(price).toHaveValue("");
+  await expect(price).toHaveValue("3.50");
   await expect(price).toHaveJSProperty("required", true);
   await price.fill("3.25");
   await expect(
     page.getByLabel("Covered by package · USD", { exact: true }),
-  ).toHaveValue("0.00");
+  ).toHaveValue("3.25");
   await page.getByText("Coverage & notes (optional)", { exact: true }).click();
   await page
     .getByLabel("Covered by package · USD", { exact: true })
@@ -385,14 +387,16 @@ test("Wonder finds packaged drinks offline and clears the cue at the episode thr
     .getByRole("combobox", { name: "Drink category" })
     .selectOption("Soft drink");
   await page.getByLabel("At this venue", { exact: true }).check();
-  await expect(select("Powerade")).toContainText("Enter price");
-  await expect(select("Powerade")).toContainText("Generic option");
+  await expect(select("Powerade")).toContainText("$4.50");
+  await expect(select("Powerade")).toContainText(
+    "Reference estimate before gratuity",
+  );
   await page
     .getByRole("dialog")
     .screenshot({ path: testInfo.outputPath("powerade-search-mobile.png") });
   await select("Powerade").click();
   await expect(where.locator("option:checked")).toHaveText(beach);
-  await expect(price).toHaveValue("");
+  await expect(price).toHaveValue("4.50");
   await price.fill("4.25");
   await expect(
     page.getByLabel("Covered by package · USD", { exact: true }),

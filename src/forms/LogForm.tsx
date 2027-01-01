@@ -4,6 +4,7 @@ import {
   categories,
   uid,
   parseMoney,
+  money,
   isSailingDate,
   type Data,
   type Drink,
@@ -12,10 +13,12 @@ import {
   type Traveler,
 } from "../model";
 import {
+  bottledDrinkReference,
   compareRecency,
   destinationForVenue,
   drinkPrice,
   drinkIdentity,
+  isSeparatePurchaseVenue,
   royalBeachClub,
 } from "../catalog";
 import { DrinkPicker } from "../DrinkPicker";
@@ -75,6 +78,7 @@ export function LogForm({
   const [priceText, setPrice] = useState(
     entry ? (entry.priceCents / 100).toFixed(2) : "",
   );
+  const [hasManualPrice, setManualPrice] = useState(!!entry);
   const [coverageText, setCoverage] = useState(
     entry ? (entry.coveredCents / 100).toFixed(2) : "",
   );
@@ -89,28 +93,32 @@ export function LogForm({
   const venue = venues.find((v) => v.id === venueId);
   const atRoyalBeachClub =
     destinationForVenue(sailing.ship, venue?.name ?? "") === royalBeachClub;
+  const separatePurchase = isSeparatePurchaseVenue(
+    sailing.ship,
+    venue?.name ?? "",
+  );
+  const reference = drink && bottledDrinkReference(sailing.ship, drink);
+  const packageType = traveler?.royalCaribbeanPackage;
+  const excludedPackage =
+    reference &&
+    packageType !== undefined &&
+    packageType !== "deluxe" &&
+    !(packageType === "refreshment" && reference.refreshmentEligible);
   const destinationVenues = venues.filter((v) =>
     destinationForVenue(sailing.ship, v.name),
   );
   let proposedCoverageCents = 0;
   try {
     proposedCoverageCents =
-      traveler?.hasPackage && drink?.eligible && !atRoyalBeachClub
+      traveler?.hasPackage &&
+      drink?.eligible &&
+      !atRoyalBeachClub &&
+      !separatePurchase &&
+      !excludedPackage
         ? Math.min(parseMoney(priceText), traveler.limitCents ?? Infinity)
         : 0;
   } catch {
     // An incomplete amount is normal while typing; submit reports the validation error.
-  }
-  /** Refreshes the price suggestion after a venue change and returns coverage to automatic mode. */
-  function updatePrice(nextDrinkId: string, nextVenueId: string) {
-    const item =
-      custom?.id === nextDrinkId
-        ? custom
-        : (drinks.find((x) => x.id === nextDrinkId) ??
-          (chosenDrink?.id === nextDrinkId ? chosenDrink : undefined));
-    const p = item ? drinkPrice(item, nextVenueId) : null;
-    setPrice(p === null ? "" : (p / 100).toFixed(2));
-    setManual(false);
   }
   const today = localDate();
   const defaultDate =
@@ -167,7 +175,7 @@ export function LogForm({
                   : drink.category,
               sailingDate: selectedDate,
               time: entry?.time ?? recordedAt,
-              createdAt: entry?.createdAt ?? recordedAt,
+              createdAt: entry ? entry.createdAt : recordedAt,
               priceCents,
               coveredCents,
               notes: String(formData.get("notes") ?? "").trim(),
@@ -189,10 +197,7 @@ export function LogForm({
           <Field label="For whom?">
             <select
               value={travelerId}
-              onChange={(e) => {
-                setTravelerId(e.target.value);
-                setManual(false);
-              }}
+              onChange={(e) => setTravelerId(e.target.value)}
             >
               {crew.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -206,7 +211,10 @@ export function LogForm({
               value={venueId}
               onChange={(e) => {
                 setVenueId(e.target.value);
-                updatePrice(drinkId, e.target.value);
+                if (!hasManualPrice && drink) {
+                  const p = drinkPrice(drink, e.target.value);
+                  setPrice(p === null ? "" : (p / 100).toFixed(2));
+                }
               }}
             >
               {venues
@@ -242,8 +250,10 @@ export function LogForm({
             setCustom(null);
             setChosenDrink(d);
             setDrinkId(d.id);
+            if (d.id === drink?.id) return;
             const p = drinkPrice(d, venueId);
             setPrice(p === null ? "" : (p / 100).toFixed(2));
+            setManualPrice(false);
             setManual(false);
           }}
           onAddCustom={(name) => {
@@ -258,6 +268,7 @@ export function LogForm({
               priceSource: "user",
             });
             setPrice("");
+            setManualPrice(false);
             setManual(false);
           }}
         />
@@ -309,6 +320,14 @@ export function LogForm({
               : ""}
           </p>
         )}
+        {drink?.priceSource === "estimate" && reference && (
+          <p className="footnote selected-source">
+            Confirm price and availability for your sailing.{" "}
+            <a href={reference.sourceUrl} target="_blank" rel="noreferrer">
+              View price reference
+            </a>
+          </p>
+        )}
         <div className="form-grid log-price-date">
           <Field label="Menu price · USD">
             <input
@@ -316,7 +335,7 @@ export function LogForm({
               value={priceText}
               onChange={(e) => {
                 setPrice(e.target.value);
-                setManual(false);
+                setManualPrice(true);
               }}
               required
             />
@@ -353,10 +372,25 @@ export function LogForm({
               required
             />
           </Field>
+          {hasManualCoverage && drink && (
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => setManual(false)}
+            >
+              Use suggested coverage ({money(proposedCoverageCents)})
+            </button>
+          )}
           <p className="footnote">
             {atRoyalBeachClub
-              ? "Royal Beach Club admission requires a separate day pass. Enter any covered value for this drink."
-              : "Calculated from package eligibility and cap. You can adjust coverage for exclusions."}
+              ? "Royal Beach Club drinks are handled by the separate day pass. Enter any covered value for this drink."
+              : separatePurchase
+                ? "Separately charged purchases default to $0 covered. Adjust if needed."
+                : excludedPackage
+                  ? "This drink has no automatic coverage for the selected package. Adjust if needed."
+                  : reference && traveler?.hasPackage && !packageType
+                    ? "Confirm this drink is included in your package, or set its type in the sailor’s settings."
+                    : "Calculated from package eligibility and cap. You can adjust coverage for exclusions."}
           </p>
           <Field label="Notes (optional)">
             <textarea

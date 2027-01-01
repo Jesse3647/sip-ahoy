@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
-import { uid, parseMoney, type Sailing, type Traveler } from "../model";
+import {
+  uid,
+  parseMoney,
+  royalCaribbeanPackageTypes,
+  type Sailing,
+  type Traveler,
+} from "../model";
+import { royalCaribbeanShips } from "../ships";
 import {
   PackagePricingEditor,
   pricingDraft,
@@ -45,6 +52,9 @@ export function TravelerForm({
   // Defaults seed package values only; name, ID, and avatar below belong to the new traveler.
   const template = existing ?? defaults;
   const [hasPackage, setHasPackage] = useState(template?.hasPackage ?? false);
+  const isRoyalCaribbean = royalCaribbeanShips.some(
+    (ship) => ship === sailing.ship,
+  );
   const [errorMessage, setErr] = useState("");
   const [pricing, setPricing] = useState(() => pricingDraft(template, sailing));
   const [characterId, setCharacterId] = useState<CharacterId>(
@@ -67,6 +77,11 @@ export function TravelerForm({
                 Math.floor(Math.random() * 4)
               ],
             hasPackage,
+            royalCaribbeanPackage:
+              isRoyalCaribbean && hasPackage
+                ? ((formData.get("package-type") ||
+                    undefined) as Traveler["royalCaribbeanPackage"])
+                : existing?.royalCaribbeanPackage,
             dailyCostCents: null,
             packagePricing: hasPackage ? parsePricingDraft(pricing) : undefined,
             limitCents:
@@ -136,6 +151,23 @@ export function TravelerForm({
       </label>
       {hasPackage && (
         <>
+          {isRoyalCaribbean && (
+            <Field label="Package type for bottled drink suggestions">
+              <select
+                name="package-type"
+                defaultValue={template?.royalCaribbeanPackage ?? ""}
+              >
+                <option value="">Unspecified · use menu eligibility</option>
+                {Object.entries(royalCaribbeanPackageTypes).map(
+                  ([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ),
+                )}
+              </select>
+            </Field>
+          )}
           <PackagePricingEditor
             value={pricing}
             onChange={setPricing}

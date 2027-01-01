@@ -225,6 +225,10 @@ test("logs and edits Royal Caribbean shore venues offline on a saved sailing", a
   await page.locator(".log-row").filter({ hasText: cocoCay }).click();
   await expect(where.locator("option:checked")).toHaveText(cocoCay);
   await where.selectOption({ label: beachClub });
+  await expect(coverage).toHaveValue("14.00");
+  await page
+    .getByRole("button", { name: "Use suggested coverage ($0.00)" })
+    .click();
   await expect(coverage).toHaveValue("0.00");
   await coverage.fill("5.00");
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
