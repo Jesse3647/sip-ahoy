@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Martini, X } from "lucide-react";
 import { useMobileSheet } from "./useMobileSheet";
+import { useDialogVisualViewport } from "./useDialogVisualViewport";
 
 /** Inputs for ModalShell. */
 type ModalShellProps = {
@@ -15,6 +16,7 @@ type ModalShellProps = {
   /** Enables a real draggable handle on phone-sized navigation sheets. */
   mobileSheet?: boolean;
   sheetLabel?: string;
+  fitVisualViewport?: boolean;
 };
 
 /** Uses the native modal dialog for focus handling and reports Escape/backdrop dismissal to its owner. */
@@ -26,9 +28,11 @@ export function ModalShell({
   id,
   mobileSheet = false,
   sheetLabel = "navigation menu",
+  fitVisualViewport = false,
 }: ModalShellProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const sheet = useMobileSheet(ref, onClose);
+  useDialogVisualViewport(ref, fitVisualViewport);
   useEffect(() => {
     const previousFocus =
       document.activeElement instanceof HTMLElement

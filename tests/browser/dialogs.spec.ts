@@ -28,28 +28,34 @@ test("drink choices wrap and only the fields scroll, including during search", a
     await page.setViewportSize({ width, height });
     const top = (await header.boundingBox())!.y;
     const bottom = (await save.boundingBox())!.y;
-    for (const selector of [".recent-chips", ".picker-results"]) {
-      if (selector === ".picker-results")
-        await dialog.getByRole("button", { name: "Browse" }).click();
-      const list = dialog.locator(selector);
-      expect(
-        await list.evaluate(
-          (el) =>
-            el.scrollWidth <= el.clientWidth &&
-            el.scrollHeight <= el.clientHeight,
-        ),
-      ).toBe(true);
-      expect(
-        await fields.evaluate((el) => el.scrollWidth <= el.clientWidth),
-      ).toBe(true);
-    }
-    await fields.evaluate((el) => {
+    expect(
+      await dialog
+        .locator(".recent-chips")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+    const fieldScroll = await fields.evaluate((el) => {
       el.scrollTop = el.scrollHeight;
+      return { top: el.scrollTop, available: el.scrollHeight - el.clientHeight };
     });
-    expect(await fields.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(fieldScroll.top).toBeCloseTo(fieldScroll.available, 0);
     expect((await header.boundingBox())!.y).toBe(top);
     expect((await save.boundingBox())!.y).toBe(bottom);
     await expect(save).toBeInViewport();
+    await dialog.getByRole("button", { name: "Browse" }).click();
+    const search = dialog.getByRole("searchbox");
+    const searchTop = (await search.boundingBox())!.y;
+    await expect(search).toBeInViewport({ ratio: 1 });
+    await expect(save).toBeHidden();
+    const browser = dialog.locator(".drink-browser");
+    expect(
+      await browser.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+    await browser.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    expect(await browser.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect((await header.boundingBox())!.y).toBe(top);
+    expect((await search.boundingBox())!.y).toBe(searchTop);
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
   }
   await dialog.getByRole("button", { name: "Browse" }).click();

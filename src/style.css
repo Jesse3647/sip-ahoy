@@ -4899,9 +4899,26 @@ button.sailor-face {
   overscroll-behavior: none;
   padding-bottom: max(14px, env(safe-area-inset-bottom));
 }
+.log-dialog[data-keyboard] {
+  --log-visible-top: max(var(--log-viewport-top), env(safe-area-inset-top));
+  position: fixed;
+  inset-block: var(--log-visible-top) auto;
+  margin-block: 0;
+  height: calc(var(--log-viewport-bottom) - var(--log-visible-top));
+  max-height: none;
+  padding-bottom: 8px;
+  animation: none;
+}
 .log-dialog .modal-head {
   margin: 0;
   flex: none;
+}
+.log-dialog[data-keyboard] .modal-head {
+  padding-block: 4px;
+}
+.log-dialog[data-keyboard] .modal-head h2 {
+  margin-top: 0;
+  font-size: 22px;
 }
 .log-dialog form > .button.full {
   position: static;
@@ -4910,6 +4927,7 @@ button.sailor-face {
   box-shadow: none;
 }
 .log-fields {
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: none;
@@ -4917,6 +4935,73 @@ button.sailor-face {
   scroll-padding-block: 12px;
   margin-inline: -6px;
   padding: 18px 6px 8px;
+}
+.log-fields:has(.drink-picker[data-browsing]) {
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  padding-top: 12px;
+}
+.log-dialog[data-keyboard] .log-fields:has(.drink-picker[data-browsing]) {
+  padding-block: 8px 0;
+}
+.log-fields:has(.drink-picker[data-browsing]) .log-details,
+.log-dialog
+  form:has(.drink-picker[data-browsing])
+  > :is(.button.full, .form-error) {
+  display: none;
+}
+.log-fields .drink-picker[data-browsing] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: 0;
+}
+.log-fields .picker-search {
+  flex: none;
+}
+.log-fields .picker-search .plain {
+  min-height: 44px;
+}
+.log-fields .drink-browser {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-inline: -4px;
+  padding: 0 4px 8px;
+}
+.log-fields .picker-filter-options summary {
+  display: list-item;
+  line-height: 44px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+}
+.log-fields .picker-filter-options .all-ships {
+  margin-block: 0 8px;
+}
+.log-fields .drink-browser > .button {
+  margin-top: 12px;
+}
+.log-dialog[data-keyboard] .picker-results button {
+  padding-block: 10px;
+}
+@media (max-width: 359px), (orientation: landscape) and (max-height: 480px) {
+  .log-dialog[data-keyboard] .picker-results button {
+    min-height: 52px;
+    padding-block: 6px;
+  }
+  .log-dialog[data-keyboard] .picker-results .drink-description {
+    display: none;
+  }
+  .log-dialog[data-keyboard] .picker-results button small {
+    margin-top: 2px;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .log-dialog[data-keyboard]:has(.drink-picker[data-browsing]) .modal-head {
+    display: none;
+  }
 }
 .log-fields :is(input, select, textarea, .selected-drink > div) {
   min-width: 0;

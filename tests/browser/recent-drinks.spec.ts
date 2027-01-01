@@ -74,11 +74,14 @@ test("Overview shows independent drink activity at phone width and offline", asy
       .getByRole("combobox", { name: "For whom?", exact: true })
       .selectOption({ label: "Alex" });
     if (date) await page.getByLabel("Date", { exact: true }).fill(date);
-    await search.fill(name);
     if (name === "Water (plain)") {
       await page
         .getByRole("combobox", { name: "Where?", exact: true })
         .selectOption({ label: "Bionic Bar" });
+    }
+    await search.fill(name);
+    if (name === "Water (plain)") {
+      await page.getByText("Filters", { exact: true }).click();
       await page.getByLabel("At this venue", { exact: true }).check();
     }
     await page
@@ -335,6 +338,7 @@ test("Wonder finds packaged drinks offline and clears the cue at the episode thr
   await expect(where.locator("option:checked")).toHaveText("Bionic Bar");
   await where.selectOption({ label: "Perfect Day at CocoCay" });
   await search.fill("water");
+  await page.getByText("Filters", { exact: true }).click();
   await page
     .getByRole("combobox", { name: "Drink category" })
     .selectOption("Water");
@@ -383,6 +387,7 @@ test("Wonder finds packaged drinks offline and clears the cue at the episode thr
   const beach = "Royal Beach Club Paradise Island (Nassau)";
   await where.selectOption({ label: beach });
   await search.fill("Powerade");
+  await page.getByText("Filters", { exact: true }).click();
   await page
     .getByRole("combobox", { name: "Drink category" })
     .selectOption("Soft drink");

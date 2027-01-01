@@ -1524,6 +1524,7 @@ export default function App() {
           className={
             modal.type === "log" && !logConfirmation ? "log-dialog" : undefined
           }
+          fitVisualViewport={modal.type === "log" && !logConfirmation}
           mobileSheet={modal.type === "install"}
           sheetLabel="installation guide"
           title={
